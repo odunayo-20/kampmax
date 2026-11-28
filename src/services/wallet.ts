@@ -255,6 +255,15 @@ export async function fetchMyCredit(): Promise<number> {
   return Number.isFinite(credit) && credit > 0 ? credit : 0;
 }
 
+/** The buyer's credit and the most of an order it may pay (GET /referrals/me); none when it can't be read. */
+export async function fetchMyCreditOffer(): Promise<{ balance: number; maxPercent: number }> {
+  const { data, error } = await apiClient.get<{ creditBalance?: number | string; maxCreditPercent?: number | string }>("/referrals/me");
+  if (error || !data) return { balance: 0, maxPercent: 0 };
+  const balance = Number(data.creditBalance ?? 0);
+  const maxPercent = Number(data.maxCreditPercent ?? 0);
+  return { balance: Number.isFinite(balance) && balance > 0 ? balance : 0, maxPercent: Number.isFinite(maxPercent) ? maxPercent : 0 };
+}
+
 /** The signed-in user's real wallet balance; throws instead of showing a fake one. */
 export async function fetchMyWalletBalance(): Promise<{ balance: number; currency: string }> {
   const { data, error } = await apiClient.get<BackendWalletResponse>("/wallet");

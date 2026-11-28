@@ -8,12 +8,14 @@ export interface LoyaltyAccount {
   lifetimeEarned: number;
   /** Naira value of one point when redeeming. */
   nairaPerPoint: number;
+  /** Points earned per ₦10,000 of an order. */
+  pointsPerTenThousand: number;
 }
 
 interface BackendLoyaltyAccount {
   pointsBalance: number;
   lifetimeEarned: number;
-  rule: { nairaPerPoint: number };
+  rule: { nairaPerPoint: number; pointsPerTenThousand?: number };
 }
 
 function failure(error: ApiError | null, fallback: string): Error {
@@ -27,5 +29,6 @@ export async function fetchLoyaltyAccount(): Promise<LoyaltyAccount> {
     pointsBalance: Number(data.pointsBalance ?? 0),
     lifetimeEarned: Number(data.lifetimeEarned ?? 0),
     nairaPerPoint: Number(data.rule?.nairaPerPoint ?? 0),
+    pointsPerTenThousand: Number(data.rule?.pointsPerTenThousand ?? 0),
   };
 }

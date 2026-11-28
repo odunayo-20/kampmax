@@ -1,5 +1,6 @@
 "use client";
 
+import { POINTS_NOTE } from "@/lib/loyalty-points";
 import { Star } from "lucide-react";
 
 export function LoyaltySection({ points }: { points: number }) {
@@ -13,11 +14,10 @@ export function LoyaltySection({ points }: { points: number }) {
         </div>
         <div className="min-w-0">
           <p className="text-sm font-semibold text-kampmax-text">
-            You&apos;ll earn {points.toLocaleString()} Kampmax
-            Points on this order
+            You&apos;ll earn {points.toLocaleString()} Kampmax points on this order
           </p>
           <p className="text-[11px] text-kampmax-text-secondary">
-            Points are calculated and credited after the order is confirmed.
+            {POINTS_NOTE}
           </p>
         </div>
       </div>

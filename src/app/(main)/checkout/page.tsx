@@ -1,5 +1,10 @@
 "use client";
 
+import { useQuery } from "@tanstack/react-query";
+import { pointsForOrder } from "@/lib/loyalty-points";
+import { fetchLoyaltyAccount } from "@/services/loyalty";
+import { CREDIT_RULE } from "@/lib/referral-credit";
+import { formatNaira } from "@/lib/utils";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { ShoppingBag, Loader2 } from "lucide-react";
@@ -22,7 +27,6 @@ import {
   PlaceOrderButton,
   OrderReview,
 } from "@/components/checkout";
-import { estimateLoyaltyPointsEarned } from "@/services/checkout";
 
 export default function CheckoutPage() {
   const router = useRouter();
@@ -55,9 +59,16 @@ export default function CheckoutPage() {
     paymentMethod,
     setPaymentMethod,
     walletBalance,
+    creditOffer,
+    creditUsed,
+    useCredit,
+    setUseCredit,
+    amountDue,
     placeOrder,
     isCustomer,
   } = useCheckout();
+  // The points rate is the backend's own; the line hides when it can't be read.
+  const loyalty = useQuery({ queryKey: ["loyalty"], queryFn: fetchLoyaltyAccount, retry: false, staleTime: 5 * 60_000 });
 
   // A wallet payment empties the cart just before leaving for the order.
   if (empty && !isBusy) {
@@ -164,11 +175,21 @@ export default function CheckoutPage() {
               onRemove={removeCoupon}
             />
 
-            <LoyaltySection points={estimateLoyaltyPointsEarned(summary.pricing.itemsSubtotal)} />
+            <LoyaltySection points={pointsForOrder(summary.pricing.finalTotal, loyalty.data?.pointsPerTenThousand ?? 0)} />
+
+            {creditOffer > 0 && (
+              <label className="flex items-start gap-3 rounded-xl border border-kampmax-border bg-white p-4 text-sm">
+                <input type="checkbox" checked={useCredit} onChange={(e) => setUseCredit(e.target.checked)} className="mt-0.5 h-4 w-4 accent-primary-600" />
+                <span>
+                  <span className="block font-semibold text-kampmax-text">Use {formatNaira(creditOffer)} Kampmax credit</span>
+                  <span className="block text-xs text-kampmax-text-secondary">{CREDIT_RULE}</span>
+                </span>
+              </label>
+            )}
 
             <PaymentMethod
               paymentMethod={paymentMethod}
-              finalTotal={summary.pricing.finalTotal}
+              finalTotal={amountDue}
               onChange={setPaymentMethod}
               walletEnabled={isCustomer}
               walletBalance={walletBalance}
@@ -177,7 +198,7 @@ export default function CheckoutPage() {
 
           {/* ── Right: sticky summary ── */}
           <aside className="hidden lg:block lg:sticky lg:top-24 space-y-4">
-            <OrderSummary pricing={summary.pricing} />
+            <OrderSummary pricing={summary.pricing} creditUsed={creditUsed} />
             <TrustInformation />
             {!selectedAddress && (
               <p className="text-xs text-kampmax-text-secondary">Add or select a delivery address to place your order.</p>
@@ -199,7 +220,7 @@ export default function CheckoutPage() {
         </Button>
         {summaryOpen && (
           <div className="mb-2">
-            <OrderSummary pricing={summary.pricing} />
+            <OrderSummary pricing={summary.pricing} creditUsed={creditUsed} />
           </div>
         )}
         {payButton}

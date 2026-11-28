@@ -1,22 +1,23 @@
 "use client";
 
-import { ShieldCheck, Truck, RotateCcw, Lock } from "lucide-react";
+import { ShieldCheck, Truck, Lock } from "lucide-react";
+import { PAYMENT_HELD_NOTE } from "@/components/marketplace/product-detail/TrustSignals";
 
 const ITEMS = [
   {
     icon: ShieldCheck,
-    title: "Secure payments",
-    text: "Payments are processed through Paystack with industry-standard encryption.",
+    title: "Your payment is held",
+    text: PAYMENT_HELD_NOTE,
+  },
+  {
+    icon: Lock,
+    title: "Paid through Paystack",
+    text: "Card and bank transfer payments go through Paystack.",
   },
   {
     icon: Truck,
-    title: "Seller-based delivery",
-    text: "Each seller handles their own delivery. See estimates per seller.",
-  },
-  {
-    icon: RotateCcw,
-    title: "One checkout, many sellers",
-    text: "Pay once for all items from every seller in a single order.",
+    title: "Each seller delivers",
+    text: "Every seller sends their part of the order separately.",
   },
 ];
 

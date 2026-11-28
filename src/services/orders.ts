@@ -112,6 +112,8 @@ export interface CheckoutPayload {
   deliveries?: Array<{ vendorId: string; method: CheckoutDeliveryMethod }>;
   /** Promotion code to apply; the server re-validates and prices it. */
   promotionCode?: string;
+  /** Pay part of the order with Kampmax credit; the server works out how much. */
+  useCredit?: boolean;
 }
 
 /** Delivery/pickup settings of the given vendors (GET /orders/delivery-options). */

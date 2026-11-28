@@ -1,6 +1,8 @@
 "use client";
 
 import { useState, useMemo, useCallback, useEffect, useRef } from "react";
+import { fetchMyCreditOffer } from "@/services/wallet";
+import { creditToUse, orderCity } from "@/lib/referral-credit";
 import { useRouter } from "next/navigation";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { fetchMyWalletBalance } from "@/services/wallet";
@@ -196,6 +198,14 @@ export function useCheckout() {
   }, [itemsSubtotal]);
 
   // ── Payment ──
+  // Kampmax credit, as on mobile: offered when there is some, on by default, taken off what is paid now.
+  const creditQuery = useQuery({ queryKey: ["referrals", "credit-offer"], queryFn: fetchMyCreditOffer, enabled: status === "authenticated", staleTime: 60_000 });
+  const [useCredit, setUseCredit] = useState(true);
+  const orderTotal = summary?.pricing.finalTotal ?? 0;
+  const creditOffer = creditToUse(creditQuery.data?.balance ?? 0, orderTotal, creditQuery.data?.maxPercent ?? 0);
+  const creditUsed = useCredit ? creditOffer : 0;
+  const amountDue = Math.max(0, orderTotal - creditUsed);
+
   const [paymentMethod, setPaymentMethod] = useState<CheckoutPaymentMethod>("paystack");
   // The server remains the authority on whether the balance covers the order.
   const walletQuery = useQuery({
@@ -229,7 +239,7 @@ export function useCheckout() {
       return `${stuck.vendorName} isn't offering delivery or pickup right now. Remove their items to continue.`;
     }
     // Catch a short wallet before any order is created.
-    if (paymentMethod === "wallet" && (walletBalance === undefined || walletBalance < summary.pricing.finalTotal)) {
+    if (paymentMethod === "wallet" && (walletBalance === undefined || walletBalance < amountDue)) {
       return "Your wallet balance is too low for this order. Top up or choose another payment method.";
     }
     return null;
@@ -281,7 +291,7 @@ export function useCheckout() {
           fullName: customer.fullName,
           phone: customer.phone,
           address: selectedAddress.address || selectedAddress.label,
-          city: "Campus Area",
+          city: orderCity(selectedCampus.name),
           campus: selectedCampus.name || selectedAddress.campusId,
           locationNote: selectedAddress.notes,
         },
@@ -291,6 +301,7 @@ export function useCheckout() {
         ),
         notes: `Deliver to ${selectedAddress.label}`,
         promotionCode: coupon.status === "valid" ? coupon.code : undefined,
+        useCredit: creditUsed > 0 ? true : undefined,
       });
       orderIds = placed.data.flatMap((o) => (o.backendId ? [o.backendId] : []));
       // The server's own reason (e.g. a promo that just expired) is shown.
@@ -356,6 +367,12 @@ export function useCheckout() {
     paymentMethod,
     setPaymentMethod,
     walletBalance,
+
+    creditOffer,
+    creditUsed,
+    useCredit,
+    setUseCredit,
+    amountDue,
 
     placeOrder,
     isCustomer: status === "authenticated",

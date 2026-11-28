@@ -345,6 +345,3 @@ export function getCustomerInfo(customerId: string): {
   };
 }
 
-export function estimateLoyaltyPointsEarned(subtotal: number): number {
-  return Math.round(subtotal * 0.05);
-}

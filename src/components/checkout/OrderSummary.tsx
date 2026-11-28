@@ -13,14 +13,14 @@ function Row({ label, value }: { label: string; value: string }) {
   );
 }
 
-export function OrderSummary({ pricing: p }: { pricing: CheckoutPricing }) {
+export function OrderSummary({ pricing: p, creditUsed = 0 }: { pricing: CheckoutPricing; creditUsed?: number }) {
   return (
     <section
       aria-labelledby="order-summary-title"
       className="bg-white rounded-xl border border-kampmax-border p-4 sm:p-5 space-y-3"
     >
       <h2 id="order-summary-title" className="text-sm font-semibold text-kampmax-text">
-        Order Summary
+        Order summary
       </h2>
 
       <div className="space-y-2.5">
@@ -29,12 +29,13 @@ export function OrderSummary({ pricing: p }: { pricing: CheckoutPricing }) {
         {p.discountTotal > 0 && (
           <Row label="Promo discount" value={`-${formatNaira(p.discountTotal)}`} />
         )}
+        {creditUsed > 0 && <Row label="Kampmax credit" value={`-${formatNaira(creditUsed)}`} />}
         <Row label="Total items" value={String(p.itemCount)} />
 
         <div className="border-t border-kampmax-border pt-3 flex items-center justify-between">
           <span className="text-sm font-semibold text-kampmax-navy">Total</span>
           <span className="text-lg font-bold text-kampmax-navy tabular-nums">
-            {formatNaira(p.finalTotal)}
+            {formatNaira(Math.max(0, p.finalTotal - creditUsed))}
           </span>
         </div>
       </div>
