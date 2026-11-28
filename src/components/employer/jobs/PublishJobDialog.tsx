@@ -87,9 +87,11 @@ export function PublishJobDialog({
       open={open}
       title="Publish this job?"
       body={
-        quote
-          ? "Check the cost below. Nothing is charged until you confirm."
-          : "Checking what this costs…"
+        closed
+          ? "You can't publish this yet."
+          : quote
+            ? "Check the cost below. Nothing is charged until you confirm."
+            : "Checking what this costs…"
       }
       confirmLabel={quote?.chargeKind === "PAID" ? `Pay ${formatNaira(quote.amountDue)} & publish` : "Publish"}
       pending={publishMutation.isPending}

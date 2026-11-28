@@ -40,6 +40,7 @@ import { AttachmentPicker } from "@/components/uploads/AttachmentPicker";
 import { fetchCampuses, getCampuses } from "@/services/campus";
 import { defaultHiring } from "@/lib/job-api-mapping";
 import { JobPreview } from "./JobPreview";
+import { usePostingPricing } from "@/hooks/use-posting-billing";
 import { OpportunityTypePicker } from "./OpportunityTypePicker";
 
 /** The form always knows its type and hiring fields, even when an input omits them. */
@@ -227,6 +228,9 @@ export function JobForm({
     withHiringDefaults(JSON.parse(JSON.stringify(initialValues)) as OpportunityInput)
   );
   const hiringPost = isHiringType(values.opportunityType);
+  // Vacancies and internships can be drafted before they can be published. Say so here, not first in a dialog.
+  const pricing = usePostingPricing();
+  const publishClosed = hiringPost && pricing.data?.hiringEnabled === false;
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [formError, setFormError] = useState<string | null>(null);
   const [preview, setPreview] = useState(false);
@@ -324,7 +328,11 @@ export function JobForm({
             <Save className="mr-1.5 h-4 w-4" aria-hidden />
             {isSaving ? "Saving…" : "Save draft"}
           </Button>
-          <Button disabled={isSaving || isPublishing} onClick={() => submit("publish")}>
+          <Button
+            disabled={isSaving || isPublishing || publishClosed}
+            title={publishClosed ? "Vacancies and internships are not open for posting yet" : undefined}
+            onClick={() => submit("publish")}
+          >
             <Send className="mr-1.5 h-4 w-4" aria-hidden />
             {isPublishing ? "Publishing…" : mode === "edit" ? "Save & publish" : "Publish"}
           </Button>
@@ -890,15 +898,21 @@ export function JobForm({
           <Save className="mr-1.5 h-4 w-4" aria-hidden />
           {isSaving ? "Saving…" : "Save draft"}
         </Button>
-        <Button disabled={isSaving || isPublishing} onClick={() => submit("publish")}>
+        <Button
+          disabled={isSaving || isPublishing || publishClosed}
+          title={publishClosed ? "Vacancies and internships are not open for posting yet" : undefined}
+          onClick={() => submit("publish")}
+        >
           <Send className="mr-1.5 h-4 w-4" aria-hidden />
           {isPublishing ? "Publishing…" : mode === "edit" ? "Save & publish" : "Publish"}
         </Button>
       </div>
 
-      <p className="flex items-center gap-1.5 text-[11px] text-neutral-400">
+      <p className="flex items-center gap-1.5 text-[11px] text-neutral-400" role={publishClosed ? "status" : undefined}>
         <CheckCircle2 className="h-3.5 w-3.5" aria-hidden />
-        {hiringPost
+        {publishClosed
+          ? "Vacancies and internships are not open for posting yet. Save this as a draft and publish it once they open."
+          : hiringPost
           ? "Publishing uses one of your free postings or the posting fee, and you will see the cost before anything is charged. Drafts stay private and cost nothing."
           : "Publishing makes the job visible to freelancers right away. Drafts stay private, and you can edit a job only while it is a draft."}
       </p>
