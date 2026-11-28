@@ -39,7 +39,7 @@ export function CustomersToolbar({
             type="text"
             value={searchValue}
             onChange={(e) => onSearchChange(e.target.value)}
-            placeholder="Search by name, ID or product…"
+            placeholder="Search by name or contact"
             className="w-full rounded-lg border border-kampmax-border bg-white py-2 pl-9 pr-3 text-sm focus:border-kampmax-blue focus:outline-none"
             aria-label="Search customers"
           />

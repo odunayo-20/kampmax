@@ -26,9 +26,9 @@ export default function VendorCustomerDetailPage({ params }: { params: Promise<{
     return (
       <div className="rounded-xl border border-kampmax-border bg-white p-10 text-center">
         <UserX className="mx-auto mb-3 h-10 w-10 text-kampmax-text-secondary" aria-hidden />
-        <p className="text-sm font-medium text-kampmax-text">Customer not found</p>
+        <p className="text-sm font-medium text-kampmax-text">This customer isn&apos;t available</p>
         <p className="mt-1 text-xs text-kampmax-text-secondary">
-          This customer may not have ordered from your store.
+          They may not have ordered from you.
         </p>
       </div>
     );
@@ -44,7 +44,7 @@ export default function VendorCustomerDetailPage({ params }: { params: Promise<{
 
       <div className="grid gap-4 lg:grid-cols-2">
         <CustomerActivityPanel activity={details.activity} />
-        <CustomerNotesPanel buyerId={id} notes={notes} canNote={permissions["customers.note"]} onChanged={() => {}} />
+        <CustomerNotesPanel buyerId={id} notes={notes} canNote={permissions["customers.note"]} />
       </div>
     </div>
   );

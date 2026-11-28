@@ -31,7 +31,13 @@ export function CustomerDetailHeader({ details }: CustomerDetailHeaderProps) {
           <ArrowLeft className="h-3.5 w-3.5" aria-hidden />
           Back to customers
         </Link>
-        <MessageCustomerButton customerId={customer.buyerId} />
+        <div className="flex flex-wrap items-center gap-2">
+          <MessageCustomerButton customerId={customer.buyerId} />
+          {/* As on mobile: a discount is the easiest way to bring a customer back. */}
+          <Link href="/vendor/promotions/new?template=winback" className="inline-flex items-center rounded-lg border border-kampmax-border px-3 py-1.5 text-xs font-semibold text-kampmax-text hover:bg-kampmax-muted">
+            Offer discount
+          </Link>
+        </div>
       </div>
 
       <div className="rounded-xl border border-kampmax-border bg-white p-4 sm:p-5">

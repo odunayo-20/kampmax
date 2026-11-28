@@ -82,8 +82,8 @@ export function ReviewsToolbar({
             aria-label="Response status"
           >
             <option value="all">All responses</option>
-            <option value="answered">Responded</option>
-            <option value="unanswered">Unanswered</option>
+            <option value="answered">Replied</option>
+            <option value="unanswered">Needs a reply</option>
           </select>
         </div>
       </div>

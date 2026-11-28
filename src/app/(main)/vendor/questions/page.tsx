@@ -46,7 +46,7 @@ export default function VendorQuestionsPage() {
         </p>
       ) : inbox.isError ? (
         <div role="alert" className="rounded-xl border border-kampmax-border bg-white p-6 text-center">
-          <p className="text-sm text-kampmax-text-secondary">{inbox.error.message}</p>
+          <p className="text-sm text-kampmax-text-secondary">We couldn&apos;t load your questions. Check your connection and try again.</p>
           <button onClick={() => void inbox.refetch()} className="mt-3 text-sm font-semibold text-kampmax-blue">
             Try again
           </button>

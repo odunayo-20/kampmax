@@ -53,7 +53,7 @@ export default function VendorPromotionDetailPage({ params }: { params: Promise<
           <ArrowLeft className="h-3.5 w-3.5" aria-hidden />
           Back to promotions
         </Link>
-        <PromotionRowActions promotion={data.promotion} permissions={permissions} onChanged={() => {}} />
+        <PromotionRowActions promotion={data.promotion} permissions={permissions} />
       </div>
 
       <PromotionOverviewPanel

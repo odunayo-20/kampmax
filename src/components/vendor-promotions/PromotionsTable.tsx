@@ -13,10 +13,9 @@ import { formatPromotionValue } from "./promotions-meta";
 interface PromotionsTableProps {
   promotions: VendorPromotion[];
   permissions: VendorPromotionPermissions;
-  onChanged: () => void;
 }
 
-export function PromotionsTable({ promotions, permissions, onChanged }: PromotionsTableProps) {
+export function PromotionsTable({ promotions, permissions }: PromotionsTableProps) {
   if (promotions.length === 0) {
     return (
       <div className="rounded-xl border border-kampmax-border bg-white p-10 text-center">
@@ -74,7 +73,7 @@ export function PromotionsTable({ promotions, permissions, onChanged }: Promotio
                 </div>
               </td>
               <td className="px-4 py-3">
-                <PromotionRowActions promotion={promotion} permissions={permissions} onChanged={onChanged} />
+                <PromotionRowActions promotion={promotion} permissions={permissions} />
               </td>
             </tr>
           ))}

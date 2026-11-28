@@ -1,5 +1,6 @@
 "use client";
 
+import { getRefusalMessage } from "@/lib/error-messages";
 import { useState } from "react";
 import Link from "next/link";
 import { Flag, MessageSquare, Pencil, ShieldCheck, Star, Trash2, X, Check } from "lucide-react";
@@ -21,10 +22,9 @@ interface VendorReviewListItemProps {
   review: Review;
   productTitle?: string;
   permissions: VendorReviewPermissions;
-  onChanged: () => void;
 }
 
-export function VendorReviewListItem({ review, productTitle, permissions, onChanged }: VendorReviewListItemProps) {
+export function VendorReviewListItem({ review, productTitle, permissions }: VendorReviewListItemProps) {
   const authorName = review.authorName;
   const replyMutation = useReplyToReview();
   const updateMutation = useUpdateReviewReply();
@@ -51,9 +51,8 @@ export function VendorReviewListItem({ review, productTitle, permissions, onChan
       await action();
       setRespondOpen(false);
       setEditOpen(false);
-      onChanged();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Something went wrong.");
+      setError(getRefusalMessage(err));
     }
   }
 

@@ -1,25 +1,27 @@
 "use client";
 
+import type { VendorPromotionStatus } from "@/types/vendor-promotions";
+
 interface PromotionStatsBarProps {
-  stats: { active: number; scheduled: number; draft: number; totalUsage: number };
+  stats: { active: number; scheduled: number; totalUsage: number };
+  onPick: (status: VendorPromotionStatus | "all") => void;
 }
 
-export function PromotionStatsBar({ stats }: PromotionStatsBarProps) {
+/** The mobile app's three numbers; each one opens its tab. */
+export function PromotionStatsBar({ stats, onPick }: PromotionStatsBarProps) {
+  const tiles = [
+    { label: "Running", value: stats.active, pick: "active" as const },
+    { label: "Scheduled", value: stats.scheduled, pick: "scheduled" as const },
+    { label: "Redeemed", value: stats.totalUsage, pick: "all" as const },
+  ];
   return (
-    <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-      <Stat label="Active" value={stats.active} tone="bg-kampmax-success/10 text-kampmax-success" />
-      <Stat label="Scheduled" value={stats.scheduled} tone="bg-kampmax-blue/10 text-kampmax-blue" />
-      <Stat label="Drafts" value={stats.draft} tone="bg-kampmax-muted text-kampmax-text-secondary" />
-      <Stat label="Total redemptions" value={stats.totalUsage} tone="bg-kampmax-gold/10 text-kampmax-gold" />
-    </div>
-  );
-}
-
-function Stat({ label, value, tone }: { label: string; value: number; tone: string }) {
-  return (
-    <div className="rounded-xl border border-kampmax-border bg-white p-4">
-      <p className={`mb-1 inline-flex h-8 w-8 items-center justify-center rounded-lg text-sm font-bold ${tone}`}>{value}</p>
-      <p className="text-xs text-kampmax-text-secondary">{label}</p>
+    <div className="grid grid-cols-3 gap-3">
+      {tiles.map((t) => (
+        <button key={t.label} type="button" onClick={() => onPick(t.pick)} className="rounded-xl border border-kampmax-border bg-white p-4 text-left hover:border-primary-300">
+          <span className="block text-lg font-bold text-kampmax-text">{t.value.toLocaleString("en-NG")}</span>
+          <span className="block text-xs text-kampmax-text-secondary">{t.label}</span>
+        </button>
+      ))}
     </div>
   );
 }

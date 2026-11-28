@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, use } from "react";
+import { customersEmpty } from "@/components/vendor-customers/customers-meta";
+import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Users } from "lucide-react";
 import { useVendorCustomerCounts, useVendorCustomers } from "@/hooks/use-vendor-customers";
@@ -14,8 +15,7 @@ import type { VendorCustomerSegment, VendorCustomerSortField } from "@/types/ven
 
 const PAGE_SIZE = 12;
 
-export default function VendorCustomersPage({ params }: { params: Promise<{}> }) {
-  use(params);
+export default function VendorCustomersPage() {
   const router = useRouter();
 
   const [page, setPage] = useState(1);
@@ -46,7 +46,7 @@ export default function VendorCustomersPage({ params }: { params: Promise<{}> })
 
   return (
     <div className="space-y-4">
-      <CustomersHeader counts={counts} />
+      <CustomersHeader counts={counts} segment={segment} onSegment={(v) => { setSegment(v); setPage(1); }} />
 
       <CustomersToolbar
         searchValue={search}
@@ -81,10 +81,13 @@ export default function VendorCustomersPage({ params }: { params: Promise<{}> })
       ) : result.items.length === 0 ? (
         <div className="rounded-xl border border-kampmax-border bg-white p-10 text-center">
           <Users className="mx-auto mb-3 h-10 w-10 text-kampmax-text-secondary" aria-hidden />
-          <p className="text-sm font-medium text-kampmax-text">No customers found</p>
-          <p className="mt-1 text-xs text-kampmax-text-secondary">
-            Customers appear once they place an order with your store.
-          </p>
+          <p className="text-sm font-medium text-kampmax-text">{customersEmpty(hasActiveFilters).title}</p>
+          <p className="mt-1 text-xs text-kampmax-text-secondary">{customersEmpty(hasActiveFilters).text}</p>
+          {hasActiveFilters && (
+            <button type="button" onClick={clearFilters} className="mt-3 text-xs font-semibold text-kampmax-blue hover:underline">
+              Clear filters
+            </button>
+          )}
         </div>
       ) : (
         <>

@@ -30,8 +30,8 @@ export function ReviewsHeader({ counts }: ReviewsHeaderProps) {
         </div>
         <div className="flex flex-wrap gap-2">
           <Chip label="Total" value={counts.all} className="bg-kampmax-muted/50" />
-          <Chip label="Responded" value={counts.answered} className="bg-kampmax-success/10 text-kampmax-success" />
-          <Chip label="Unanswered" value={counts.unanswered} className="bg-kampmax-warning/10 text-amber-700" />
+          <Chip label="Replied" value={counts.answered} className="bg-kampmax-success/10 text-kampmax-success" />
+          <Chip label="Needs a reply" value={counts.unanswered} className="bg-kampmax-warning/10 text-amber-700" />
         </div>
       </div>
     </div>

@@ -13,10 +13,9 @@ import { formatPromotionValue } from "./promotions-meta";
 interface PromotionsGridProps {
   promotions: VendorPromotion[];
   permissions: VendorPromotionPermissions;
-  onChanged: () => void;
 }
 
-export function PromotionsGrid({ promotions, permissions, onChanged }: PromotionsGridProps) {
+export function PromotionsGrid({ promotions, permissions }: PromotionsGridProps) {
   if (promotions.length === 0) {
     return (
       <div className="rounded-xl border border-kampmax-border bg-white p-10 text-center">
@@ -39,7 +38,7 @@ export function PromotionsGrid({ promotions, permissions, onChanged }: Promotion
             <div className="flex shrink-0 items-center gap-1">
               <PromotionStatusBadge status={promotion.status} />
               <PromotionReviewBadge review={promotion.review} />
-              <PromotionRowActions promotion={promotion} permissions={permissions} onChanged={onChanged} />
+              <PromotionRowActions promotion={promotion} permissions={permissions} />
             </div>
           </div>
 

@@ -17,6 +17,8 @@ export interface VendorPromotionFormContext {
 interface PromotionFormProps {
   context: VendorPromotionFormContext;
   initial?: VendorPromotion;
+  /** Starting values for a new promotion (a ready-made idea). */
+  start?: Partial<VendorPromotionInput> | null;
   title: string;
   submitLabel: string;
   onSubmit: (input: VendorPromotionInput) => VendorPromotionResult | Promise<VendorPromotionResult>;
@@ -34,7 +36,7 @@ function nowLocal(): string {
   return toLocalInput(new Date().toISOString());
 }
 
-export function PromotionForm({ context, initial, title, submitLabel, onSubmit }: PromotionFormProps) {
+export function PromotionForm({ context, initial, start, title, submitLabel, onSubmit }: PromotionFormProps) {
   const [form, setForm] = useState<VendorPromotionInput>(() =>
     initial
       ? {
@@ -70,6 +72,7 @@ export function PromotionForm({ context, initial, title, submitLabel, onSubmit }
           usageLimit: null,
           perCustomerLimit: null,
           stackable: false,
+          ...start,
         }
   );
   const [errors, setErrors] = useState<Record<string, string>>({});

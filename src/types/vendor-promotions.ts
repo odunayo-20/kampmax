@@ -231,9 +231,9 @@ export const VENDOR_PROMOTION_LIMITS = {
 export const VENDOR_PROMOTION_STATUS_LABELS: Record<VendorPromotionStatus, string> = {
   draft: "Draft",
   scheduled: "Scheduled",
-  active: "Active",
+  active: "Running",
   paused: "Paused",
-  expired: "Expired",
+  expired: "Ended",
   cancelled: "Cancelled",
 };
 

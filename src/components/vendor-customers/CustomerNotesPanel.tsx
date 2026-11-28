@@ -5,16 +5,17 @@ import { Check, Eye, Lock, Pencil, Plus, Trash2 } from "lucide-react";
 import { formatDateTime } from "@/lib/utils";
 import { useAddCustomerNote, useDeleteCustomerNote, useUpdateCustomerNote } from "@/hooks/use-vendor-customers";
 import { Button } from "@/components/ui";
+import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
+import { getFriendlyErrorMessage, getRefusalMessage } from "@/lib/error-messages";
 import type { VendorCustomerNote } from "@/types/vendor-customers";
 
 interface CustomerNotesPanelProps {
   buyerId: string;
   notes: VendorCustomerNote[];
   canNote: boolean;
-  onChanged: () => void;
 }
 
-export function CustomerNotesPanel({ buyerId, notes, canNote, onChanged }: CustomerNotesPanelProps) {
+export function CustomerNotesPanel({ buyerId, notes, canNote }: CustomerNotesPanelProps) {
   const [draft, setDraft] = useState("");
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editingText, setEditingText] = useState("");
@@ -30,21 +31,20 @@ export function CustomerNotesPanel({ buyerId, notes, canNote, onChanged }: Custo
     try {
       await action();
       after?.();
-      onChanged();
     } catch (err) {
-      setError(err instanceof Error ? err.message : fallback);
+      setError(getRefusalMessage(err) === getFriendlyErrorMessage(err) ? `${fallback} Try again.` : getRefusalMessage(err));
     } finally {
       setBusy(false);
     }
   }
 
-  const submitNew = () => run(() => addNote.mutateAsync(draft), "Could not save note.", () => setDraft(""));
+  const submitNew = () => run(() => addNote.mutateAsync(draft), "Could not save the note.", () => setDraft(""));
 
   const submitEdit = () => {
     if (!editingId) return Promise.resolve();
     return run(
       () => updateNote.mutateAsync({ noteId: editingId, body: editingText }),
-      "Could not update note.",
+      "Could not update the note.",
       () => {
         setEditingId(null);
         setEditingText("");
@@ -52,7 +52,9 @@ export function CustomerNotesPanel({ buyerId, notes, canNote, onChanged }: Custo
     );
   };
 
-  const submitDelete = (noteId: string) => run(() => deleteNote.mutateAsync(noteId), "Could not delete note.");
+  // Asked first, as on mobile: a deleted note can't be brought back.
+  const [deleting, setDeleting] = useState<string | null>(null);
+  const submitDelete = (noteId: string) => run(() => deleteNote.mutateAsync(noteId), "Could not delete the note.");
 
   return (
     <section className="rounded-xl border border-kampmax-border bg-white p-4">
@@ -61,7 +63,7 @@ export function CustomerNotesPanel({ buyerId, notes, canNote, onChanged }: Custo
           <Lock className="h-4 w-4 text-kampmax-blue" aria-hidden />
           Internal notes
         </h2>
-        <span className="text-[10px] text-kampmax-text-secondary">Only you and your staff can see these</span>
+        <span className="text-[10px] text-kampmax-text-secondary">Only you and your staff can see these. Handy for delivery tips and what they like.</span>
       </div>
 
       <textarea
@@ -132,7 +134,7 @@ export function CustomerNotesPanel({ buyerId, notes, canNote, onChanged }: Custo
                         </button>
                         <button
                           type="button"
-                          onClick={() => submitDelete(note.id)}
+                          onClick={() => setDeleting(note.id)}
                           className="inline-flex items-center gap-1 rounded px-2 py-1 text-[11px] font-medium text-kampmax-error hover:bg-kampmax-muted"
                         >
                           <Trash2 className="h-3 w-3" aria-hidden />
@@ -147,6 +149,20 @@ export function CustomerNotesPanel({ buyerId, notes, canNote, onChanged }: Custo
           ))}
         </ul>
       )}
+      <ConfirmDialog
+        open={!!deleting}
+        title="Delete this note?"
+        body="It is removed for good."
+        confirmLabel="Delete"
+        destructive
+        pending={busy}
+        onCancel={() => setDeleting(null)}
+        onConfirm={() => {
+          const id = deleting;
+          setDeleting(null);
+          if (id) void submitDelete(id);
+        }}
+      />
     </section>
   );
 }

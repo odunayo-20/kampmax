@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState, use } from "react";
+import { useMemo, useState } from "react";
 import { MessageSquare } from "lucide-react";
 import { useVendorReviewSummary, useVendorReviews } from "@/hooks/use-vendor-reviews";
 import { getDefaultVendorReviewPermissions } from "@/types/vendor-reviews";
@@ -14,8 +14,7 @@ import type { VendorReviewScope, VendorReviewResponseFilter, VendorReviewRatingB
 
 const PAGE_SIZE = 10;
 
-export default function VendorReviewsPage({ params }: { params: Promise<{}> }) {
-  use(params);
+export default function VendorReviewsPage() {
 
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState("");
@@ -47,8 +46,6 @@ export default function VendorReviewsPage({ params }: { params: Promise<{}> }) {
   const result = reviewsQuery.data;
   const permissions = useMemo(() => getDefaultVendorReviewPermissions(), []);
 
-  // Mutations invalidate the vendor-reviews cache themselves.
-  const refresh = () => {};
 
   const hasActiveFilters =
     search !== "" || scope !== "all" || responseStatus !== "all" || ratingBand !== "all" || star !== null;
@@ -66,6 +63,20 @@ export default function VendorReviewsPage({ params }: { params: Promise<{}> }) {
   return (
     <div className="space-y-4">
       <ReviewsHeader counts={counts} />
+
+      {/* As on mobile: the reviews still waiting for an answer, a click away. */}
+      {counts.unanswered > 0 && responseStatus !== "unanswered" && (
+        <button
+          type="button"
+          onClick={() => { setResponseStatus("unanswered"); setPage(1); }}
+          className="flex w-full items-center justify-between gap-3 rounded-xl border border-warning-300 bg-warning-50 p-4 text-left hover:bg-warning-100"
+        >
+          <span className="text-sm font-semibold text-kampmax-text">
+            {counts.unanswered === 1 ? "1 review is" : `${counts.unanswered} reviews are`} waiting for your reply
+          </span>
+          <span className="text-xs font-semibold text-warning-700">Reply</span>
+        </button>
+      )}
 
       <ReviewSummaryCard summary={summary} starFilter={star} onStarChange={(s) => { setStar(s); setPage(1); }} />
 
@@ -99,10 +110,15 @@ export default function VendorReviewsPage({ params }: { params: Promise<{}> }) {
           ) : result.items.length === 0 ? (
             <div className="rounded-xl border border-kampmax-border bg-white p-10 text-center">
               <MessageSquare className="mx-auto mb-3 h-10 w-10 text-kampmax-text-secondary" aria-hidden />
-              <p className="text-sm font-medium text-kampmax-text">No reviews found</p>
+              <p className="text-sm font-medium text-kampmax-text">{hasActiveFilters ? "No reviews match" : "No reviews yet"}</p>
               <p className="mt-1 text-xs text-kampmax-text-secondary">
-                Try adjusting your search or filters.
+                {hasActiveFilters
+                  ? "Try different filters."
+                  : "When buyers review your store or products, they show up here. Delivering on time and replying to messages earns good ones."}
               </p>
+              {hasActiveFilters && (
+                <button type="button" onClick={clearFilters} className="mt-3 text-xs font-semibold text-kampmax-blue hover:underline">Clear filters</button>
+              )}
             </div>
           ) : (
             <div className="space-y-3">
@@ -112,7 +128,6 @@ export default function VendorReviewsPage({ params }: { params: Promise<{}> }) {
                   review={review}
                   productTitle={review.productTitle}
                   permissions={permissions}
-                  onChanged={refresh}
                 />
               ))}
             </div>

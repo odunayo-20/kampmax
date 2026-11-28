@@ -1,6 +1,7 @@
 "use client";
 
-import { useMemo, useState, use } from "react";
+import Link from "next/link";
+import { useMemo, useState } from "react";
 import { useVendorPromotionCounts, useVendorPromotions } from "@/hooks/use-vendor-promotions";
 import { getDefaultVendorPromotionPermissions } from "@/types/vendor-promotions";
 import { PromotionsHeader } from "@/components/vendor-promotions/PromotionsHeader";
@@ -14,8 +15,7 @@ import type { VendorPromotionStatus, VendorPromotionSortField } from "@/types/ve
 
 const PAGE_SIZE = 10;
 
-export default function VendorPromotionsPage({ params }: { params: Promise<{}> }) {
-  use(params);
+export default function VendorPromotionsPage() {
 
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState("");
@@ -35,8 +35,6 @@ export default function VendorPromotionsPage({ params }: { params: Promise<{}> }
   const permissions = useMemo(() => getDefaultVendorPromotionPermissions(), []);
   const result = promotionsQuery.data;
   const loading = promotionsQuery.isPending;
-  // Mutations invalidate the promotion queries themselves.
-  const refresh = () => {};
 
   const hasActiveFilters = search !== "" || status !== "all";
 
@@ -51,7 +49,7 @@ export default function VendorPromotionsPage({ params }: { params: Promise<{}> }
     <div className="space-y-4">
       <PromotionsHeader stats={stats} canCreate={permissions["promotions.create"]} />
 
-      <PromotionStatsBar stats={stats} />
+      <PromotionStatsBar stats={stats} onPick={(v) => { setStatus(v); setPage(1); }} />
 
       <div className="rounded-xl border border-kampmax-border bg-white p-4">
         <PromotionsToolbar
@@ -78,16 +76,23 @@ export default function VendorPromotionsPage({ params }: { params: Promise<{}> }
             </div>
           ) : result.items.length === 0 ? (
             <div className="rounded-xl border border-kampmax-border bg-white p-10 text-center">
-              <p className="text-sm font-medium text-kampmax-text">No promotions yet</p>
-              <p className="mt-1 text-xs text-kampmax-text-secondary">Create a promotion to offer discounts to your customers.</p>
+              <p className="text-sm font-medium text-kampmax-text">{hasActiveFilters ? "No promotions match" : "No promotions yet"}</p>
+              <p className="mt-1 text-xs text-kampmax-text-secondary">
+                {hasActiveFilters ? "Try a different search or tab." : "A small discount is the easiest way to win first orders and bring customers back."}
+              </p>
+              {hasActiveFilters ? (
+                <button type="button" onClick={clearFilters} className="mt-3 text-xs font-semibold text-kampmax-blue hover:underline">Clear filters</button>
+              ) : (
+                permissions["promotions.create"] && <Link href="/vendor/promotions/new" className="mt-3 inline-block text-xs font-semibold text-kampmax-blue hover:underline">Create a promotion</Link>
+              )}
             </div>
           ) : (
             <>
               <div className="hidden md:block">
-                <PromotionsTable promotions={result.items} permissions={permissions} onChanged={refresh} />
+                <PromotionsTable promotions={result.items} permissions={permissions} />
               </div>
               <div className="md:hidden">
-                <PromotionsGrid promotions={result.items} permissions={permissions} onChanged={refresh} />
+                <PromotionsGrid promotions={result.items} permissions={permissions} />
               </div>
             </>
           )}

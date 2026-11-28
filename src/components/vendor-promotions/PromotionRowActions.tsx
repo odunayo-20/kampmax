@@ -1,5 +1,6 @@
 "use client";
 
+import { getRefusalMessage } from "@/lib/error-messages";
 import { useState } from "react";
 import Link from "next/link";
 import { Copy, MoreHorizontal, Pencil, Pause, Play, Power, XCircle } from "lucide-react";
@@ -15,10 +16,9 @@ import type { VendorPromotion, VendorPromotionPermissions, VendorPromotionResult
 interface PromotionRowActionsProps {
   promotion: VendorPromotion;
   permissions: VendorPromotionPermissions;
-  onChanged: () => void;
 }
 
-export function PromotionRowActions({ promotion, permissions, onChanged }: PromotionRowActionsProps) {
+export function PromotionRowActions({ promotion, permissions }: PromotionRowActionsProps) {
   const [open, setOpen] = useState(false);
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -42,9 +42,8 @@ export function PromotionRowActions({ promotion, permissions, onChanged }: Promo
     if (result.ok) {
       close();
       setMessage(successText);
-      onChanged();
     } else {
-      setMessage(result.error ?? "Something went wrong.");
+      setMessage(result.error ?? "That didn't go through. Check your connection and try again.");
       setConfirming(false);
     }
     setBusy(false);
@@ -57,7 +56,7 @@ export function PromotionRowActions({ promotion, permissions, onChanged }: Promo
       handleResult(await fn(), successText);
     } catch (err) {
       handleResult(
-        { ok: false, code: "validation_failed", error: err instanceof Error ? err.message : undefined },
+        { ok: false, code: "validation_failed", error: getRefusalMessage(err) },
         successText
       );
     }

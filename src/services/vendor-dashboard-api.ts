@@ -1,4 +1,5 @@
 import { apiClient, type ApiError } from "@/lib/api-client";
+import { campusesFrom, earningsFrom, productsFrom, salesFrom, type AnalyticsPeriod, type CampusOrders, type ProductsOverview, type VendorSales } from "@/lib/vendor-analytics";
 import { fetchProducts, updateProduct } from "@/services/products";
 import type {
   ActionRequiredItem,
@@ -95,20 +96,21 @@ export function fetchVendorOrderStatusCounts(): Promise<StatusCount[]> {
   return unwrap(apiClient.get<StatusCount[]>("/analytics/vendor/orders/status"));
 }
 
-export function fetchVendorSalesAnalytics(period?: string): Promise<any> {
-  return unwrap(apiClient.get<any>(`/analytics/vendor/sales${period ? `?period=${period}` : ""}`));
+// The analytics page's reads, typed the way the mobile app reads them (lib/vendor-analytics).
+export async function fetchVendorSalesAnalytics(period?: AnalyticsPeriod): Promise<VendorSales> {
+  return salesFrom(await unwrap(apiClient.get<unknown>(`/analytics/vendor/sales${period && period !== "all" ? `?period=${period}` : ""}`)));
 }
 
-export function fetchVendorEarningsAnalytics(): Promise<any> {
-  return unwrap(apiClient.get<any>("/analytics/vendor/earnings"));
+export async function fetchVendorEarningsAnalytics(period?: AnalyticsPeriod): Promise<number> {
+  return earningsFrom(await unwrap(apiClient.get<unknown>(`/analytics/vendor/earnings${period && period !== "all" ? `?period=${period}` : ""}`)));
 }
 
-export function fetchVendorProductsAnalytics(): Promise<any> {
-  return unwrap(apiClient.get<any>("/analytics/vendor/products"));
+export async function fetchVendorProductsAnalytics(): Promise<ProductsOverview> {
+  return productsFrom(await unwrap(apiClient.get<unknown>("/analytics/vendor/products")));
 }
 
-export function fetchVendorCampusOrdersAnalytics(): Promise<any> {
-  return unwrap(apiClient.get<any>("/analytics/vendor/orders/by-campus"));
+export async function fetchVendorCampusOrdersAnalytics(): Promise<CampusOrders[]> {
+  return campusesFrom(await unwrap(apiClient.get<unknown>("/analytics/vendor/orders/by-campus")));
 }
 
 export async function fetchVendorRecentOrders(limit = 5): Promise<VendorRecentOrder[]> {

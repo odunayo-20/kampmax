@@ -18,7 +18,7 @@ export function CustomerOverviewPanel({ details }: CustomerOverviewPanelProps) {
       <section className="rounded-xl border border-kampmax-border bg-white p-4">
         <h2 className="flex items-center gap-2 text-sm font-semibold text-kampmax-text">
           <Package className="h-4 w-4 text-kampmax-blue" aria-hidden />
-          Top products bought from you
+          What they buy
         </h2>
         {topProducts.length === 0 ? (
           <p className="mt-3 text-sm text-kampmax-text-secondary">No product history yet.</p>
@@ -36,7 +36,6 @@ export function CustomerOverviewPanel({ details }: CustomerOverviewPanelProps) {
         )}
         <dl className="mt-4 grid grid-cols-2 gap-2 text-sm">
           <Fact label="Average order value" value={formatNaira(customer.averageOrderValue)} />
-          <Fact label="Reward points" value="—" />
         </dl>
       </section>
 

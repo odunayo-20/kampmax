@@ -6,12 +6,11 @@ export const STATUS_ORDER: VendorPromotionStatus[] = ["active", "scheduled", "dr
 
 export const STATUS_PILLS: { value: VendorPromotionStatus | "all"; label: string }[] = [
   { value: "all", label: "All" },
-  { value: "active", label: "Active" },
+  { value: "active", label: "Running" },
   { value: "scheduled", label: "Scheduled" },
-  { value: "draft", label: "Draft" },
   { value: "paused", label: "Paused" },
-  { value: "expired", label: "Expired" },
-  { value: "cancelled", label: "Cancelled" },
+  { value: "draft", label: "Drafts" },
+  { value: "expired", label: "Ended" },
 ];
 
 export function promotionStatusVariant(status: VendorPromotionStatus): BadgeVariant {

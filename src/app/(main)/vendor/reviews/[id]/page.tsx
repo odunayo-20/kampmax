@@ -42,7 +42,6 @@ export default function VendorReviewDetailPage({ params }: { params: Promise<{ i
         review={review}
         productTitle={review.productTitle}
         permissions={permissions}
-        onChanged={() => {}}
       />
 
       <p className="px-1 text-xs text-kampmax-text-secondary">

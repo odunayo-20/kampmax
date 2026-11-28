@@ -14,8 +14,8 @@ export function reviewScopeLabel(scope: VendorReviewScope): string {
 
 export const RESPONSE_LABELS: Record<VendorReviewResponseFilter, string> = {
   all: "All",
-  answered: "Responded",
-  unanswered: "Unanswered",
+  answered: "Replied",
+  unanswered: "Needs a reply",
 };
 
 export const RATING_BAND_OPTIONS: { value: VendorReviewRatingBand; label: string }[] = [
@@ -30,7 +30,6 @@ export const REVIEW_SORT_OPTIONS: { value: VendorReviewSortField; label: string 
   { value: VENDOR_REVIEW_SORT.OLDEST, label: "Oldest" },
   { value: VENDOR_REVIEW_SORT.RATING_DESC, label: "Highest rating" },
   { value: VENDOR_REVIEW_SORT.RATING_ASC, label: "Lowest rating" },
-  { value: VENDOR_REVIEW_SORT.HELPFUL, label: "Most helpful" },
 ];
 
 export function responseStatusVariant(status: VendorReviewResponseFilter): BadgeVariant {
