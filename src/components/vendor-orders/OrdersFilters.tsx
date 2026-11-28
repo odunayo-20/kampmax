@@ -19,21 +19,8 @@ const FULFILLMENT_TABS: { value: VendorFulfillmentStatus; dot: string }[] = [
   { value: "cancelled", dot: "bg-kampmax-error" },
 ];
 
-function countFor(
-  counts: VendorOrderCounts,
-  value: VendorFulfillmentStatus
-): number {
-  switch (value) {
-    case "pending": return counts.pending;
-    case "accepted": return counts.accepted;
-    case "processing": return counts.processing;
-    case "ready_for_pickup": return counts.readyForPickup;
-    case "shipped": return counts.shipped;
-    case "out_for_delivery": return counts.outForDelivery;
-    case "delivered": return counts.delivered;
-    case "completed": return counts.completed;
-    case "cancelled": return counts.cancelled;
-  }
+function countFor(counts: VendorOrderCounts, value: VendorFulfillmentStatus): number {
+  return value === "pending" || value === "accepted" || value === "processing" || value === "shipped" || value === "delivered" || value === "cancelled" ? counts[value] : 0;
 }
 
 function Tab({
@@ -90,7 +77,8 @@ export function OrdersFilters({ fulfillmentStatus, onFulfillmentChange, counts }
           label="All"
           onClick={() => onFulfillmentChange("all")}
         />
-        {FULFILLMENT_TABS.map((t) => (
+        {/* Only tabs that have orders, plus the one being viewed, so there are no dead ends (as on mobile). */}
+        {FULFILLMENT_TABS.filter((t) => t.value === fulfillmentStatus || countFor(counts, t.value) > 0).map((t) => (
           <Tab
             key={t.value}
             active={fulfillmentStatus === t.value}

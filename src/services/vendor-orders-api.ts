@@ -331,14 +331,9 @@ export async function fetchVendorOrderCounts(): Promise<VendorOrderCounts> {
     pending,
     accepted,
     processing,
-    readyForPickup: 0,
     shipped: n("SHIPPED"),
-    outForDelivery: 0,
     delivered: n("DELIVERED"),
-    completed: 0,
     cancelled: n("CANCELLED") + n("REFUNDED"),
-    paymentPending: 0,
-    withIssues: 0,
   };
 }
 
@@ -393,11 +388,11 @@ export function getRealVendorOrderActions(order: VendorOrder): VendorOrderAction
   if (s === "pending") {
     actions.push({ key: "accept", label: "Accept order", variant: "primary", description: "Confirm you can fulfill this order." });
   } else if (s === "accepted") {
-    actions.push({ key: "process", label: "Start processing", variant: "primary", description: "Begin preparing the items." });
+    actions.push({ key: "process", label: "Start preparing", variant: "primary", description: "Begin preparing the items." });
   } else if (s === "processing") {
-    actions.push({ key: "ship", label: "Mark as shipped", variant: "primary", description: "The order is on its way to the buyer." });
+    actions.push({ key: "ship", label: "Mark as on the way", variant: "primary", description: "The order is on its way to the buyer." });
   } else if (s === "shipped") {
-    actions.push({ key: "deliver", label: "Mark delivered", variant: "primary", description: "Confirm the buyer received the order." });
+    actions.push({ key: "deliver", label: "Mark as delivered", variant: "primary", description: "Confirm the buyer received the order." });
   }
   if (s === "pending" || s === "accepted" || s === "processing") {
     actions.push({

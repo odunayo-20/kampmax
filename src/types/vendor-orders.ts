@@ -370,20 +370,16 @@ export interface VendorOrderPage<T> {
   totalPages: number;
 }
 
+/** Counts by the backend's real order states only (from GET /analytics/vendor/orders/status). */
 export interface VendorOrderCounts {
   all: number;
   needsAction: number;
   pending: number;
   accepted: number;
   processing: number;
-  readyForPickup: number;
   shipped: number;
-  outForDelivery: number;
   delivered: number;
-  completed: number;
   cancelled: number;
-  paymentPending: number;
-  withIssues: number;
 }
 
 // ── Transition result codes (backend-authoritative) ──────────

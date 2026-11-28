@@ -21,10 +21,22 @@ import {
 import { cn, formatNaira, timeAgo } from "@/lib/utils";
 import { Button } from "@/components/ui";
 import { StatusBadge } from "@/components/admin/StatusBadge";
-import { ProductPublishBadge, ProductStockBadge, getProductDisplayStatus } from "./product-meta";
+import { ProductPublishBadge, getProductDisplayStatus } from "./product-meta";
+import { useQuery } from "@tanstack/react-query";
+import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
+import { getProductSalesStatsApi } from "@/services/vendor-products";
+import {
+  marginOf,
+  PRODUCT_ACTION_LABEL,
+  PRODUCT_CONFIRM,
+  productActions,
+  productStatusHint,
+  salesNote,
+  stockText,
+  type ProductAction,
+} from "@/lib/vendor-products-view";
 import type { Product } from "@/types";
 import type { ProductPublishStatus } from "@/types/vendor-products";
-import { getProductPublishAvailability } from "@/types/vendor-products";
 import {
   ProductGallery,
   ProductInfoHeader,
@@ -81,10 +93,20 @@ export function ProductDetail({
   const specs = getSpecs(product, campus?.name);
 
   const { publishStatus, stockStatus, availabilityStatus } = getProductDisplayStatus(product);
-  const availability = getProductPublishAvailability(publishStatus);
 
   const hasVariants = variantGroups.length > 0;
   const effectivePrice = product.price;
+  const stock = stockText(product.stock, product.lowStockThreshold ?? 5);
+  const soldOut = availabilityStatus === "sold" || stock.level === "out";
+  const [asking, setAsking] = useState<"hide" | "archive" | "delete" | null>(null);
+  const run: Record<ProductAction, () => void> = {
+    publish: onPublish,
+    hide: () => setAsking("hide"),
+    restore: onRestore,
+    archive: () => setAsking("archive"),
+    delete: () => setAsking("delete"),
+  };
+  const actions = productActions(publishStatus);
 
   return (
     <div className="space-y-4">
@@ -98,7 +120,7 @@ export function ProductDetail({
             <h1 className="text-xl font-bold text-kampmax-text truncate max-w-[300px]">{product.title}</h1>
             <div className="flex items-center gap-2 mt-1">
               <ProductPublishBadge status={publishStatus} />
-              <ProductStockBadge status={stockStatus} />
+              <StatusBadge variant={soldOut ? "error" : stock.level === "low" ? "warning" : "neutral"} label={stock.text} />
               {product.sku && (
                 <span className="font-mono text-[11px] text-kampmax-text-secondary">{product.sku}</span>
               )}
@@ -114,53 +136,13 @@ export function ProductDetail({
             <Edit className="h-3.5 w-3.5" />
             Edit
           </Button>
-          <div className="relative">
-            <button
-              type="button"
-              className="w-9 h-9 rounded-lg bg-kampmax-error/10 text-kampmax-error flex items-center justify-center"
-              onClick={() => setShowDeleteConfirm(true)}
-              aria-label="Delete product"
-            >
-              <Trash2 className="h-4 w-4" />
-            </button>
-          </div>
         </div>
       </div>
 
-      {/* Status Banner */}
-      {publishStatus === "draft" && (
-        <div className="bg-kampmax-muted/50 border border-kampmax-border rounded-lg p-3">
-          <div className="flex items-center gap-2">
-            <EyeOff className="h-5 w-5 text-kampmax-text-secondary" />
-            <div className="text-sm text-kampmax-text-secondary">
-              <p className="font-medium">Draft — not visible on storefront</p>
-              <p>Publish when ready to make it visible to customers.</p>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {publishStatus === "archived" && (
-        <div className="bg-kampmax-warning/10 border border-kampmax-warning/20 rounded-lg p-3">
-          <div className="flex items-center gap-2">
-            <Archive className="h-5 w-5 text-kampmax-warning" />
-            <div className="text-sm text-kampmax-warning">
-              <p className="font-medium">Archived</p>
-              <p>This product is hidden from storefront. Restore to make it editable again.</p>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {publishStatus === "rejected" && (
-        <div className="bg-kampmax-error/10 border border-kampmax-error/20 rounded-lg p-3">
-          <div className="flex items-center gap-2">
-            <AlertTriangle className="h-5 w-5 text-kampmax-error" />
-            <div className="text-sm text-kampmax-error">
-              <p className="font-medium">Rejected</p>
-              <p>This product was rejected during review. Edit and resubmit for approval.</p>
-            </div>
-          </div>
+      {/* What this state means, in the mobile app's words */}
+      {(publishStatus !== "active" || soldOut) && (
+        <div className={cn("rounded-lg border p-3 text-sm", publishStatus === "rejected" ? "border-error-200 bg-error-50 text-error-800" : "border-kampmax-border bg-kampmax-muted/50 text-kampmax-text-secondary")}>
+          {productStatusHint(publishStatus, soldOut)}
         </div>
       )}
 
@@ -170,7 +152,7 @@ export function ProductDetail({
           <TabButton
             active={activeTab === "preview"}
             onClick={() => setActiveTab("preview")}
-            label="Storefront Preview"
+            label="As buyers see it"
             icon={<Eye className="h-4 w-4" />}
           />
           <TabButton
@@ -202,6 +184,8 @@ export function ProductDetail({
           publishStatus={publishStatus}
           stockStatus={stockStatus}
           availabilityStatus={availabilityStatus}
+          actions={actions}
+          run={run}
         />
       )}
 
@@ -213,28 +197,21 @@ export function ProductDetail({
         <ProductInventorySummary product={product} stockStatus={stockStatus} />
       )}
 
-      {/* Delete Confirmation */}
-      {showDeleteConfirm && (
-        <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
-          <div className="bg-white rounded-xl p-5 max-w-sm w-full">
-            <h3 className="text-base font-bold text-kampmax-text mb-2">Delete Product?</h3>
-            <p className="text-sm text-kampmax-text-secondary mb-4">
-              This action cannot be undone. The product will be permanently removed.
-              {product.soldCount && product.soldCount > 0 && (
-                <span className="text-kampmax-warning"> This product has order history and will be archived instead.</span>
-              )}
-            </p>
-            <div className="flex gap-2">
-              <Button variant="outline" onClick={() => setShowDeleteConfirm(false)} className="flex-1">
-                Cancel
-              </Button>
-              <Button variant="destructive" onClick={() => { onDelete(); setShowDeleteConfirm(false); }} className="flex-1">
-                Delete
-              </Button>
-            </div>
-          </div>
-        </div>
-      )}
+      <ConfirmDialog
+        open={!!asking}
+        title={asking ? PRODUCT_CONFIRM[asking].title(product.title) : ""}
+        body={asking ? PRODUCT_CONFIRM[asking].body : ""}
+        confirmLabel={asking ? PRODUCT_CONFIRM[asking].confirm : ""}
+        destructive
+        onCancel={() => setAsking(null)}
+        onConfirm={() => {
+          const kind = asking;
+          setAsking(null);
+          if (kind === "hide") onUnpublish();
+          else if (kind === "archive") onArchive();
+          else if (kind === "delete") onDelete();
+        }}
+      />
     </div>
   );
 }
@@ -270,6 +247,8 @@ function ProductPreview({
   publishStatus,
   stockStatus,
   availabilityStatus,
+  actions,
+  run,
 }: {
   product: Product;
   gallery: string[];
@@ -282,6 +261,8 @@ function ProductPreview({
   publishStatus: ProductPublishStatus;
   stockStatus: string;
   availabilityStatus: Product["status"];
+  actions: ProductAction[];
+  run: Record<ProductAction, () => void>;
 }) {
   const isSold = availabilityStatus === "sold";
   const isRemoved = availabilityStatus === "removed";
@@ -319,7 +300,7 @@ function ProductPreview({
 
           {hasVariants && (
             <div className="bg-white rounded-xl border border-kampmax-border p-4">
-              <h3 className="text-sm font-semibold text-kampmax-text mb-3">Variants (Preview)</h3>
+              <h3 className="text-sm font-semibold text-kampmax-text mb-3">Options (as buyers see them)</h3>
               <div className="space-y-2">
                 {variantGroups.map((group) => (
                   <div key={group.id}>
@@ -343,19 +324,24 @@ function ProductPreview({
         </div>
 
         <div className="space-y-4">
+          {/* The buttons used to do nothing; each one now runs its step, and hiding or removing asks first. */}
           <div className="bg-white rounded-xl border border-kampmax-border p-4 space-y-3">
-            <h3 className="text-sm font-semibold text-kampmax-text">Quick Actions</h3>
+            <h3 className="text-sm font-semibold text-kampmax-text">What you can do</h3>
             <div className="space-y-2">
-              <Button variant={publishStatus === "active" ? "outline" : "primary"} className="w-full justify-start gap-2" onClick={() => {}}>
-                {publishStatus === "active" ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-                {publishStatus === "active" ? "Unpublish" : "Publish"}
-              </Button>
-              <Button variant="outline" className="w-full justify-start gap-2" onClick={() => {}}>
-                <Archive className="h-4 w-4" />
-                Archive
-              </Button>
+              {actions.map((a, i) => (
+                <Button
+                  key={a}
+                  variant={i === 0 && a !== "delete" ? "primary" : a === "delete" ? "destructive" : "outline"}
+                  className="w-full justify-start gap-2"
+                  onClick={run[a]}
+                >
+                  {PRODUCT_ACTION_LABEL[a]}
+                </Button>
+              ))}
             </div>
           </div>
+
+          <ProductSalesCard product={product} />
 
           <VendorCard vendor={vendor} campusName={campus.name} productLocation={product.location} />
           <CampusDelivery
@@ -385,55 +371,45 @@ function ProductDetailsPanel({
   return (
     <div className="space-y-4">
       <div className="bg-white rounded-xl border border-kampmax-border p-4 space-y-3">
-        <h3 className="text-sm font-semibold text-kampmax-text">Product Information</h3>
+        <h3 className="text-sm font-semibold text-kampmax-text">Product information</h3>
         <dl className="space-y-2 text-sm">
-          <DetailRow label="Product ID" value={product.id} />
           <DetailRow label="SKU" value={product.sku ?? "—"} />
           <DetailRow label="Category" value={category?.name ?? "—"} />
           <DetailRow label="Condition" value={product.condition} />
           <DetailRow label="Price" value={formatNaira(product.price)} />
           {product.originalPrice && product.originalPrice > product.price && (
-            <DetailRow label="Original Price" value={formatNaira(product.originalPrice)} />
+            <DetailRow label="Original price" value={formatNaira(product.originalPrice)} />
           )}
-          <DetailRow label="Stock" value={product.stock?.toLocaleString("en-NG") ?? "—"} />
+          <DetailRow label="Stock" value={stockText(product.stock, product.lowStockThreshold ?? 5).text} />
           <DetailRow label="Reserved" value={product.reservedStock?.toLocaleString("en-NG") ?? "0"} />
-          <DetailRow label="Low Stock Threshold" value={product.lowStockThreshold?.toString() ?? "5"} />
-          {product.costPrice && <DetailRow label="Cost Price (Internal)" value={formatNaira(product.costPrice)} />}
-          <DetailRow label="Has Variants" value={product.hasVariants ? "Yes" : "No"} />
-          <DetailRow label="Allow Delivery" value={product.allowDelivery ? "Yes" : "No"} />
-          <DetailRow label="Allow Pickup" value={product.allowPickup ? "Yes" : "No"} />
-          {product.deliveryFee && <DetailRow label="Delivery Fee" value={formatNaira(product.deliveryFee)} />}
+          <DetailRow label="Alert at" value={product.lowStockThreshold?.toString() ?? "5"} />
+          {product.costPrice && <DetailRow label="Your cost (only you see this)" value={formatNaira(product.costPrice)} />}
+          <DetailRow label="Options" value={product.hasVariants ? "Yes, each option has its own stock" : "No"} />
+          <DetailRow label="Delivery" value={product.allowDelivery ? "Yes" : "No"} />
+          <DetailRow label="Pickup" value={product.allowPickup ? "Yes" : "No"} />
+          {product.deliveryFee && <DetailRow label="Delivery fee" value={formatNaira(product.deliveryFee)} />}
           <DetailRow label="Location" value={product.location ?? "—"} />
           <DetailRow label="Tags" value={product.tags?.join(", ") ?? "—"} />
         </dl>
       </div>
 
       <div className="bg-white rounded-xl border border-kampmax-border p-4 space-y-3">
-        <h3 className="text-sm font-semibold text-kampmax-text">Publication & Timestamps</h3>
+        <h3 className="text-sm font-semibold text-kampmax-text">Status and dates</h3>
         <dl className="space-y-2 text-sm">
-          <DetailRow label="Published Status" value={
-            <ProductPublishBadge status={product.publishedStatus ?? "active"} />
-          } />
-          <DetailRow label="Availability Status" value={
-            <StatusBadge
-              variant={product.status === "available" ? "success" : product.status === "sold" ? "error" : "warning"}
-              label={product.status}
-            />
-          } />
+          <DetailRow label="Status" value={<ProductPublishBadge status={product.publishedStatus ?? "active"} />} />
           <DetailRow label="Created" value={timeAgo(product.createdAt)} />
-          {product.updatedAt && <DetailRow label="Last Updated" value={timeAgo(product.updatedAt)} />}
-          {product.archivedAt && <DetailRow label="Archived At" value={timeAgo(product.archivedAt)} />}
+          {product.updatedAt && <DetailRow label="Last updated" value={timeAgo(product.updatedAt)} />}
+          {product.archivedAt && <DetailRow label="Archived" value={timeAgo(product.archivedAt)} />}
         </dl>
       </div>
 
       <div className="bg-white rounded-xl border border-kampmax-border p-4 space-y-3">
-        <h3 className="text-sm font-semibold text-kampmax-text">Vendor & Campus</h3>
+        <h3 className="text-sm font-semibold text-kampmax-text">Where and how it is doing</h3>
         <dl className="space-y-2 text-sm">
-          <DetailRow label="Vendor" value={vendor?.storeName ?? product.vendorId} />
-          <DetailRow label="Campus" value={campus?.name ?? product.campusId} />
-          <DetailRow label="View Count" value={product.viewCount?.toLocaleString("en-NG") ?? "0"} />
-          <DetailRow label="Save Count" value={product.saveCount?.toLocaleString("en-NG") ?? "0"} />
-          <DetailRow label="Sold Count" value={product.soldCount?.toLocaleString("en-NG") ?? "0"} />
+          <DetailRow label="Campus" value={campus?.name || "—"} />
+          <DetailRow label="Views" value={product.viewCount?.toLocaleString("en-NG") ?? "0"} />
+          <DetailRow label="Saved by" value={product.saveCount?.toLocaleString("en-NG") ?? "0"} />
+          <DetailRow label="Sold" value={product.soldCount?.toLocaleString("en-NG") ?? "0"} />
           {product.rating && <DetailRow label="Rating" value={`${product.rating} (${product.ratingCount ?? 0} reviews)`} />}
         </dl>
       </div>
@@ -450,40 +426,79 @@ function DetailRow({ label, value }: { label: string; value: React.ReactNode }) 
   );
 }
 
-function ProductInventorySummary({ product, stockStatus }: { product: Product; stockStatus: string }) {
-  const currentStock = product.stock ?? 0;
-  const reservedStock = product.reservedStock ?? 0;
-  const availableStock = currentStock - reservedStock;
+function ProductInventorySummary({ product }: { product: Product; stockStatus: string }) {
   const threshold = product.lowStockThreshold ?? 5;
+  const stock = stockText(product.stock, threshold);
+  const unlimited = stock.level === "unlimited";
+  const reserved = product.reservedStock ?? 0;
+  const total = unlimited ? "No limit" : (product.stock ?? 0).toLocaleString("en-NG");
+  const available = unlimited ? "No limit" : Math.max(0, (product.stock ?? 0) - reserved).toLocaleString("en-NG");
 
   return (
     <div className="space-y-4">
+      {product.hasVariants && (
+        <p className="rounded-lg border border-kampmax-border bg-kampmax-muted/50 p-3 text-sm text-kampmax-text-secondary">
+          This product has options (like sizes or colours). Each option has its own stock. Change them from Edit; the
+          numbers below are not used for buying.
+        </p>
+      )}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <div className="bg-white rounded-xl border border-kampmax-border p-4 text-center">
-          <p className="text-xs font-medium text-kampmax-text-secondary uppercase tracking-wide">Total Stock</p>
-          <p className="text-3xl font-bold text-kampmax-text mt-1">{currentStock.toLocaleString("en-NG")}</p>
-        </div>
-        <div className="bg-white rounded-xl border border-kampmax-border p-4 text-center">
-          <p className="text-xs font-medium text-kampmax-text-secondary uppercase tracking-wide">Reserved</p>
-          <p className="text-3xl font-bold text-kampmax-warning mt-1">{reservedStock.toLocaleString("en-NG")}</p>
-        </div>
-        <div className="bg-white rounded-xl border border-kampmax-border p-4 text-center">
-          <p className="text-xs font-medium text-kampmax-text-secondary uppercase tracking-wide">Available</p>
-          <p className="text-3xl font-bold text-kampmax-success mt-1">{availableStock.toLocaleString("en-NG")}</p>
-        </div>
-      </div>
-
-      <div className="bg-white rounded-xl border border-kampmax-border p-4">
-        <h3 className="text-sm font-semibold text-kampmax-text mb-3">Stock Status</h3>
-        <div className="flex items-center gap-3">
-          <ProductStockBadge status={stockStatus as any} />
-          <div className="text-sm text-kampmax-text-secondary">
-            {stockStatus === "out_of_stock" && "Product is out of stock"}
-            {stockStatus === "low_stock" && `Low stock (≤ ${threshold})`}
-            {stockStatus === "in_stock" && "In stock"}
+        {[
+          ["In stock", total],
+          ["Held for orders", reserved.toLocaleString("en-NG")],
+          ["Can be bought", available],
+        ].map(([label, value]) => (
+          <div key={label} className="bg-white rounded-xl border border-kampmax-border p-4 text-center">
+            <p className="text-xs font-medium text-kampmax-text-secondary">{label}</p>
+            <p className="text-3xl font-bold text-kampmax-text mt-1">{value}</p>
           </div>
+        ))}
+      </div>
+      <div className="bg-white rounded-xl border border-kampmax-border p-4 text-sm text-kampmax-text-secondary">
+        {stock.text}
+        {stock.level === "low" && `. You are alerted at ${threshold} or fewer.`}
+      </div>
+    </div>
+  );
+}
+
+/** What this product has sold, the same numbers and note as the mobile app. Left out when they can't load. */
+function ProductSalesCard({ product }: { product: Product }) {
+  const stats = useQuery({ queryKey: ["vendor-products", "stats", product.id], queryFn: () => getProductSalesStatsApi(product.id), retry: false });
+  const margin = marginOf(product.price, product.costPrice);
+  if (!stats.data) return null;
+  const s = stats.data;
+  return (
+    <div className="bg-white rounded-xl border border-kampmax-border p-4 space-y-3">
+      <h3 className="text-sm font-semibold text-kampmax-text">Sales</h3>
+      <div className="flex justify-between">
+        <div>
+          <p className="text-xl font-bold text-kampmax-text">{s.unitsSold.toLocaleString("en-NG")}</p>
+          <p className="text-xs text-kampmax-text-secondary">
+            {s.unitsSold === 1 ? "unit sold" : "units sold"}
+            {s.orders > 0 ? ` in ${s.orders === 1 ? "1 order" : `${s.orders} orders`}` : ""}
+          </p>
+        </div>
+        <div className="text-right">
+          <p className="text-xl font-bold text-kampmax-text">{formatNaira(s.revenue)}</p>
+          <p className="text-xs text-kampmax-text-secondary">in sales</p>
         </div>
       </div>
+      <dl className="grid grid-cols-3 gap-2 text-center text-xs">
+        {[
+          ["Last 30 days", `${s.last30Days.units} sold`],
+          ["On the way", String(s.inProgressUnits)],
+          ["Saved by", String(s.savedBy)],
+        ].map(([label, value]) => (
+          <div key={label} className="rounded-lg bg-kampmax-muted/50 p-2">
+            <dt className="text-kampmax-text-secondary">{label}</dt>
+            <dd className="font-semibold text-kampmax-text">{value}</dd>
+          </div>
+        ))}
+      </dl>
+      {margin && <p className="text-xs text-kampmax-text-secondary">You keep {formatNaira(margin.amount)} ({margin.percent}%) on each sale before Kampmax fees.</p>}
+      <p className="text-xs text-kampmax-text-secondary">{salesNote(s, (iso) => timeAgo(iso))}</p>
+      <p className="text-xs text-kampmax-text-secondary">Sales count delivered orders, before delivery fees and Kampmax fees.</p>
     </div>
   );
 }

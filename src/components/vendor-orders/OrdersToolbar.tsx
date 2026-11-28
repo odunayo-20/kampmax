@@ -38,7 +38,7 @@ export function OrdersToolbar({
           type="search"
           value={debouncedSearch}
           onChange={(e) => setDebouncedSearch(e.target.value)}
-          placeholder="Search by order number or buyer…"
+          placeholder="Search by order number or customer"
           className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-kampmax-border text-sm bg-white focus:outline-none focus:border-kampmax-blue"
         />
       </div>

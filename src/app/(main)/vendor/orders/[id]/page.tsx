@@ -1,5 +1,6 @@
 "use client";
 
+import { orderChangeError } from "@/lib/vendor-orders-view";
 import { useState, use } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, Printer } from "lucide-react";
@@ -110,7 +111,7 @@ export default function VendorOrderDetailPage({ params }: { params: Promise<{ id
       });
       return { ok: true, code: "ok" };
     } catch (e) {
-      const message = e instanceof Error ? e.message : "Couldn't update the order.";
+      const message = orderChangeError(e);
       setError(message);
       return { ok: false, code: "invalid_transition", error: message };
     }

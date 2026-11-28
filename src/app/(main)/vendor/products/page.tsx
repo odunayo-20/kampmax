@@ -4,7 +4,7 @@ import { Suspense, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { getRefusalMessage } from "@/lib/error-messages";
-import { filterFromParams, type ProductListFilter } from "@/lib/vendor-products-view";
+import { filterFromParams, PRODUCT_CONFIRM, type ProductListFilter } from "@/lib/vendor-products-view";
 import {
   useArchiveProduct,
   useDeleteProduct,
@@ -38,11 +38,8 @@ const EMPTY_COUNTS: Record<ProductListFilter, number> = {
 
 const STOCK_PARAMS: ProductStockStatus[] = ["in_stock", "low_stock", "out_of_stock"];
 
-/** Archiving and deleting are asked about first, in plain words, as the mobile app asks before hiding. */
-const CONFIRM = {
-  archive: { title: (name: string) => `Archive "${name}"?`, body: "It stops showing in your store and in search. Open orders are not affected. You can restore it later.", confirm: "Archive" },
-  delete: { title: (name: string) => `Delete "${name}"?`, body: "It is removed for good, with its photos and details. This can't be undone.", confirm: "Delete" },
-} as const;
+/** Archiving and deleting are asked about first, in the words the product page uses too. */
+const CONFIRM = { archive: PRODUCT_CONFIRM.archive, delete: PRODUCT_CONFIRM.delete };
 
 export default function VendorProductsPage() {
   return (

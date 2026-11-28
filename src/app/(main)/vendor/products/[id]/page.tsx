@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { getVendorProductByIdApi, setProductPublishedStatusApi, archiveVendorProductApi, restoreVendorProductApi, deleteVendorProductApi } from "@/services/vendor-products";
 import { ProductDetail } from "@/components/vendor-products/ProductDetail";
 import type { Product } from "@/types";
+import { getRefusalMessage } from "@/lib/error-messages";
 
 export default function ProductDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
@@ -12,7 +13,6 @@ export default function ProductDetailPage({ params }: { params: Promise<{ id: st
   const [product, setProduct] = useState<Product | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
 
   const load = () =>
     getVendorProductByIdApi(id)
@@ -28,14 +28,15 @@ export default function ProductDetailPage({ params }: { params: Promise<{ id: st
       await fn();
       if (after) after(); else await load();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "That action failed. Please try again.");
+      setError(getRefusalMessage(err));
     }
   };
 
   const setStatus = (status: "active" | "inactive") =>
     act(async () => {
       const r = await setProductPublishedStatusApi(id, status);
-      if (!r.success) throw new Error(r.reason ?? "Could not update product status");
+      // Our own publish checklist is a refusal in plain words, so it is shown as it is.
+      if (!r.success) throw Object.assign(new Error(r.reason ?? "That wasn't accepted. Check the details and try again."), { status: 400 });
     });
 
   const handlePublish = () => setStatus("active");
@@ -63,10 +64,10 @@ export default function ProductDetailPage({ params }: { params: Promise<{ id: st
           <button onClick={() => router.back()} className="w-9 h-9 rounded-lg bg-kampmax-muted flex items-center justify-center">
             <svg className="h-5 w-5 text-kampmax-text" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" /></svg>
           </button>
-          <h1 className="text-xl font-bold text-kampmax-text">Product Details</h1>
+          <h1 className="text-xl font-bold text-kampmax-text">Product</h1>
         </div>
         <div className="bg-white rounded-xl border border-kampmax-border p-8 text-center">
-          <p className="text-sm text-kampmax-text">Product not found</p>
+          <p className="text-sm text-kampmax-text">This product isn&apos;t available</p>
           <button onClick={() => router.push("/vendor/products")} className="mt-4 text-kampmax-blue hover:underline text-sm">
             Back to products
           </button>

@@ -4,11 +4,11 @@ import { VENDOR_ESCROW_STATE, VENDOR_DISPUTE_STATUS } from "@/types/vendor-order
 import type { VendorEscrowState, VendorDisputeStatus } from "@/types/vendor-orders";
 
 export const FULFILLMENT_LABELS: Record<VendorFulfillmentStatus, string> = {
-  pending: "Pending",
+  pending: "New",
   accepted: "Accepted",
-  processing: "Processing",
+  processing: "Preparing",
   ready_for_pickup: "Ready for pickup",
-  shipped: "Shipped",
+  shipped: "On the way",
   out_for_delivery: "Out for delivery",
   delivered: "Delivered",
   completed: "Completed",
@@ -41,8 +41,8 @@ export function fulfillmentStatusVariant(status: VendorFulfillmentStatus): Badge
 }
 
 export const PAYMENT_LABELS: Record<VendorPaymentStatus, string> = {
-  pending: "Payment pending",
-  processing: "Payment processing",
+  pending: "Awaiting payment",
+  processing: "Awaiting payment",
   paid: "Paid",
   refund_pending: "Refund pending",
   refunded: "Refunded",

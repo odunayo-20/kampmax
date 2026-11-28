@@ -23,3 +23,22 @@ describe("seller product list rules (the mobile app's)", () => {
     expect(filterFromParams(new URLSearchParams("status=inactive"))).toBeNull();
   });
 });
+
+import { marginOf, productActions, productStatusHint, salesNote } from "../vendor-products-view";
+
+describe("one product's page (the mobile app's words)", () => {
+  it("says what each state means and what can be done", () => {
+    expect(productStatusHint("rejected", false)).toBe("Hidden from buyers by Kampmax.");
+    expect(productStatusHint("active", true)).toMatch(/^Sold out/);
+    expect(productActions("active")[0]).toBe("hide");
+    expect(productActions("inactive")[0]).toBe("publish");
+    expect(productActions("archived")).toEqual(["restore", "delete"]);
+  });
+
+  it("explains sales honestly and works out the margin", () => {
+    const none = { unitsSold: 0, orders: 0, revenue: 0, last30Days: { units: 0, revenue: 0 }, inProgressUnits: 0, savedBy: 2, lastSoldAt: null };
+    expect(salesNote(none, () => "")).toBe("2 people have saved this. A small discount can turn saves into sales.");
+    expect(marginOf(5000, 3000)).toEqual({ amount: 2000, percent: 40 });
+    expect(marginOf(5000, null)).toBeNull();
+  });
+});

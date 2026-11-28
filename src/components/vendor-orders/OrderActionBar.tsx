@@ -2,6 +2,8 @@
 
 import { useState } from "react";
 import { X, Truck } from "lucide-react";
+import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
+import { CANCEL_NOTE, DELIVER_CONFIRM } from "@/lib/vendor-orders-view";
 import { Button } from "@/components/ui";
 import { cn } from "@/lib/utils";
 import type { VendorOrder, VendorOrderActionView, VendorOrderResult } from "@/types/vendor-orders";
@@ -15,13 +17,13 @@ interface OrderActionsProps {
 
 export function OrderActionsBar({ order, actions, busy, onAction }: OrderActionsProps) {
   const [confirmCancel, setConfirmCancel] = useState(false);
-  const [confirmShip, setConfirmShip] = useState(false);
+  const [confirmDeliver, setConfirmDeliver] = useState(false);
 
   if (actions.length === 0) return null;
 
   const handleClick = (action: VendorOrderActionView) => {
     if (action.key === "cancel") setConfirmCancel(true);
-    else if (action.key === "ship" && action.requiresPayload) setConfirmShip(true);
+    else if (action.key === "deliver") setConfirmDeliver(true);
     else onAction(action);
   };
 
@@ -47,9 +49,6 @@ export function OrderActionsBar({ order, actions, busy, onAction }: OrderActions
             </Button>
           ))}
         </div>
-        <p className="mt-2 text-[11px] text-kampmax-text-secondary/80">
-          Order {order.orderNumber ?? order.id} · escrow disposition shown on this page.
-        </p>
       </div>
 
       {confirmCancel && (
@@ -63,17 +62,18 @@ export function OrderActionsBar({ order, actions, busy, onAction }: OrderActions
           }}
         />
       )}
-      {confirmShip && (
-        <ShipDialog
-          order={order}
-          busy={busy}
-          onCancel={() => setConfirmShip(false)}
-          onConfirm={async (payload) => {
-            await onAction(actions.find((a) => a.key === "ship")!, payload);
-            setConfirmShip(false);
-          }}
-        />
-      )}
+      <ConfirmDialog
+        open={confirmDeliver}
+        title="Mark as delivered?"
+        body={DELIVER_CONFIRM}
+        confirmLabel="Mark as delivered"
+        pending={busy}
+        onCancel={() => setConfirmDeliver(false)}
+        onConfirm={async () => {
+          await onAction(actions.find((a) => a.key === "deliver")!);
+          setConfirmDeliver(false);
+        }}
+      />
     </>
   );
 }
@@ -138,7 +138,7 @@ function CancelDialog({
   return (
     <DialogShell
       title="Cancel order"
-      subtitle={`Cancelling ${order.orderNumber ?? order.id} triggers a refund back to the buyer.`}
+      subtitle={CANCEL_NOTE}
       onClose={onCancel}
     >
       <p className="mb-2 text-xs font-medium text-kampmax-text-secondary">Reason</p>
@@ -183,70 +183,6 @@ function CancelDialog({
         >
           <X className="h-3.5 w-3.5" aria-hidden />
           Cancel &amp; refund
-        </Button>
-      </div>
-    </DialogShell>
-  );
-}
-
-function ShipDialog({
-  order,
-  busy,
-  onCancel,
-  onConfirm,
-}: {
-  order: VendorOrder;
-  busy?: boolean;
-  onCancel: () => void;
-  onConfirm: (payload: { carrier: string; trackingNumber: string }) => Promise<void> | void;
-}) {
-  const [carrier, setCarrier] = useState("");
-  const [tracking, setTracking] = useState("");
-
-  return (
-    <DialogShell
-      title="Mark as shipped"
-      subtitle={`Record the shipment for ${order.orderNumber ?? order.id}. The buyer will see the tracking ID.`}
-      onClose={onCancel}
-    >
-      <label className="mb-1 block text-xs font-medium text-kampmax-text-secondary" htmlFor="ship-carrier">
-        Carrier
-      </label>
-      <input
-        id="ship-carrier"
-        type="text"
-        value={carrier}
-        onChange={(e) => setCarrier(e.target.value)}
-        placeholder="e.g. GIG Logistics"
-        className="mb-3 h-10 w-full rounded-lg border border-kampmax-border bg-white px-3 text-sm focus:outline-none focus:border-kampmax-blue"
-      />
-      <label className="mb-1 block text-xs font-medium text-kampmax-text-secondary" htmlFor="ship-tracking">
-        Tracking number
-      </label>
-      <input
-        id="ship-tracking"
-        type="text"
-        value={tracking}
-        onChange={(e) => setTracking(e.target.value)}
-        placeholder="e.g. GIG-882-1044-71"
-        className="h-10 w-full rounded-lg border border-kampmax-border bg-white px-3 text-sm focus:outline-none focus:border-kampmax-blue"
-      />
-      <p className="mt-2 text-[11px] text-kampmax-text-secondary/80">
-        Only the carrier and tracking number are shared with the buyer.
-      </p>
-      <div className="mt-4 flex justify-end gap-2">
-        <Button variant="outline" size="sm" onClick={onCancel} disabled={busy}>
-          Cancel
-        </Button>
-        <Button
-          variant="primary"
-          size="sm"
-          disabled={busy || !carrier.trim() || !tracking.trim()}
-          onClick={() => onConfirm({ carrier: carrier.trim(), trackingNumber: tracking.trim() })}
-          className="gap-1.5"
-        >
-          <Truck className="h-3.5 w-3.5" aria-hidden />
-          Ship order
         </Button>
       </div>
     </DialogShell>

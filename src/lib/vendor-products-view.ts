@@ -58,3 +58,69 @@ export function quickRestockOffer(p: { publishedStatus?: ProductPublishStatus; s
   const level = stockLevel(p.stock, p.lowStockThreshold ?? 5);
   return level === "low" || level === "out" ? [5, 10] : null;
 }
+
+// ---- one product's page --------------------------------------------------------------------
+
+/** What each state means, in the mobile app's words. "inactive" is a draft; "rejected" is SUSPENDED by Kampmax. */
+export function productStatusHint(status: ProductPublishStatus, soldOut: boolean): string {
+  if ((status === "active") && soldOut) return "Sold out. Add stock and buyers can order it again.";
+  switch (status) {
+    case "active": return "Buyers can see and buy this now.";
+    case "pending_review": return "Kampmax is reviewing this listing.";
+    case "rejected": return "Hidden from buyers by Kampmax.";
+    case "archived": return "Put away. Restore it to work on it again.";
+    default: return "Only you can see this. Publish it when it is ready.";
+  }
+}
+
+export type ProductAction = "publish" | "hide" | "restore" | "archive" | "delete";
+
+/** What can be done to a product in this state, main step first (the mobile app's productActions). */
+export function productActions(status: ProductPublishStatus): ProductAction[] {
+  switch (status) {
+    case "active": return ["hide", "archive", "delete"];
+    case "archived": return ["restore", "delete"];
+    case "pending_review":
+    case "rejected": return ["archive", "delete"];
+    default: return ["publish", "archive", "delete"];
+  }
+}
+
+/** Every step that hides or removes a product is asked about first, in plain words. */
+export const PRODUCT_CONFIRM: Record<"hide" | "archive" | "delete", { title: (name: string) => string; body: string; confirm: string }> = {
+  hide: { title: (n) => `Hide "${n}"?`, body: "It stops showing in your store and in search. Open orders are not affected. You can publish it again.", confirm: "Hide it" },
+  archive: { title: (n) => `Archive "${n}"?`, body: "It is hidden from buyers and moves to your archive. Open orders are not affected. You can restore it later.", confirm: "Archive" },
+  delete: { title: (n) => `Delete "${n}"?`, body: "It is removed for good, with its photos and details. This can't be undone.", confirm: "Delete" },
+};
+
+export const PRODUCT_ACTION_LABEL: Record<ProductAction, string> = {
+  publish: "Publish",
+  hide: "Hide from store",
+  restore: "Restore as draft",
+  archive: "Archive",
+  delete: "Delete",
+};
+
+export interface ProductSales {
+  unitsSold: number;
+  orders: number;
+  revenue: number;
+  last30Days: { units: number; revenue: number };
+  inProgressUnits: number;
+  savedBy: number;
+  lastSoldAt: string | null;
+}
+
+/** The sentence under the sales numbers. Honest when there is nothing yet. */
+export function salesNote(s: ProductSales, ago: (iso: string) => string): string {
+  if (s.unitsSold > 0 && s.lastSoldAt) return `Last sold ${ago(s.lastSoldAt)}.`;
+  if (s.inProgressUnits > 0) return "Your first sale is on its way. It counts once the buyer has it.";
+  if (s.savedBy > 0) return `${s.savedBy === 1 ? "1 person has" : `${s.savedBy} people have`} saved this. A small discount can turn saves into sales.`;
+  return "No sales yet. Clear photos and a fair price help a new product sell.";
+}
+
+/** What the seller keeps on one sale before platform fees, from the cost they entered. Null when there is no cost. */
+export function marginOf(price: number, cost: number | null | undefined): { amount: number; percent: number } | null {
+  if (cost == null || !(price > 0)) return null;
+  return { amount: price - cost, percent: Math.round(((price - cost) / price) * 100) };
+}

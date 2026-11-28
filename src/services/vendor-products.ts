@@ -1,5 +1,5 @@
 import { apiClient } from "@/lib/api-client";
-import type { ProductListFilter } from "@/lib/vendor-products-view";
+import type { ProductListFilter, ProductSales } from "@/lib/vendor-products-view";
 import {
   fetchProducts,
   createProduct,
@@ -275,6 +275,8 @@ export async function setProductPublishedStatusApi(
     if (!product.categoryId) errors.categoryId = "Category is required";
     if (!product.campusId) errors.campusId = "Campus is required";
     if (!realImages(product.images).length) errors.images = "At least one image is required";
+    // Stock is kept per option for a product with options; -1 means no limit.
+    if (!product.hasVariants && product.stock !== -1 && (product.stock ?? 0) < 1) errors.stock = "You need at least 1 in stock to publish";
     if (Object.keys(errors).length > 0) {
       return {
         success: false,
@@ -390,4 +392,19 @@ export function getStockStatus(product: Product): ProductStockStatus {
   if (stock === 0) return "out_of_stock";
   if (stock <= threshold) return "low_stock";
   return "in_stock";
+}
+/** GET /products/:id/stats: what one product has sold, the same numbers the mobile app shows. */
+export async function getProductSalesStatsApi(productId: string): Promise<ProductSales> {
+  const { data, error } = await apiClient.get<Partial<ProductSales> & { last30Days?: Partial<ProductSales["last30Days"]> }>(`/products/${encodeURIComponent(productId)}/stats`);
+  if (error || !data) throw error ?? new Error("Could not load sales");
+  const n = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : Number(v) || 0);
+  return {
+    unitsSold: n(data.unitsSold),
+    orders: n(data.orders),
+    revenue: n(data.revenue),
+    last30Days: { units: n(data.last30Days?.units), revenue: n(data.last30Days?.revenue) },
+    inProgressUnits: n(data.inProgressUnits),
+    savedBy: n(data.savedBy),
+    lastSoldAt: typeof data.lastSoldAt === "string" ? data.lastSoldAt : null,
+  };
 }

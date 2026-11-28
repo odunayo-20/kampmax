@@ -4,6 +4,8 @@ import { Package, ExternalLink } from "lucide-react";
 import { formatNaira, formatDate } from "@/lib/utils";
 import { FulfillmentBadge, ReturnBadge, PaymentBadge, DeliveryMethodTag } from "./OrderBadges";
 import type { VendorOrder } from "@/types/vendor-orders";
+import { isFresh } from "@/lib/vendor-orders-view";
+import { OrderQuickStep } from "./OrderQuickStep";
 
 interface OrdersTableProps {
   orders: VendorOrder[];
@@ -19,8 +21,8 @@ export function OrdersTable({ orders, onView }: OrdersTableProps) {
             <th className="px-4 py-3 font-semibold">Order</th>
             <th className="px-4 py-3 font-semibold">Buyer</th>
             <th className="px-4 py-3 font-semibold">Items</th>
-            <th className="px-4 py-3 font-semibold">Total</th>
-            <th className="px-4 py-3 font-semibold">Fulfillment</th>
+            <th className="px-4 py-3 font-semibold">You get</th>
+            <th className="px-4 py-3 font-semibold">Status</th>
             <th className="px-4 py-3 font-semibold">Payment</th>
             <th className="px-4 py-3 font-semibold">Method</th>
             <th className="px-4 py-3 font-semibold">Placed</th>
@@ -29,13 +31,11 @@ export function OrdersTable({ orders, onView }: OrdersTableProps) {
         </thead>
         <tbody className="divide-y divide-kampmax-border">
           {orders.map((order) => (
-            <tr key={order.id} className="transition-colors hover:bg-kampmax-muted/40">
+            <tr key={order.id} className={isFresh(order) ? "bg-warning-50/60 transition-colors hover:bg-warning-50" : "transition-colors hover:bg-kampmax-muted/40"}>
               <td className="px-4 py-3">
                 <div className="flex flex-col gap-1">
                   <span className="font-semibold text-kampmax-text">{order.orderNumber ?? order.id}</span>
-                  <span className="text-[11px] text-kampmax-text-secondary">
-                    Parent {order.parentOrderId}
-                  </span>
+                  {isFresh(order) && <span className="text-[11px] font-semibold text-warning-700">New, paid</span>}
                 </div>
               </td>
               <td className="px-4 py-3 text-kampmax-text">{order.customer.displayName}</td>
@@ -48,7 +48,7 @@ export function OrdersTable({ orders, onView }: OrdersTableProps) {
                 </div>
               </td>
               <td className="px-4 py-3 font-semibold tabular-nums text-kampmax-text">
-                {formatNaira(order.totals.customerTotal)}
+                {formatNaira(order.totals.vendorPayout ?? order.totals.vendorSubtotal)}
               </td>
               <td className="px-4 py-3">
                 <div className="flex flex-wrap gap-1">
@@ -66,6 +66,8 @@ export function OrdersTable({ orders, onView }: OrdersTableProps) {
                 {formatDate(order.createdAt)}
               </td>
               <td className="px-4 py-3 text-right">
+                <div className="flex items-center justify-end gap-2">
+                <OrderQuickStep order={order} />
                 <button
                   type="button"
                   onClick={() => onView(order)}
@@ -75,6 +77,7 @@ export function OrdersTable({ orders, onView }: OrdersTableProps) {
                   View
                   <ExternalLink className="h-3 w-3" aria-hidden />
                 </button>
+                </div>
               </td>
             </tr>
           ))}

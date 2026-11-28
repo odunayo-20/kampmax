@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, use } from "react";
+import { defaultOrderFilter, ordersEmpty } from "@/lib/vendor-orders-view";
+import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { ShoppingCart } from "lucide-react";
 import { useVendorOrderCounts, useVendorOrders } from "@/hooks/use-vendor-orders";
@@ -16,20 +17,19 @@ import type { VendorFulfillmentStatus, VendorOrderCounts } from "@/types/vendor-
 const PAGE_SIZE = 12;
 
 const EMPTY_COUNTS: VendorOrderCounts = {
-  all: 0, needsAction: 0, pending: 0, accepted: 0, processing: 0,
-  readyForPickup: 0, shipped: 0, outForDelivery: 0, delivered: 0,
-  completed: 0, cancelled: 0, paymentPending: 0, withIssues: 0,
+  all: 0, needsAction: 0, pending: 0, accepted: 0, processing: 0, shipped: 0, delivered: 0, cancelled: 0,
 };
 
-export default function VendorOrdersPage({ params }: { params: Promise<{}> }) {
-  use(params);
+export default function VendorOrdersPage() {
   const router = useRouter();
 
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState("");
-  const [fulfillmentStatus, setFulfillmentStatus] = useState<VendorFulfillmentStatus | "all">("all");
-
+  // Opens on new orders when there are some (as on mobile); once the seller picks a tab, that choice stays.
+  const [picked, setPicked] = useState<VendorFulfillmentStatus | "all" | null>(null);
   const countsQuery = useVendorOrderCounts();
+  const fulfillmentStatus = picked ?? defaultOrderFilter(countsQuery.data);
+  const setFulfillmentStatus = setPicked;
   const ordersQuery = useVendorOrders({
     search: search || undefined,
     fulfillmentStatus,
@@ -46,10 +46,11 @@ export default function VendorOrdersPage({ params }: { params: Promise<{}> }) {
     setFulfillmentStatus("all");
     setPage(1);
   };
+  const empty = ordersEmpty(fulfillmentStatus, search.trim());
 
   return (
     <div className="space-y-4">
-      <OrderHeader counts={counts} onViewAll={clearFilters} />
+      <OrderHeader counts={counts} onPick={(f) => { setPicked(f); setPage(1); }} />
 
       <OrdersToolbar
         searchValue={search}
@@ -86,12 +87,13 @@ export default function VendorOrdersPage({ params }: { params: Promise<{}> }) {
       ) : result.items.length === 0 ? (
         <div className="rounded-xl border border-kampmax-border bg-white p-10 text-center">
           <ShoppingCart className="mx-auto mb-3 h-10 w-10 text-kampmax-text-secondary" aria-hidden />
-          <p className="text-sm font-medium text-kampmax-text">No orders found</p>
-          <p className="mt-1 text-xs text-kampmax-text-secondary">
-            {hasActiveFilters
-              ? "Try adjusting your search or filters."
-              : "Orders from buyers will appear here."}
-          </p>
+          <p className="text-sm font-medium text-kampmax-text">{empty.title}</p>
+          <p className="mt-1 text-xs text-kampmax-text-secondary">{empty.text}</p>
+          {empty.seeAll && (
+            <button type="button" onClick={clearFilters} className="mt-3 text-xs font-semibold text-kampmax-blue hover:underline">
+              See all orders
+            </button>
+          )}
         </div>
       ) : (
         <>

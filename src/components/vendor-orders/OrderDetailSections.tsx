@@ -1,5 +1,6 @@
 "use client";
 
+import { earningsLabel } from "@/lib/vendor-orders-view";
 import { MapPin, Package, Store, Truck, CreditCard, Download, Copy } from "lucide-react";
 import { cn, formatNaira, formatDateTime } from "@/lib/utils";
 import { MessageCustomerButton } from "@/components/messages/MessageCustomerButton";
@@ -47,7 +48,14 @@ export function CustomerSection({ order }: { order: VendorOrder }) {
       <dl className="divide-y divide-kampmax-border/60">
         <Row label="Name" value={order.customer.displayName} />
         <Row label="Campus" value={order.customer.campusLabel ?? "—"} />
-        <Row label="Phone" value={order.customer.phone ?? "Not shared"} />
+        <Row
+          label="Phone"
+          value={order.customer.phone ? (
+            <a href={`tel:${order.customer.phone.replace(/[^\d+]/g, "")}`} className="font-semibold text-kampmax-blue hover:underline">
+              Call {order.customer.phone}
+            </a>
+          ) : "Not shared"}
+        />
       </dl>
       {order.customer.buyerId && (
         <div className="mt-3 flex justify-end">
@@ -91,19 +99,19 @@ export function ItemsSection({ order }: { order: VendorOrder }) {
 export function TotalsSection({ order }: { order: VendorOrder }) {
   const t = order.totals;
   return (
-    <SectionShell title="Totals" icon={<CreditCard className="h-3.5 w-3.5" aria-hidden />}>
+    <SectionShell title="Your earnings" icon={<CreditCard className="h-3.5 w-3.5" aria-hidden />}>
       <dl className="divide-y divide-kampmax-border/60">
-        <Row label="Items subtotal" value={formatNaira(t.itemsSubtotal)} />
-        {(t.discount ?? 0) > 0 && <Row label="Promotion discount" value={`− ${formatNaira(t.discount ?? 0)}`} />}
+        <Row label="Items" value={formatNaira(t.itemsSubtotal)} />
+        {(t.discount ?? 0) > 0 && <Row label="Discount" value={`− ${formatNaira(t.discount ?? 0)}`} />}
         <Row label="Delivery fee" value={formatNaira(t.deliveryFee)} />
         <div className="flex items-start justify-between gap-3 py-2">
-          <dt className="text-sm font-medium text-kampmax-text-secondary">Customer paid</dt>
+          <dt className="text-sm font-medium text-kampmax-text-secondary">Buyer pays</dt>
           <dd className="text-right text-base font-bold tabular-nums text-kampmax-text">
             {formatNaira(t.customerTotal)}
           </dd>
         </div>
-        <Row label="Platform fee (deducted from your payout)" value={`− ${formatNaira(t.platformFee)}`} />
-        <Row label="You receive" value={formatNaira(t.vendorPayout ?? t.vendorSubtotal - t.platformFee)} />
+        <Row label="Kampmax fee" value={`− ${formatNaira(t.platformFee)}`} />
+        <Row label={earningsLabel(order.fulfillmentStatus)} value={formatNaira(t.vendorPayout ?? t.vendorSubtotal - t.platformFee)} />
       </dl>
     </SectionShell>
   );
@@ -120,10 +128,6 @@ export function SummarySection({ order, parent }: { order: VendorOrder; parent?:
         <DeliveryMethodTag method={order.deliveryMethod} />
       </div>
       <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-1 sm:grid-cols-4">
-        <div>
-          <dt className="text-[11px] text-kampmax-text-secondary">Parent order</dt>
-          <dd className="text-sm font-medium text-kampmax-text">{order.parentOrderId}</dd>
-        </div>
         <div>
           <dt className="text-[11px] text-kampmax-text-secondary">Placed</dt>
           <dd className="text-sm font-medium text-kampmax-text">{formatDateTime(order.createdAt)}</dd>
@@ -151,7 +155,7 @@ export function SummarySection({ order, parent }: { order: VendorOrder; parent?:
 
 export function DeliverySection({ order }: { order: VendorOrder }) {
   return (
-    <SectionShell title="Fulfillment details" icon={<Truck className="h-3.5 w-3.5" aria-hidden />}>
+    <SectionShell title="Delivery or pickup" icon={<Truck className="h-3.5 w-3.5" aria-hidden />}>
       <div className="flex items-center gap-2 text-sm font-medium text-kampmax-text">
         <MapPin className="h-4 w-4 text-kampmax-blue" aria-hidden />
         {order.deliveryMethod === "delivery" ? "Home delivery" : "Campus pickup"}
@@ -167,14 +171,10 @@ export function DeliverySection({ order }: { order: VendorOrder }) {
           {order.pickup.instructions && (
             <Row label="Instructions" value={order.pickup.instructions} />
           )}
-          {order.pickup.pickupCode && (
-            <div className="mt-2 flex items-center gap-2 rounded-lg border border-kampmax-gold/30 bg-kampmax-gold/10 px-3 py-2">
-              <span className="text-xs font-medium text-kampmax-gold-dark">Pickup code</span>
-              <span className="font-mono text-sm font-bold tracking-widest text-kampmax-gold-dark">
-                {order.pickup.pickupCode}
-              </span>
-            </div>
-          )}
+          {/* The buyer shows their code at handover; the scanner checks it. The seller never sees it here. */}
+          <a href="/scan" className="mt-2 inline-flex items-center gap-1.5 rounded-lg border border-kampmax-border px-3 py-2 text-xs font-semibold text-kampmax-text hover:bg-kampmax-muted">
+            Hand over with the buyer&apos;s pickup code
+          </a>
         </div>
       )}
 
