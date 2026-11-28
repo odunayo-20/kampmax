@@ -56,7 +56,7 @@ export function OpenDisputeModal({
     try {
       const result = await onSubmitDispute(reasonLabel, statement.trim());
       if (result.ok) setSubmitted(true);
-      else setError(result.message || "We couldn't file your dispute. Nothing was changed. Please try again.");
+      else setError(result.message || "We couldn't file your dispute. Nothing was changed. Check your connection and try again.");
     } catch {
       setError("We couldn't reach Kampmax. Nothing was changed. Check your connection and try again.");
     } finally {

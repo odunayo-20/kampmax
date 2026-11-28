@@ -33,7 +33,7 @@ vi.mock("@/hooks/use-addresses", () => ({
   useDeleteAddress: () => noMutation,
 }));
 vi.mock("@/hooks/use-vendor-cache", () => ({ useEnsureVendors: () => true }));
-vi.mock("@/services/wallet", () => ({ fetchMyWalletBalance: async () => ({ balance: 1_000_000 }) }));
+vi.mock("@/services/wallet", () => ({ fetchMyWalletBalance: async () => ({ balance: 1_000_000 }), fetchMyCreditOffer: async () => ({ balance: 0, maxPercent: 0 }) }));
 vi.mock("@/services/users", () => ({
   getVendorById: () => ({ storeName: "Mecbill" }),
   getCurrentUser: () => ({ id: "u1", name: "Ada Obi", email: "ada@example.com", phone: "08012345678" }),

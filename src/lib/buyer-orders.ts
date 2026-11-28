@@ -38,3 +38,21 @@ export function matchesOrder(order: Pick<Order, "id" | "vendorName" | "items">, 
     order.items.some((i) => i.product.title.toLowerCase().includes(q))
   );
 }
+
+// ---- the two tabs, the mobile app's ----------------------------------------------------
+
+export type OrderTab = "active" | "past";
+
+export const ORDER_TAB_LABEL: Record<OrderTab, string> = { active: "In progress", past: "Past orders" };
+
+/** Orders still moving, or finished (delivered or cancelled). */
+export const orderTab = (status: OrderStatus): OrderTab => (status === "delivered" || status === "cancelled" ? "past" : "active");
+
+/** Open on what is still moving; with nothing moving, on the history. */
+export const defaultOrderTab = (statuses: OrderStatus[]): OrderTab => (statuses.some((s) => orderTab(s) === "active") ? "active" : "past");
+
+/** The line under an empty tab or search. */
+export function emptyListText(tab: OrderTab, searching: boolean, moreToLoad: boolean): string {
+  if (searching) return moreToLoad ? "No match yet. Load older orders to search further." : "No order matches that.";
+  return tab === "active" ? "Nothing is on its way right now." : "Delivered and cancelled orders will be listed here.";
+}

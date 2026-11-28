@@ -1,5 +1,6 @@
 "use client";
 
+import { buyAgainSummary } from "@/lib/buy-again";
 import { use, useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
@@ -57,10 +58,11 @@ export default function OrderDetailPage({
   const { id } = use(params);
   const router = useRouter();
   const { user } = useAuth();
-  const { addItem } = useCart();
+  const { buyAgain } = useCart();
   const { data: reviewedTargets } = useMyReviewedTargets();
 
   const [order, setOrder] = useState<Order | null>(() => getOrderById(id) || null);
+  const [buyAgainNote, setBuyAgainNote] = useState<{ title: string; text: string; goToCart: boolean } | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [isCancelling, setIsCancelling] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
@@ -120,7 +122,7 @@ export default function OrderDetailPage({
           >
             <ArrowLeft className="h-5 w-5 text-kampmax-text" />
           </button>
-          <h1 className="text-xl font-bold text-kampmax-text">Order Not Found</h1>
+          <h1 className="text-xl font-bold text-kampmax-text">We couldn&apos;t find this order</h1>
         </div>
         <div className="flex flex-col items-center justify-center py-16 text-center">
           <div className="w-16 h-16 rounded-full bg-kampmax-muted flex items-center justify-center mb-4">
@@ -183,28 +185,23 @@ export default function OrderDetailPage({
     setShowCancelModal(false);
   }
 
-  function handleReorder() {
+  // As on mobile: each item goes back at today's price, and anything that can't be added is named.
+  async function handleReorder() {
     if (!order) return;
-
-    // Add all items from the order into the cart, preserving variant selections and unit prices
-    order.items.forEach((item) => {
-      const serverVariations = item.selectedVariation
-        ? [{ name: item.selectedVariation.name, option: item.selectedVariation.option }]
-        : item.selectedVariants
-        ? Object.entries(item.selectedVariants).map(([name, option]) => ({ name, option }))
-        : undefined;
-
-      addItem(item.product, item.quantity, {
-        variantLabel: item.variantLabel,
-        selectedVariants: item.selectedVariants,
-        serverVariations,
-        unitPrice: item.unitPrice ?? item.product.price,
-        openDrawer: false,
-      });
-    });
-
-    // Like mobile: the cart shows today's prices and anything that could not be added back.
-    router.push("/cart");
+    const result = await buyAgain(
+      order.items.map((item) => ({
+        product: item.product,
+        quantity: item.quantity,
+        title: item.product.title,
+        variations: item.selectedVariation
+          ? [{ name: item.selectedVariation.name, option: item.selectedVariation.option }]
+          : item.selectedVariants
+          ? Object.entries(item.selectedVariants).map(([name, option]) => ({ name, option }))
+          : undefined,
+      }))
+    );
+    if (result.failed.length === 0) return router.push("/cart");
+    setBuyAgainNote(buyAgainSummary(result));
   }
 
   function handleReview() {
@@ -265,7 +262,7 @@ export default function OrderDetailPage({
     if (error || !data) {
       return {
         ok: false,
-        message: error?.message || "Couldn't confirm receipt. Please try again.",
+        message: error?.message || "Couldn't confirm receipt. Check your connection and try again.",
       };
     }
     setOrder(data);
@@ -489,11 +486,22 @@ export default function OrderDetailPage({
           showDispute={canReport}
         />
 
+        {buyAgainNote && (
+          <div role="status" className="rounded-xl border border-warning-200 bg-warning-50 p-4 text-sm">
+            <p className="font-semibold text-kampmax-text">{buyAgainNote.title}</p>
+            {buyAgainNote.text && <p className="mt-1 whitespace-pre-line text-kampmax-text-secondary">{buyAgainNote.text}</p>}
+            <div className="mt-3 flex gap-2">
+              {buyAgainNote.goToCart && <Button size="sm" onClick={() => router.push("/cart")}>Go to cart</Button>}
+              <Button size="sm" variant="outline" onClick={() => setBuyAgainNote(null)}>{buyAgainNote.goToCart ? "Stay here" : "OK"}</Button>
+            </div>
+          </div>
+        )}
+
         {/* Actions */}
         <OrderActions
           order={displayOrder}
           onCancel={handleCancel}
-          onReorder={handleReorder}
+          onReorder={() => void handleReorder()}
           onReview={handleReview}
           onContactVendor={handleContactVendor}
           isReviewed={Boolean(
@@ -549,7 +557,7 @@ export default function OrderDetailPage({
           />
           <div className="relative bg-white rounded-2xl p-5 w-full max-w-sm space-y-4">
             <h3 className="text-base font-semibold text-kampmax-text">
-              Cancel Order
+              Cancel order
             </h3>
             <p className="text-sm text-kampmax-text-secondary">
               Are you sure you want to cancel order #{order.id}? This cannot be
@@ -572,7 +580,7 @@ export default function OrderDetailPage({
                 className="flex-1 h-10 text-sm font-medium bg-kampmax-error text-white rounded-lg hover:bg-kampmax-error/90 disabled:opacity-50 disabled:cursor-not-allowed transition-colors inline-flex items-center justify-center gap-1.5"
               >
                 {isCancelling && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
-                <span>Cancel Order</span>
+                <span>Cancel order</span>
               </button>
             </div>
           </div>

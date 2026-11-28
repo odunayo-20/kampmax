@@ -41,10 +41,10 @@ export function ConfirmEscrowReleaseModal({
         setReviewNote(result.reviewNote ?? null);
         setReleased(true);
       } else {
-        setError(result.message ?? "Couldn't confirm receipt. Please try again.");
+        setError(result.message ?? "Couldn't confirm receipt. Check your connection and try again.");
       }
     } catch {
-      setError("Couldn't confirm receipt. Please try again.");
+      setError("Couldn't confirm receipt. Check your connection and try again.");
     } finally {
       setReleasing(false);
     }
@@ -80,7 +80,7 @@ export function ConfirmEscrowReleaseModal({
               <CheckCircle className="w-8 h-8" />
             </div>
             <div>
-              <h3 className="text-xl font-bold text-neutral-900">Receipt Confirmed!</h3>
+              <h3 className="text-xl font-bold text-neutral-900">Receipt confirmed</h3>
               <p className="text-xs text-neutral-500 mt-1">
                 Thank you for confirming receipt of Order <strong className="text-neutral-900">#{order.id}</strong>. Kampmax holds <strong className="text-emerald-700">{formatNaira(order.total)}</strong> for 3 more days, then pays the seller. If something turns out to be wrong, ask for a refund from your order before then.
               </p>
@@ -102,17 +102,17 @@ export function ConfirmEscrowReleaseModal({
           <div className="p-5 space-y-4 text-xs">
             <div className="bg-neutral-50 p-3.5 rounded-xl border border-neutral-200 space-y-1">
               <span className="text-[10px] font-bold text-neutral-400 uppercase tracking-wider">
-                Order Summary
+                Order summary
               </span>
               <p className="font-bold text-neutral-900 text-sm">Order #{order.id}</p>
               <p className="text-neutral-600">
-                Total Amount: <strong className="text-neutral-900">{formatNaira(order.total)}</strong>
+                Total: <strong className="text-neutral-900">{formatNaira(order.total)}</strong>
               </p>
             </div>
 
             {/* Seller Rating */}
             <div className="text-center py-1">
-              <span className="font-bold text-neutral-800 block mb-1.5">Rate Your Experience</span>
+              <span className="font-bold text-neutral-800 block mb-1.5">Rate the seller</span>
               <div className="flex justify-center gap-1.5">
                 {[1, 2, 3, 4, 5].map((star) => (
                   <button
@@ -131,6 +131,7 @@ export function ConfirmEscrowReleaseModal({
               </div>
             </div>
 
+            <p className="text-neutral-700">Did you receive everything? Only confirm when the order is in your hands.</p>
             {/* Checkbox */}
             <label className="flex items-start gap-2.5 cursor-pointer p-3 rounded-xl border border-neutral-200 bg-neutral-50">
               <input

@@ -588,21 +588,3 @@ export function getOrdersByUser(userId: string): Order[] {
   return cachedOrders.filter((o) => !o.buyerId || o.buyerId === userId);
 }
 
-export function getActiveOrders(userId: string): Order[] {
-  return getOrdersByUser(userId).filter(
-    (o) =>
-      o.status === "placed" ||
-      o.status === "confirmed" ||
-      o.status === "preparing" ||
-      o.status === "ready" ||
-      o.status === "out_for_delivery"
-  );
-}
-
-export function getCompletedOrders(userId: string): Order[] {
-  return getOrdersByUser(userId).filter((o) => o.status === "delivered");
-}
-
-export function getCancelledOrders(userId: string): Order[] {
-  return getOrdersByUser(userId).filter((o) => o.status === "cancelled");
-}

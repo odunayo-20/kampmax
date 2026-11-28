@@ -28,6 +28,7 @@ import {
 import { useAuth } from "@/lib/auth-context";
 import { useQueryClient } from "@tanstack/react-query";
 import { addToWishlistApi } from "@/services/wishlist";
+import { buyAgainReason, type BuyAgainResult } from "@/lib/buy-again";
 import { useApp } from "@/lib/app-context";
 import { getProductById } from "@/services/products";
 
@@ -85,6 +86,8 @@ interface CartContextType {
   updateQuantity: (productId: string, quantity: number) => void;
   saveForLater: (productId: string) => Promise<void>;
   clearCart: () => void;
+  /** Puts an old order's items back at today's price; says which could not be added. Signed-in buyers only. */
+  buyAgain: (lines: { product: Product; quantity: number; title: string; variations?: Array<{ name: string; option: string }> }[]) => Promise<BuyAgainResult>;
   vendorGroups: VendorCartGroup[];
   summary: CartSummary;
   /** @deprecated Use summary.itemCount */
@@ -528,6 +531,26 @@ export function CartProvider({ children }: { children: ReactNode }) {
     );
   }, [items]);
 
+  const buyAgain = useCallback(
+    async (lines: { product: Product; quantity: number; title: string; variations?: Array<{ name: string; option: string }> }[]): Promise<BuyAgainResult> => {
+      const result: BuyAgainResult = { added: 0, failed: [] };
+      if (status !== "authenticated") {
+        // A guest cart has no server to ask; the items go in and the cart shows today's prices.
+        for (const l of lines) addItem(l.product, l.quantity, { serverVariations: l.variations, openDrawer: false });
+        return { added: lines.length, failed: [] };
+      }
+      for (const l of lines) {
+        const res = await addToServerCart({ productId: l.product.id, quantity: l.quantity, ...(l.variations ? { selectedVariations: l.variations } : {}) });
+        if (res.error) result.failed.push({ title: l.title, reason: buyAgainReason(res.error) });
+        else result.added++;
+      }
+      const server = await fetchServerCart();
+      if (!server.error) setItems(server.items);
+      return result;
+    },
+    [status, addItem]
+  );
+
   const activeItems = useMemo(
     () => items.filter((i) => !i.savedForLater),
     [items]
@@ -562,6 +585,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
         updateQuantity,
         saveForLater,
         clearCart,
+        buyAgain,
         vendorGroups,
         summary,
         itemCount: summary.itemCount,

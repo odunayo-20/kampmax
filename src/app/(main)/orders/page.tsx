@@ -1,235 +1,145 @@
 "use client";
 
-import { useState, useMemo, useEffect } from "react";
-import { Search, Loader2 } from "lucide-react";
+import { useState } from "react";
+import Link from "next/link";
+import { useInfiniteQuery } from "@tanstack/react-query";
+import { Package, Search } from "lucide-react";
 import { useAuth } from "@/lib/auth-context";
-import {
-  fetchOrders,
-  getOrdersByUser,
-  getActiveOrders,
-  getCompletedOrders,
-  getCancelledOrders,
-} from "@/services/orders";
-import { Order } from "@/types";
+import { fetchOrders } from "@/services/orders";
 import { getVendorById } from "@/services/users";
 import { PageContainer } from "@/components/layout/PageContainer";
 import { OrderCard } from "@/components/orders/OrderCard";
 import { Button } from "@/components/ui";
-import { matchesOrder, ordersHeadline } from "@/lib/buyer-orders";
-import { EmptyOrdersState } from "@/components/orders/EmptyOrdersState";
+import { defaultOrderTab, emptyListText, matchesOrder, ORDER_TAB_LABEL, orderTab, ordersHeadline, type OrderTab } from "@/lib/buyer-orders";
 import { cn } from "@/lib/utils";
 
-type TabKey = "all" | "active" | "completed" | "cancelled";
-
-const TABS: { key: TabKey; label: string }[] = [
-  { key: "all", label: "All" },
-  { key: "active", label: "Active" },
-  { key: "completed", label: "Completed" },
-  { key: "cancelled", label: "Cancelled" },
-];
-
+/**
+ * What the buyer has ordered, the same as the mobile app: "In progress" and "Past orders", opened on whatever is
+ * still on its way. Only real orders from the server are shown; a failed load says so and offers to try again.
+ */
 export default function OrdersPage() {
-  const { user, status } = useAuth();
-  const [activeTab, setActiveTab] = useState<TabKey>("all");
+  const { status } = useAuth();
+  const signedIn = status === "authenticated";
+  const [picked, setPicked] = useState<OrderTab | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
-  const [liveOrders, setLiveOrders] = useState<Order[] | null>(null);
-  const [isLoading, setIsLoading] = useState(false);
-  // Which page of orders is loaded, so older ones can be asked for.
-  const [paging, setPaging] = useState({ page: 1, totalPages: 1 });
-  const [loadingMore, setLoadingMore] = useState(false);
-  const [moreFailed, setMoreFailed] = useState(false);
 
-  const userId = user?.id || "u1";
+  const orders = useInfiniteQuery({
+    queryKey: ["orders", "mine"],
+    enabled: signedIn,
+    initialPageParam: 1,
+    queryFn: async ({ pageParam }) => {
+      const res = await fetchOrders({ page: pageParam });
+      if (res.error) throw res.error;
+      return res;
+    },
+    getNextPageParam: (last) => (last.page < last.totalPages ? last.page + 1 : undefined),
+  });
 
-  useEffect(() => {
-    let mounted = true;
-    if (status === "authenticated") {
-      setIsLoading(true);
-      fetchOrders().then(({ data, page, totalPages }) => {
-        if (mounted) {
-          setLiveOrders(data);
-          setPaging({ page, totalPages });
-          setIsLoading(false);
-        }
-      });
-    }
-    return () => {
-      mounted = false;
-    };
-  }, [status]);
+  const items = orders.data?.pages.flatMap((p) => p.data) ?? [];
+  const tab = picked ?? defaultOrderTab(items.map((o) => o.status));
+  const counts: Record<OrderTab, number> = { active: 0, past: 0 };
+  for (const o of items) counts[orderTab(o.status)] += 1;
+  const searching = searchQuery.trim().length > 0;
+  // A search looks through every order loaded, in both tabs.
+  const shown = searching ? items.filter((o) => matchesOrder(o, searchQuery)) : items.filter((o) => orderTab(o.status) === tab);
+  const headline = ordersHeadline(items.map((o) => o.status));
+  const sellerName = (vendorId: string, name?: string) => name || getVendorById(vendorId)?.storeName || "A seller";
 
-  const hasMore = paging.page < paging.totalPages;
-
-  async function loadOlder() {
-    setLoadingMore(true);
-    setMoreFailed(false);
-    const res = await fetchOrders({ page: paging.page + 1 });
-    if (res.error) {
-      setMoreFailed(true);
-    } else {
-      setLiveOrders((prev) => [...(prev ?? []), ...res.data.filter((o) => !(prev ?? []).some((p) => p.id === o.id))]);
-      setPaging({ page: res.page, totalPages: res.totalPages });
-    }
-    setLoadingMore(false);
+  let state: React.ReactNode = null;
+  if (orders.isPending && signedIn) {
+    state = <div className="h-40 animate-pulse rounded-xl bg-neutral-100" aria-hidden />;
+  } else if (orders.isError && items.length === 0) {
+    state = (
+      <div role="alert" className="rounded-xl border border-kampmax-border bg-white p-8 text-center">
+        <p className="text-sm font-semibold text-kampmax-text">Couldn&apos;t load your orders</p>
+        <p className="mt-1 text-xs text-kampmax-text-secondary">Check your connection and try again.</p>
+        <Button variant="outline" className="mt-4" onClick={() => void orders.refetch()}>Try again</Button>
+      </div>
+    );
+  } else if (items.length === 0) {
+    state = (
+      <div className="rounded-xl border border-kampmax-border bg-white p-8 text-center">
+        <Package className="mx-auto mb-3 h-10 w-10 text-kampmax-text-secondary" aria-hidden />
+        <p className="text-sm font-semibold text-kampmax-text">No orders yet</p>
+        <p className="mt-1 text-xs text-kampmax-text-secondary">When you buy something on campus, you can follow it here.</p>
+        <Link href="/marketplace" className="mt-4 inline-block">
+          <Button>Start shopping</Button>
+        </Link>
+      </div>
+    );
   }
-
-  const allUserOrders = useMemo(() => {
-    return liveOrders || getOrdersByUser(userId);
-  }, [liveOrders, userId]);
-
-  const orders = useMemo(() => {
-    switch (activeTab) {
-      case "active":
-        return allUserOrders.filter(
-          (o) =>
-            o.status === "placed" ||
-            o.status === "confirmed" ||
-            o.status === "preparing" ||
-            o.status === "ready" ||
-            o.status === "out_for_delivery"
-        );
-      case "completed":
-        return allUserOrders.filter((o) => o.status === "delivered");
-      case "cancelled":
-        return allUserOrders.filter((o) => o.status === "cancelled");
-      default:
-        return allUserOrders;
-    }
-  }, [activeTab, allUserOrders]);
-
-  const filteredOrders = useMemo(
-    () => (searchQuery.trim() ? orders.filter((o) => matchesOrder(o, searchQuery)) : orders),
-    [orders, searchQuery]
-  );
-
-  const headline = useMemo(() => ordersHeadline(allUserOrders.map((o) => o.status)), [allUserOrders]);
-
-  const tabCounts = useMemo(() => ({
-    all: allUserOrders.length,
-    active: allUserOrders.filter(
-      (o) =>
-        o.status === "placed" ||
-        o.status === "confirmed" ||
-        o.status === "preparing" ||
-        o.status === "ready" ||
-        o.status === "out_for_delivery"
-    ).length,
-    completed: allUserOrders.filter((o) => o.status === "delivered").length,
-    cancelled: allUserOrders.filter((o) => o.status === "cancelled").length,
-  }), [allUserOrders]);
-
-  // Vendor name cache
-  const vendorCache = useMemo(() => {
-    const cache: Record<string, string> = {};
-    orders.forEach((o) => {
-      if (!cache[o.vendorId]) {
-        const v = getVendorById(o.vendorId);
-        cache[o.vendorId] = o.vendorName || v?.storeName || "Unknown store";
-      }
-    });
-    return cache;
-  }, [orders]);
 
   return (
     <PageContainer>
       <div className="space-y-4">
-        {/* Header */}
-        <div className="flex items-center justify-between">
-          <div>
-            <h1 className="text-xl font-bold text-kampmax-text">My Orders</h1>
-            <p className="text-xs text-kampmax-text-secondary mt-0.5">
-              Track and manage your orders
-            </p>
-          </div>
-          {isLoading && (
-            <div className="flex items-center gap-1.5 text-xs text-kampmax-text-secondary bg-kampmax-muted px-2.5 py-1 rounded-full">
-              <Loader2 className="w-3.5 h-3.5 animate-spin text-kampmax-blue" />
-              <span>Updating...</span>
-            </div>
-          )}
-        </div>
+        <h1 className="text-xl font-bold text-kampmax-text">My orders</h1>
 
-        {headline && (
-          <p role="status" className="rounded-lg bg-accent-50 px-3 py-2 text-sm font-semibold text-accent-700">
-            {headline}
-          </p>
-        )}
-
-        {/* Search */}
-        <div className="relative">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-kampmax-text-secondary" />
-          <input
-            type="text"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Search by order number, seller or product..."
-            className="w-full h-10 pl-9 pr-4 text-sm bg-white border border-kampmax-border rounded-lg focus:outline-none focus:border-kampmax-blue focus:ring-1 focus:ring-kampmax-blue placeholder:text-kampmax-text-secondary"
-          />
-        </div>
-
-        {/* Tabs */}
-        <div className="flex gap-1 bg-kampmax-muted rounded-lg p-1">
-          {TABS.map((tab) => (
-            <button
-              key={tab.key}
-              onClick={() => setActiveTab(tab.key)}
-              className={cn(
-                "flex-1 flex items-center justify-center gap-1.5 py-2 text-sm font-medium rounded-md transition-all",
-                activeTab === tab.key
-                  ? "bg-white text-kampmax-navy shadow-sm"
-                  : "text-kampmax-text-secondary hover:text-kampmax-text"
-              )}
-            >
-              {tab.label}
-              {tabCounts[tab.key] > 0 && (
-                <span
-                  className={cn(
-                    "text-[10px] font-bold px-1.5 py-0.5 rounded-full min-w-[18px] text-center",
-                    activeTab === tab.key
-                      ? "bg-kampmax-blue text-white"
-                      : "bg-kampmax-border text-kampmax-text-secondary"
-                  )}
-                >
-                  {tabCounts[tab.key]}
-                </span>
-              )}
-            </button>
-          ))}
-        </div>
-
-        {/* Orders list */}
-        {filteredOrders.length === 0 ? (
-          searchQuery ? (
-            <EmptyOrdersState type="search" searchQuery={searchQuery} />
-          ) : (
-            <EmptyOrdersState type={activeTab} />
-          )
-        ) : (
-          <div className="space-y-3">
-            {filteredOrders.map((order) => (
-              <OrderCard
-                key={order.id}
-                order={order}
-                vendorName={vendorCache[order.vendorId]}
-              />
-            ))}
-          </div>
-        )}
-
-        {hasMore && (
-          <div className="flex flex-col items-center gap-2 pt-2">
-            {searchQuery.trim() && (
-              <p className="text-xs text-kampmax-text-secondary">Only the orders loaded so far are searched.</p>
-            )}
-            {moreFailed && (
-              <p role="alert" className="text-xs text-kampmax-error">
-                Couldn&apos;t load older orders. Try again.
+        {state ?? (
+          <>
+            {headline && (
+              <p role="status" className="rounded-lg bg-accent-50 px-3 py-2 text-sm font-semibold text-accent-700">
+                {headline}
               </p>
             )}
-            <Button variant="outline" onClick={loadOlder} disabled={loadingMore}>
-              {loadingMore ? "Loading…" : "Load older orders"}
-            </Button>
-          </div>
+
+            {items.length > 3 && (
+              <div className="relative">
+                <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-kampmax-text-secondary" aria-hidden />
+                <input
+                  type="search"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="Find an order by number, seller or product"
+                  aria-label="Find an order"
+                  className="h-10 w-full rounded-lg border border-kampmax-border bg-white pl-9 pr-4 text-sm focus:border-kampmax-blue focus:outline-none focus:ring-1 focus:ring-kampmax-blue"
+                />
+              </div>
+            )}
+
+            {!searching && (
+              <div role="tablist" aria-label="Orders" className="flex gap-1 rounded-lg bg-kampmax-muted p-1">
+                {(Object.keys(ORDER_TAB_LABEL) as OrderTab[])
+                  .filter((t) => counts[t] > 0 || t === tab)
+                  .map((t) => (
+                    <button
+                      key={t}
+                      type="button"
+                      role="tab"
+                      aria-selected={tab === t}
+                      onClick={() => setPicked(t)}
+                      className={cn(
+                        "flex flex-1 items-center justify-center gap-1.5 rounded-md py-2 text-sm font-medium",
+                        tab === t ? "bg-white text-kampmax-navy shadow-sm" : "text-kampmax-text-secondary hover:text-kampmax-text"
+                      )}
+                    >
+                      {ORDER_TAB_LABEL[t]}
+                      <span className="text-[10px] font-bold opacity-70">{counts[t]}</span>
+                    </button>
+                  ))}
+              </div>
+            )}
+
+            {shown.length === 0 ? (
+              <p className="py-6 text-center text-sm text-kampmax-text-secondary">{emptyListText(tab, searching, !!orders.hasNextPage)}</p>
+            ) : (
+              <div className="space-y-3">
+                {shown.map((order) => (
+                  <OrderCard key={order.id} order={order} vendorName={sellerName(order.vendorId, order.vendorName)} />
+                ))}
+              </div>
+            )}
+
+            {orders.hasNextPage && (
+              <div className="flex flex-col items-center gap-2 pt-2">
+                {orders.isFetchNextPageError && (
+                  <p role="alert" className="text-xs text-kampmax-error">Couldn&apos;t load older orders. Try again.</p>
+                )}
+                <Button variant="outline" onClick={() => void orders.fetchNextPage()} disabled={orders.isFetchingNextPage}>
+                  {orders.isFetchingNextPage ? "Loading…" : "Load older orders"}
+                </Button>
+              </div>
+            )}
+          </>
         )}
       </div>
     </PageContainer>

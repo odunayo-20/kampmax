@@ -70,7 +70,7 @@ export function OrderActions({
           )}
         >
           <XCircle className="w-3.5 h-3.5" />
-          Cancel Order
+          Cancel order
         </button>
       )}
 
