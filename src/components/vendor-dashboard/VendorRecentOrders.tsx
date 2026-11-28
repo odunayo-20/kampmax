@@ -18,7 +18,7 @@ const STATUS: Record<string, { label: string; icon: typeof Loader; cls: string }
   pending: { label: "Pending", icon: CircleDashed, cls: "bg-neutral-100 text-neutral-700" },
   paid: { label: "Paid", icon: CheckCircle2, cls: "bg-success-50 text-success-700" },
   processing: { label: "Processing", icon: Loader, cls: "bg-info-50 text-info-700" },
-  ready_for_pickup: { label: "Ready for Pickup", icon: PackageCheck, cls: "bg-warning-50 text-warning-700" },
+  ready_for_pickup: { label: "Ready for pickup", icon: PackageCheck, cls: "bg-warning-50 text-warning-700" },
   shipped: { label: "Shipped", icon: Truck, cls: "bg-primary-50 text-primary-700" },
   delivered: { label: "Delivered", icon: CheckCircle2, cls: "bg-success-50 text-success-700" },
   cancelled: { label: "Cancelled", icon: XCircle, cls: "bg-error-50 text-error-700" },
@@ -33,7 +33,7 @@ export function VendorRecentOrders() {
   return (
     <div className="rounded-xl border border-kampmax-border bg-white">
       <div className="flex items-center justify-between px-4 pt-4 pb-2">
-        <h3 className="text-sm font-semibold text-kampmax-text">Recent Orders</h3>
+        <h3 className="text-sm font-semibold text-kampmax-text">Recent orders</h3>
         <button
           type="button"
           onClick={() => router.push("/vendor/orders")}

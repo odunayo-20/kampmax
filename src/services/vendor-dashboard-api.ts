@@ -162,12 +162,27 @@ function pendingCount(statusCounts: StatusCount[]): number {
   return statusCounts.find((s) => s.status === "PENDING")?.count ?? 0;
 }
 
+/** Orders the seller still has to move: new, confirmed or being prepared. The mobile app's ORDERS_NEEDING_ACTION. */
+export const ORDERS_NEEDING_ACTION = ["PENDING", "CONFIRMED", "PROCESSING"];
+
+export function ordersToHandle(statusCounts: StatusCount[]): number {
+  return statusCounts.filter((s) => ORDERS_NEEDING_ACTION.includes(s.status)).reduce((sum, s) => sum + (Number(s.count) || 0), 0);
+}
+
+/** The one setup step to do next (the mobile hub's "Finish setting up"), or null once the store is set up. */
+export function nextSetupStep(health: StoreHealth | null | undefined): { title: string; detail: string; progress: string; href: string } | null {
+  const todo = (health?.items ?? []).filter((i) => !i.complete);
+  if (!health || !todo[0]) return null;
+  return { title: todo[0].label, detail: todo[0].detail, href: todo[0].href, progress: `${health.items.length - todo.length} of ${health.items.length} done` };
+}
+
 export function buildDashboardOverview(
   analytics: VendorAnalyticsOverview,
   statusCounts: StatusCount[]
 ): DashboardOverview {
   const { overview, vendor } = analytics;
   const pending = pendingCount(statusCounts);
+  const toHandle = ordersToHandle(statusCounts);
 
   const metrics: DashboardMetric[] = [
     {
@@ -179,10 +194,10 @@ export function buildDashboardOverview(
     },
     {
       key: "pending",
-      label: "Pending orders",
-      valueLabel: String(pending),
-      sublabel: pending > 0 ? "Awaiting your action" : "Nothing waiting",
-      tone: pending > 0 ? "negative" : "positive",
+      label: "Orders to handle",
+      valueLabel: String(toHandle),
+      sublabel: toHandle > 0 ? `${pending} new` : "Nothing waiting",
+      tone: toHandle > 0 ? "negative" : "positive",
     },
     {
       key: "products",
@@ -200,7 +215,7 @@ export function buildDashboardOverview(
     },
   ];
 
-  return { summary: `Here's how ${vendor.storeName} is doing.`, metrics };
+  return { summary: vendor.storeName, metrics };
 }
 
 export function buildStoreHealth(profile: VendorProfile, activeProducts: number): StoreHealth {
@@ -208,30 +223,35 @@ export function buildStoreHealth(profile: VendorProfile, activeProducts: number)
     {
       id: "branding",
       label: "Logo and banner",
+      href: "/vendor/store",
       complete: Boolean(profile.logo && profile.banner),
       detail: "Stores with branding earn more trust from buyers.",
     },
     {
       id: "description",
       label: "Store description",
+      href: "/vendor/store",
       complete: Boolean(profile.description?.trim()),
       detail: "Tell shoppers what you sell.",
     },
     {
       id: "contact",
       label: "Contact details",
+      href: "/vendor/store",
       complete: Boolean(profile.phone && profile.businessAddress),
       detail: "Add a phone number and business address.",
     },
     {
       id: "products",
       label: "At least one active product",
+      href: "/vendor/products/new",
       complete: activeProducts > 0,
       detail: "Publish a product so buyers can find you.",
     },
     {
       id: "verification",
       label: "Identity verified",
+      href: "/vendor/verification",
       complete: profile.verificationStatus === "VERIFIED",
       detail: "Complete verification to unlock the verified badge.",
     },
@@ -277,7 +297,7 @@ export function buildActionRequired(
       href: "/vendor/verification",
       priority: "high",
     });
-  } else if (profile.verificationStatus === "PENDING") {
+  } else if (!profile.verificationStatus || profile.verificationStatus === "PENDING") {
     actions.push({
       id: "verification-start",
       title: "Verify your store",

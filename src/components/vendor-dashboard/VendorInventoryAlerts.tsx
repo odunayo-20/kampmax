@@ -31,7 +31,7 @@ export function VendorInventoryAlerts() {
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2 text-warning-800">
           <AlertTriangle className="h-4 w-4 text-warning-600" />
-          <h3 className="text-sm font-bold">Inventory Alerts — Low / Out of Stock</h3>
+          <h3 className="text-sm font-bold">Running low</h3>
         </div>
         <Link
           href="/vendor/products?stockStatus=low_stock"
@@ -68,7 +68,7 @@ export function VendorInventoryAlerts() {
                         currentStock === 0 ? "text-error-600 font-bold" : "text-warning-700 font-semibold"
                       }
                     >
-                      {currentStock === 0 ? "Out of Stock" : `Only ${currentStock} left`}
+                      {currentStock === 0 ? "Sold out" : `Only ${currentStock} left`}
                     </span>
                   </p>
                 </div>

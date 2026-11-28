@@ -1,7 +1,9 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useVendorOverview } from "@/hooks/use-vendor-dashboard";
+import { useVendorOverview, useVendorProfile } from "@/hooks/use-vendor-dashboard";
+import { Badge } from "@/components/ui";
+import { VendorMoneyCards } from "./VendorMoneyCards";
 import { VendorMetricCard } from "./VendorMetricCard";
 import { VendorQuickActions } from "./VendorQuickActions";
 import { VendorActionRequired } from "./VendorActionRequired";
@@ -12,15 +14,16 @@ import { VendorInventoryAlerts } from "./VendorInventoryAlerts";
 export function VendorOverview({ storeSlug }: { storeSlug?: string }) {
   const router = useRouter();
   const { data: overview, isPending, isError, refetch } = useVendorOverview();
+  const profile = useVendorProfile();
 
   return (
     <div className="space-y-4">
-      <div>
-        <h1 className="text-xl font-bold text-kampmax-text">Overview</h1>
-        <p className="mt-0.5 text-sm text-kampmax-text-secondary">
-          {overview?.summary ?? (isError ? "We couldn't load your store metrics." : "Loading your store…")}
-        </p>
+      <div className="flex flex-wrap items-center gap-2">
+        <h1 className="text-xl font-bold text-kampmax-text">{profile.data?.storeName ?? overview?.summary ?? "Your store"}</h1>
+        {profile.data?.verificationStatus === "VERIFIED" && <Badge variant="success">Verified</Badge>}
       </div>
+
+      <VendorMoneyCards />
 
       {isError && (
         <div className="flex items-center justify-between rounded-xl border border-error-200 bg-error-50 p-3 text-sm text-error-700">

@@ -118,6 +118,8 @@ export interface StoreHealthItem {
   label: string;
   complete: boolean;
   detail: string;
+  /** Where to go to finish this one. */
+  href: string;
 }
 
 export interface StoreHealth {

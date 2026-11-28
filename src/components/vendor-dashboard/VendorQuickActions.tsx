@@ -19,15 +19,15 @@ export function VendorQuickActions({
   onNavigate: (href: string) => void;
 }) {
   const actions: QuickAction[] = [
-    { label: "Add Product", href: "/vendor/products/new", icon: Plus, cls: "bg-primary-100 text-primary-700" },
-    { label: "View Orders", href: "/vendor/orders", icon: ShoppingCart, cls: "bg-info-100 text-info-700" },
-    { label: "Edit Store", href: "/vendor/store", icon: Store, cls: "bg-warning-100 text-warning-700" },
-    { label: "View Store", href: storeSlug ? `/store/${storeSlug}` : "/vendor", icon: Eye, cls: "bg-success-100 text-success-700" },
-    { label: "Manage Inventory", href: "/vendor/products", icon: Package, cls: "bg-neutral-100 text-neutral-700" },
+    { label: "Add product", href: "/vendor/products/new", icon: Plus, cls: "bg-primary-100 text-primary-700" },
+    { label: "Orders", href: "/vendor/orders", icon: ShoppingCart, cls: "bg-info-100 text-info-700" },
+    { label: "Edit store", href: "/vendor/store", icon: Store, cls: "bg-warning-100 text-warning-700" },
+    { label: "View store", href: storeSlug ? `/store/${storeSlug}` : "/vendor", icon: Eye, cls: "bg-success-100 text-success-700" },
+    { label: "Products", href: "/vendor/products", icon: Package, cls: "bg-neutral-100 text-neutral-700" },
   ];
   return (
     <div className="rounded-xl border border-kampmax-border bg-white p-4">
-      <h3 className="mb-3 text-sm font-semibold text-kampmax-text">Quick Actions</h3>
+      <h3 className="mb-3 text-sm font-semibold text-kampmax-text">Quick actions</h3>
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
         {actions.map((a) => {
           const Icon = a.icon;

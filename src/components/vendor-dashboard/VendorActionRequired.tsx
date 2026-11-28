@@ -2,23 +2,18 @@
 
 import Link from "next/link";
 import { AlertTriangle, CheckCircle2 } from "lucide-react";
-import { cn } from "@/lib/utils";
 import { useVendorActionRequired } from "@/hooks/use-vendor-dashboard";
 import type { ActionRequiredItem } from "@/types/vendor-dashboard";
 
-const PRIORITY: Record<ActionRequiredItem["priority"], string> = {
-  high: "bg-error-100 text-error-700",
-  medium: "bg-warning-100 text-warning-700",
-  low: "bg-neutral-100 text-neutral-600",
-};
-
 export function VendorActionRequired() {
-  const { data: items = [], isPending: loading, isError } = useVendorActionRequired();
+  const { data = [], isPending: loading, isError } = useVendorActionRequired();
+  // Low stock has its own card with the fix in place; the gentle verification nudge is part of the next step.
+  const items = data.filter((a) => a.id !== "low-stock" && a.priority !== "low");
 
   return (
     <div className="rounded-xl border border-kampmax-border bg-white p-4">
       <h3 className="mb-3 flex items-center gap-2 text-sm font-semibold text-kampmax-text">
-        <AlertTriangle className="h-4 w-4 text-warning-600" aria-hidden /> Action Required
+        <AlertTriangle className="h-4 w-4 text-warning-600" aria-hidden /> Needs you now
       </h3>
 
       {loading ? (
@@ -31,17 +26,12 @@ export function VendorActionRequired() {
         <p className="text-sm text-error-700">Couldn't load your action items.</p>
       ) : items.length === 0 ? (
         <div className="flex items-center gap-2 text-sm text-kampmax-text-secondary">
-          <CheckCircle2 className="h-4 w-4 text-success-600" aria-hidden /> You're all caught up.
+          <CheckCircle2 className="h-4 w-4 text-success-600" aria-hidden /> You&apos;re all caught up. Nothing needs you right now.
         </div>
       ) : (
         <ul className="space-y-2">
           {items.map((item) => (
             <li key={item.id} className="rounded-lg border border-kampmax-border p-3">
-              <div className="mb-1 flex items-center gap-2">
-                <span className={cn("rounded-full px-2 py-0.5 text-[10px] font-semibold", PRIORITY[item.priority])}>
-                  {item.priority}
-                </span>
-              </div>
               <p className="text-sm font-medium text-kampmax-text">{item.title}</p>
               <p className="mt-0.5 text-xs text-kampmax-text-secondary">{item.description}</p>
               <Link
