@@ -1,8 +1,10 @@
 "use client";
 
-import { useState, use } from "react";
-import { useRouter } from "next/navigation";
-import { Suspense } from "react";
+import { Suspense, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
+import { getRefusalMessage } from "@/lib/error-messages";
+import { filterFromParams, type ProductListFilter } from "@/lib/vendor-products-view";
 import {
   useArchiveProduct,
   useDeleteProduct,
@@ -20,30 +22,49 @@ import { ProductGrid } from "@/components/vendor-products/ProductGrid";
 import { ProductPagination } from "@/components/vendor-products/ProductPagination";
 import { BulkActions } from "@/components/vendor-products/BulkActions";
 import type { Product } from "@/types";
-import type { ProductPublishStatus, ProductStockStatus, ProductSortField } from "@/types/vendor-products";
+import type { ProductStockStatus, ProductSortField } from "@/types/vendor-products";
 
 const PAGE_SIZE = 20;
 
-const EMPTY_COUNTS: Record<ProductPublishStatus | "all", number> = {
+const EMPTY_COUNTS: Record<ProductListFilter, number> = {
   all: 0,
-  draft: 0,
-  pending_review: 0,
   active: 0,
-  inactive: 0,
+  draft: 0,
+  sold_out: 0,
+  pending_review: 0,
   rejected: 0,
   archived: 0,
 };
 
-export default function VendorProductsPage({ params }: { params: Promise<{}> }) {
-  use(params);
+const STOCK_PARAMS: ProductStockStatus[] = ["in_stock", "low_stock", "out_of_stock"];
+
+/** Archiving and deleting are asked about first, in plain words, as the mobile app asks before hiding. */
+const CONFIRM = {
+  archive: { title: (name: string) => `Archive "${name}"?`, body: "It stops showing in your store and in search. Open orders are not affected. You can restore it later.", confirm: "Archive" },
+  delete: { title: (name: string) => `Delete "${name}"?`, body: "It is removed for good, with its photos and details. This can't be undone.", confirm: "Delete" },
+} as const;
+
+export default function VendorProductsPage() {
+  return (
+    <Suspense fallback={null}>
+      <VendorProductsContent />
+    </Suspense>
+  );
+}
+
+/** `?status=` and `?stockStatus=` (from the dashboard) open the list already filtered. */
+function VendorProductsContent() {
   const router = useRouter();
+  const params = useSearchParams();
+  const stockParam = params.get("stockStatus") as ProductStockStatus | null;
 
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState("");
   const [sort, setSort] = useState<ProductSortField>("newest");
-  const [statusFilter, setStatusFilter] = useState<ProductPublishStatus | "all">("all");
+  const [statusFilter, setStatusFilter] = useState<ProductListFilter>(() => filterFromParams(params) ?? "all");
   const [categoryFilter, setCategoryFilter] = useState("all");
-  const [stockFilter, setStockFilter] = useState<ProductStockStatus | "all">("all");
+  const [stockFilter, setStockFilter] = useState<ProductStockStatus | "all">(stockParam && STOCK_PARAMS.includes(stockParam) ? stockParam : "all");
+  const [asking, setAsking] = useState<{ kind: keyof typeof CONFIRM; product: Product } | null>(null);
   const [priceMin, setPriceMin] = useState("");
   const [priceMax, setPriceMax] = useState("");
 
@@ -84,7 +105,7 @@ export default function VendorProductsPage({ params }: { params: Promise<{}> }) 
     try {
       await fn();
     } catch (err) {
-      setActionError(err instanceof Error ? err.message : "That action failed. Please try again.");
+      setActionError(getRefusalMessage(err));
     } finally {
       setSelectedIds([]);
     }
@@ -121,14 +142,36 @@ export default function VendorProductsPage({ params }: { params: Promise<{}> }) 
       runAction(() =>
         publish.mutateAsync({ id: p.id, status: p.publishedStatus === "active" ? "inactive" : "active" })
       ),
-    onArchive: (p: Product) => runAction(() => archive.mutateAsync(p)),
+    onArchive: (p: Product) => setAsking({ kind: "archive", product: p }),
     onRestore: (p: Product) => runAction(() => restore.mutateAsync(p)),
-    onDelete: (p: Product) => runAction(() => remove.mutateAsync(p)),
+    onDelete: (p: Product) => setAsking({ kind: "delete", product: p }),
   };
 
   return (
     <div className="space-y-4">
       <ProductHeader totalCount={listQuery.isPending ? undefined : total} onAddProduct={() => router.push("/vendor/products/new")} />
+
+      {/* The three numbers the mobile list opens with; each one filters the list. */}
+      <div className="grid grid-cols-3 gap-3">
+        {([["active", "Live"], ["sold_out", "Sold out"], ["draft", "Drafts"]] as const).map(([id, label]) => (
+          <button
+            key={id}
+            type="button"
+            onClick={() => { setStatusFilter(id); setPage(1); }}
+            aria-pressed={statusFilter === id}
+            className={
+              id === "sold_out" && statusCounts.sold_out > 0
+                ? "rounded-xl border border-error-200 bg-error-50 p-3 text-left"
+                : "rounded-xl border border-kampmax-border bg-white p-3 text-left hover:border-primary-300"
+            }
+          >
+            <span className={id === "sold_out" && statusCounts.sold_out > 0 ? "block text-xl font-bold text-error-600" : "block text-xl font-bold text-kampmax-text"}>
+              {countsQuery.isPending ? "–" : statusCounts[id]}
+            </span>
+            <span className="block text-xs text-kampmax-text-secondary">{label}</span>
+          </button>
+        ))}
+      </div>
 
       {loadError && (
         <p className="text-sm text-error-600" role="alert">{loadError}</p>
@@ -215,6 +258,22 @@ export default function VendorProductsPage({ params }: { params: Promise<{}> }) 
       />
       </>
       )}
+
+      <ConfirmDialog
+        open={!!asking}
+        title={asking ? CONFIRM[asking.kind].title(asking.product.title) : ""}
+        body={asking ? CONFIRM[asking.kind].body : ""}
+        confirmLabel={asking ? CONFIRM[asking.kind].confirm : ""}
+        destructive
+        pending={archive.isPending || remove.isPending}
+        onCancel={() => setAsking(null)}
+        onConfirm={() => {
+          if (!asking) return;
+          const { kind, product } = asking;
+          setAsking(null);
+          void runAction(() => (kind === "archive" ? archive.mutateAsync(product) : remove.mutateAsync(product)));
+        }}
+      />
 
       <BulkActions
         selectedCount={selectedIds.length}

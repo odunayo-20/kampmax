@@ -1,10 +1,10 @@
 "use client";
 
 import { cn } from "@/lib/utils";
+import { visibleFilters, type ProductListFilter } from "@/lib/vendor-products-view";
 import { Tag } from "lucide-react";
 import type { ProductPublishStatus, ProductStockStatus } from "@/types/vendor-products";
 import {
-  PUBLISH_STATUS_LABELS,
   productPublishStatusVariant,
   productStockStatusVariant,
   productStockStatusLabel,
@@ -12,8 +12,8 @@ import {
 import { StatusBadge } from "@/components/admin/StatusBadge";
 
 interface ProductFiltersProps {
-  statusFilter: ProductPublishStatus | "all";
-  onStatusChange: (value: ProductPublishStatus | "all") => void;
+  statusFilter: ProductListFilter;
+  onStatusChange: (value: ProductListFilter) => void;
   categoryFilter: string;
   onCategoryChange: (value: string) => void;
   stockFilter: ProductStockStatus | "all";
@@ -23,26 +23,16 @@ interface ProductFiltersProps {
   priceMax: string;
   onPriceMaxChange: (value: string) => void;
   categories: { id: string; name: string }[];
-  statusCounts: Record<ProductPublishStatus | "all", number>;
+  statusCounts: Record<ProductListFilter, number>;
 }
-
-const STATUS_OPTIONS: (ProductPublishStatus | "all")[] = [
-  "all",
-  "active",
-  "draft",
-  "pending_review",
-  "inactive",
-  "rejected",
-  "archived",
-];
 
 const STOCK_OPTIONS: (ProductStockStatus | "all")[] = ["all", "in_stock", "low_stock", "out_of_stock"];
 
-const STATUS_DOTS: Record<ProductPublishStatus, string> = {
+const STATUS_DOTS: Record<Exclude<ProductListFilter, "all">, string> = {
   active: "bg-kampmax-success",
   draft: "bg-kampmax-muted",
+  sold_out: "bg-kampmax-warning",
   pending_review: "bg-kampmax-info",
-  inactive: "bg-kampmax-warning",
   rejected: "bg-kampmax-error",
   archived: "bg-kampmax-text-secondary/50",
 };
@@ -122,13 +112,13 @@ export function ProductFilters({
           label="All"
           onClick={() => onStatusChange("all")}
         />
-        {STATUS_OPTIONS.filter((s) => s !== "all").map((status) => (
+        {visibleFilters(statusCounts, statusFilter).filter((f) => f.id !== "all").map(({ id: status, label }) => (
           <StatusTab
             key={status}
             active={statusFilter === status}
             count={statusCounts[status] ?? 0}
-            label={PUBLISH_STATUS_LABELS[status]}
-            dotClass={STATUS_DOTS[status]}
+            label={label}
+            dotClass={STATUS_DOTS[status as Exclude<ProductListFilter, "all">]}
             onClick={() => onStatusChange(status)}
           />
         ))}

@@ -1,4 +1,5 @@
 import { apiClient } from "@/lib/api-client";
+import type { ProductListFilter } from "@/lib/vendor-products-view";
 import {
   fetchProducts,
   createProduct,
@@ -21,11 +22,13 @@ import type {
   ProductSortField,
 } from "@/types/vendor-products";
 
-const BACKEND_STATUS: Record<ProductPublishStatus, BackendProductStatus> = {
+/** A store state (or list filter) as the backend names it. "inactive" is how the web says "back to draft". */
+const BACKEND_STATUS: Record<ProductPublishStatus | "sold_out", BackendProductStatus> = {
   draft: "DRAFT",
   inactive: "DRAFT",
   pending_review: "PENDING_REVIEW",
   active: "ACTIVE",
+  sold_out: "OUT_OF_STOCK",
   rejected: "SUSPENDED",
   archived: "ARCHIVED",
 };
@@ -106,10 +109,10 @@ function sortProducts(items: Product[], sort: ProductSortField): Product[] {
   }
 }
 
-export async function getVendorProductCountsApi(): Promise<Record<ProductPublishStatus | "all", number>> {
+export async function getVendorProductCountsApi(): Promise<Record<ProductListFilter, number>> {
   const vendorId = await getMyVendorIdApi();
-  const [all, draft, pending, active, suspended, archived] = await Promise.all(
-    [undefined, "DRAFT", "PENDING_REVIEW", "ACTIVE", "SUSPENDED", "ARCHIVED"].map((status) =>
+  const [all, draft, pending, active, soldOut, suspended, archived] = await Promise.all(
+    [undefined, "DRAFT", "PENDING_REVIEW", "ACTIVE", "OUT_OF_STOCK", "SUSPENDED", "ARCHIVED"].map((status) =>
       fetchProducts({ vendorId, status: status as BackendProductStatus | undefined, limit: 1 })
     )
   );
@@ -118,7 +121,7 @@ export async function getVendorProductCountsApi(): Promise<Record<ProductPublish
     draft: draft.total,
     pending_review: pending.total,
     active: active.total,
-    inactive: 0, // stored as DRAFT on the backend
+    sold_out: soldOut.total,
     rejected: suspended.total,
     archived: archived.total,
   };

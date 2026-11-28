@@ -1,3 +1,4 @@
+import type { ProductListFilter } from "@/lib/vendor-products-view";
 import type {
   ProductCondition,
   ProductPublishStatus,
@@ -41,7 +42,7 @@ export interface ProductPublishResult {
 
 export interface VendorProductQuery {
   search?: string;
-  status?: ProductPublishStatus | "all";
+  status?: ProductListFilter;
   categoryId?: string;
   stockStatus?: ProductStockStatus | "all";
   minPrice?: number;
@@ -84,19 +85,20 @@ export function getDefaultVendorProductsPermissions(): VendorProductsPermissions
   };
 }
 
+/** The mobile app's words. "inactive" is stored as a draft, so it reads as one; SUSPENDED arrives as "rejected". */
 export const PUBLISH_STATUS_LABELS: Record<ProductPublishStatus, string> = {
   draft: "Draft",
-  pending_review: "Pending Review",
-  active: "Active",
-  inactive: "Inactive",
-  rejected: "Rejected",
+  pending_review: "In review",
+  active: "Live",
+  inactive: "Draft",
+  rejected: "Suspended",
   archived: "Archived",
 };
 
 export const STOCK_STATUS_LABELS: Record<ProductStockStatus, string> = {
-  in_stock: "In Stock",
-  low_stock: "Low Stock",
-  out_of_stock: "Out of Stock",
+  in_stock: "In stock",
+  low_stock: "Low stock",
+  out_of_stock: "Sold out",
 };
 
 export function productPublishStatusLabel(status: ProductPublishStatus): string {
@@ -138,6 +140,7 @@ export function productStockStatusVariant(status: ProductStockStatus): BadgeVari
 }
 
 export function getStockStatus(stock: number, threshold: number): ProductStockStatus {
+  if (stock < 0) return "in_stock"; // -1 means no limit
   if (stock === 0) return "out_of_stock";
   if (stock <= threshold) return "low_stock";
   return "in_stock";

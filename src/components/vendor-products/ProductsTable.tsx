@@ -13,7 +13,7 @@ import {
 } from "lucide-react";
 import { cn, formatNaira, formatNairaCompact, timeAgo } from "@/lib/utils";
 import { ProductMenuItem, DELETE_DISABLED_HINT } from "./ProductMenuItem";
-import { ProductPublishBadge, ProductStockBadge } from "./product-meta";
+import { ProductPublishBadge, ProductStockLine } from "./product-meta";
 import type { Product } from "@/types";
 import type { ProductPublishStatus } from "@/types/vendor-products";
 import { getProductPublishAvailability } from "@/types/vendor-products";
@@ -279,9 +279,7 @@ export function ProductsTable({
 
                 {/* Stock */}
                 <Td className={COLUMNS[5].width}>
-                  <ProductStockBadge
-                    status={product.stock === undefined || product.stock === 0 ? "out_of_stock" : product.stock <= (product.lowStockThreshold ?? 5) ? "low_stock" : "in_stock"}
-                  />
+                  <ProductStockLine product={product} />
                 </Td>
 
                 {/* Status */}

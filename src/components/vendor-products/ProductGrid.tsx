@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { Eye, Edit, MoreVertical, Archive, RotateCcw, Trash2 } from "lucide-react";
 import { formatNaira, timeAgo } from "@/lib/utils";
 import { ProductMenuItem, DELETE_DISABLED_HINT } from "./ProductMenuItem";
-import { ProductPublishBadge, ProductStockBadge } from "./product-meta";
+import { ProductPublishBadge, ProductStockLine } from "./product-meta";
 import type { Product } from "@/types";
 import type { ProductPublishStatus } from "@/types/vendor-products";
 import { getProductPublishAvailability } from "@/types/vendor-products";
@@ -127,15 +127,7 @@ function ProductCard({
         <p className="font-mono text-[11px] text-kampmax-text-secondary">{product.sku ?? "No SKU"}</p>
         <div className="flex items-center gap-2">
           <ProductPublishBadge status={product.publishedStatus ?? "active"} />
-          <ProductStockBadge
-            status={
-              product.stock === undefined || product.stock === 0
-                ? "out_of_stock"
-                : product.stock <= (product.lowStockThreshold ?? 5)
-                ? "low_stock"
-                : "in_stock"
-            }
-          />
+          <ProductStockLine product={product} />
         </div>
         <div className="flex items-center justify-between text-xs text-kampmax-text-secondary">
           <span>{formatNaira(product.price)}</span>

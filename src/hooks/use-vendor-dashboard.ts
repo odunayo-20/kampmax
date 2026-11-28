@@ -2,7 +2,7 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/lib/auth-context";
-import { dashboardAccessKeys, vendorDashboardKeys } from "@/lib/query-keys";
+import { dashboardAccessKeys, vendorDashboardKeys, vendorProductKeys } from "@/lib/query-keys";
 import { getVendorDashboardAccessApi } from "@/services/vendor-dashboard";
 import {
   buildActionRequired,
@@ -151,8 +151,10 @@ export function useRestockProduct() {
   return useMutation({
     mutationFn: ({ product, quantity }: { product: Product; quantity: number }) =>
       restockProduct(product, quantity),
-    onSuccess: () => {
+    // A refused top-up (the stock moved) also refreshes, so the real number shows.
+    onSettled: () => {
       queryClient.invalidateQueries({ queryKey: vendorDashboardKeys.all });
+      queryClient.invalidateQueries({ queryKey: vendorProductKeys.all });
     },
   });
 }
