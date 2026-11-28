@@ -115,7 +115,7 @@ export function VendorCard({
             className="w-full"
             onClick={handleMessageVendor}
           >
-            <MessageCircle className="h-4 w-4 mr-1.5" /> Message Seller
+            <MessageCircle className="h-4 w-4 mr-1.5" /> Message seller
           </Button>
         </div>
       </div>

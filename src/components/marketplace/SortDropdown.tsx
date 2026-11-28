@@ -11,9 +11,9 @@ interface SortDropdownProps {
 }
 
 const sortOptions: { value: SortOption; label: string }[] = [
-  { value: "recent", label: "Most Recent" },
-  { value: "price_low", label: "Price: Low to High" },
-  { value: "price_high", label: "Price: High to Low" },
+  { value: "recent", label: "Newest" },
+  { value: "price_low", label: "Price: low to high" },
+  { value: "price_high", label: "Price: high to low" },
 ];
 
 export function SortDropdown({ value, onChange, className }: SortDropdownProps) {

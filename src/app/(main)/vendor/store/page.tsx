@@ -114,7 +114,7 @@ export default function StoreManagementPage() {
     <div className="space-y-6">
       <div className="flex items-center justify-between gap-3">
         <div>
-          <h1 className="text-xl font-bold text-kampmax-text">Store Management</h1>
+          <h1 className="text-xl font-bold text-kampmax-text">Your store</h1>
           <p className="mt-0.5 text-sm text-kampmax-text-secondary">
             Manage how your store appears and operates on Kampmax.
           </p>
@@ -157,7 +157,7 @@ export default function StoreManagementPage() {
             <ContactEditor store={store} onSave={save} />
           </SectionCard>
 
-          <SectionCard id="location" title="Location & Coverage" icon={<MapPin className="h-4 w-4" aria-hidden />}>
+          <SectionCard id="location" title="Location and coverage" icon={<MapPin className="h-4 w-4" aria-hidden />}>
             <LocationEditor store={store} campuses={campuses} onSave={save} />
           </SectionCard>
 
@@ -272,8 +272,8 @@ const inputCls =
 /* ── Store status ────────────────────────────────────────── */
 
 const STATUS_OPTIONS: { value: StoreStatus; label: string; desc: string }[] = [
-  { value: STORE_STATUS.OPEN, label: "Open", desc: "Customers can browse and order." },
-  { value: STORE_STATUS.TEMPORARILY_CLOSED, label: "Temporarily closed", desc: "Browsing stays on, new orders are paused." },
+  { value: STORE_STATUS.OPEN, label: "Open", desc: "Buyers can order from you now." },
+  { value: STORE_STATUS.TEMPORARILY_CLOSED, label: "New orders paused", desc: "Buyers can still see your store. Orders already placed are not affected." },
   { value: STORE_STATUS.UNAVAILABLE, label: "Unavailable", desc: "Set by the platform — you can't change this." },
 ];
 
@@ -887,7 +887,7 @@ function StorePreview({ store, campusName }: { store: VendorStore; campusName?: 
 function StatusPill({ status }: { status: StoreStatus }) {
   const map: Record<StoreStatus, { label: string; cls: string }> = {
     [STORE_STATUS.OPEN]: { label: "Open", cls: "bg-success-50 text-success-700 ring-success-200" },
-    [STORE_STATUS.TEMPORARILY_CLOSED]: { label: "Temporarily closed", cls: "bg-warning-50 text-warning-700 ring-warning-200" },
+    [STORE_STATUS.TEMPORARILY_CLOSED]: { label: "New orders paused", cls: "bg-warning-50 text-warning-700 ring-warning-200" },
     [STORE_STATUS.UNAVAILABLE]: { label: "Unavailable", cls: "bg-error-50 text-error-700 ring-error-200" },
   };
   const m = map[status];

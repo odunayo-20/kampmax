@@ -4,13 +4,15 @@ import { Building, CheckCircle, AlertCircle, XCircle, Lock } from "lucide-react"
 import { StatusBadge } from "@/components/admin/StatusBadge";
 import { cn } from "@/lib/utils";
 import { payoutAccountStatusLabel, payoutAccountStatusVariant } from "./financials-meta";
-import { formatDate } from "@/lib/utils";
+import { formatNaira, formatDate } from "@/lib/utils";
 import type { VendorPayoutAccount } from "@/types/vendor-financials";
 
 interface PayoutAccountCardProps {
   account: VendorPayoutAccount;
   onRequestPayout: () => void;
-  canRequest: boolean;
+  /** From canRequestPayout: whether a payout can start, and why not. */
+  can: { ok: boolean; reason?: string };
+  minPayout: number;
 }
 
 const ICONS: Record<string, React.ReactNode> = {
@@ -21,7 +23,7 @@ const ICONS: Record<string, React.ReactNode> = {
   missing: <Building className="h-4 w-4 text-kampmax-text-secondary" />,
 };
 
-export function PayoutAccountCard({ account, onRequestPayout, canRequest }: PayoutAccountCardProps) {
+export function PayoutAccountCard({ account, onRequestPayout, can, minPayout }: PayoutAccountCardProps) {
   const statusIcon = ICONS[account.status] ?? ICONS.missing;
 
   return (
@@ -73,7 +75,7 @@ export function PayoutAccountCard({ account, onRequestPayout, canRequest }: Payo
           <button
             type="button"
             onClick={onRequestPayout}
-            disabled={!canRequest}
+            disabled={!can.ok}
             className={cn(
               "flex-1 rounded-md bg-primary-600 px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-primary-700 disabled:opacity-50 disabled:cursor-not-allowed"
             )}
@@ -81,7 +83,7 @@ export function PayoutAccountCard({ account, onRequestPayout, canRequest }: Payo
             Request payout
           </button>
           <span className="text-xs text-kampmax-text-secondary">
-            Minimum ₦5,000 • Fee ₦50 per payout
+            {can.ok ? `Minimum ${formatNaira(minPayout)} · No fee` : can.reason}
           </span>
         </div>
       </div>

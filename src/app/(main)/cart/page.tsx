@@ -16,7 +16,6 @@ import { Button } from "@/components/atoms/Button";
 import {
   VendorGroup,
   CartSummary,
-  SavedForLater,
   EmptyCart,
 } from "@/components/cart";
 
@@ -26,7 +25,6 @@ export default function CartPage() {
   const { selectedCampus } = useApp();
   const {
     items,
-    savedItems,
     vendorGroups,
     summary,
     isLoading,
@@ -34,8 +32,6 @@ export default function CartPage() {
     updateQuantity,
     removeItem,
     saveForLater,
-    moveToCart,
-    removeSavedItem,
     clearCart,
     validateCart,
   } = useCart();
@@ -56,18 +52,9 @@ export default function CartPage() {
         verified: vendor?.verified || false,
       };
     });
-    savedItems.forEach((item) => {
-      if (!cache[item.product.vendorId]) {
-        const vendor = getVendorById(item.product.vendorId);
-        cache[item.product.vendorId] = {
-          name: vendor?.storeName || "Unknown seller",
-          verified: vendor?.verified || false,
-        };
-      }
-    });
     return cache;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [vendorGroups, savedItems, vendorsLoaded]);
+  }, [vendorGroups, vendorsLoaded]);
 
   // Stores that paused new orders keep their lines here, but checkout waits until they are removed.
   const pausedIds = usePausedStores(vendorGroups.map((g) => g.vendorId));
@@ -81,7 +68,7 @@ export default function CartPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const isEmpty = activeItems.length === 0 && savedItems.length === 0;
+  const isEmpty = activeItems.length === 0;
 
   if (isEmpty && !isLoading) {
     return (
@@ -159,21 +146,6 @@ export default function CartPage() {
               </div>
             )}
 
-            {activeItems.length === 0 && savedItems.length > 0 && (
-              <div className="text-center py-6 bg-white rounded-xl border border-kampmax-border">
-                <ShoppingBag className="h-8 w-8 mx-auto text-kampmax-text-secondary/40 mb-2" />
-                <p className="text-sm text-kampmax-text-secondary">
-                  All items are saved for later. Move items to your cart to
-                  checkout.
-                </p>
-              </div>
-            )}
-
-            <SavedForLater
-              items={savedItems}
-              onMoveToCart={moveToCart}
-              onRemove={removeSavedItem}
-            />
           </div>
 
           {/* Right: sticky summary (desktop) */}
@@ -190,7 +162,7 @@ export default function CartPage() {
                 disabled={!!pausedProblem}
                 className="w-full bg-kampmax-blue text-white hover:bg-kampmax-blue/90 h-12 text-base font-semibold"
               >
-                Proceed to Checkout · {formatNaira(summary.total)}
+                Checkout · {formatNaira(summary.total)}
               </Button>
               <p className="text-center text-[11px] text-kampmax-text-muted">
                 Delivery and fees are worked out at checkout.

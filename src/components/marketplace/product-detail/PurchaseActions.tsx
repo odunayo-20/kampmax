@@ -55,7 +55,7 @@ export function PurchaseActions({
         {added ? "Added!" : "Add to Cart"}
       </Button>
       <Button onClick={onBuyNow} disabled={!canAddToCart || buyLoading} variant="primary" size="lg" className="flex-1 h-12 text-sm font-bold">
-        {buyLoading ? "Processing..." : "Buy Now"}
+        {buyLoading ? "Processing…" : "Buy now"}
       </Button>
     </div>
   );

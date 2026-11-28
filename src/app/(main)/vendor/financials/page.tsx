@@ -8,7 +8,8 @@ import { EscrowReadinessPanel } from "@/components/vendor-financials/EscrowReadi
 import { PayoutAccountCard } from "@/components/vendor-financials/PayoutAccountCard";
 import { TransactionTable } from "@/components/vendor-financials/TransactionTable";
 import { FinancialsSkeleton } from "@/components/vendor-financials/FinancialsSkeleton";
-import { RequestPayoutModal } from "@/components/vendor-financials/RequestPayoutModal";
+import { PayoutDialog } from "@/components/vendor-financials/PayoutDialog";
+import { canRequestPayout } from "@/lib/vendor-payouts";
 import { useFinancialOverview } from "@/hooks/use-vendor-financials";
 
 export default function FinancialsPage() {
@@ -36,12 +37,17 @@ export default function FinancialsPage() {
 
       <FinancialSummaryCards cards={overview.cards} />
 
+      <p className="rounded-lg border border-info-200 bg-info-50 p-3 text-sm text-info-800">
+        Money for an order is held safely until the buyer receives it, then added to your balance after the platform fee.
+      </p>
+
       <EscrowReadinessPanel data={overview.escrow} />
 
       <PayoutAccountCard
         account={overview.account}
         onRequestPayout={() => setPayoutModalOpen(true)}
-        canRequest={overview.account.status === "verified"}
+        can={canRequestPayout(overview.account, overview.available, overview.limits)}
+        minPayout={overview.limits.minPayout}
       />
 
       <section aria-labelledby="recent-heading" className="space-y-3">
@@ -56,12 +62,12 @@ export default function FinancialsPage() {
         <TransactionTable items={overview.recentTransactions} compact onRowClick={(tx) => router.push(`/vendor/financials/${tx.id}`)} />
       </section>
 
-      <RequestPayoutModal
+      <PayoutDialog
         isOpen={payoutModalOpen}
         onClose={() => setPayoutModalOpen(false)}
         account={overview.account}
-        availableBalance={overview.available}
-        onSuccess={() => {}}
+        available={overview.available}
+        limits={overview.limits}
       />
     </div>
   );

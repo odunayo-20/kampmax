@@ -3,11 +3,12 @@
 import { useState } from "react";
 import { PayoutAccountCard } from "@/components/vendor-financials/PayoutAccountCard";
 import { PayoutsTable } from "@/components/vendor-financials/PayoutsTable";
-import { PayoutRequestModal } from "@/components/vendor-financials/PayoutRequestModal";
+import { PayoutDialog } from "@/components/vendor-financials/PayoutDialog";
+import { canRequestPayout } from "@/lib/vendor-payouts";
 import { VendorPagination } from "@/components/vendor-shared/VendorPagination";
 import { FinancialsSkeleton } from "@/components/vendor-financials/FinancialsSkeleton";
-import { useFinancialOverview, usePayouts, useRequestPayout } from "@/hooks/use-vendor-financials";
-import type { PayoutRequestInput, PayoutRequestResult, VendorPayoutStatus } from "@/types/vendor-financials";
+import { useFinancialOverview, usePayouts } from "@/hooks/use-vendor-financials";
+import type { VendorPayoutStatus } from "@/types/vendor-financials";
 
 const DEFAULT_PAGE_SIZE = 10;
 
@@ -18,11 +19,11 @@ export default function PayoutsPage() {
 
   const payoutsQuery = usePayouts({ page, pageSize: DEFAULT_PAGE_SIZE, status: statusFilter });
   const overviewQuery = useFinancialOverview();
-  const requestPayout = useRequestPayout();
 
   const data = payoutsQuery.data;
   const account = overviewQuery.data?.account ?? null;
   const available = overviewQuery.data?.available ?? 0;
+  const limits = overviewQuery.data?.limits ?? { minPayout: 0, maxPayout: 0 };
   const loading = payoutsQuery.isPending || overviewQuery.isPending;
 
   const handlePageChange = (newPage: number) => {
@@ -36,12 +37,6 @@ export default function PayoutsPage() {
 
   const handleRequestPayout = () => {
     setModalOpen(true);
-  };
-
-  const handleModalSubmit = async (input: PayoutRequestInput): Promise<PayoutRequestResult> => {
-    const res = await requestPayout.mutateAsync(input);
-    if (res.ok) setModalOpen(false);
-    return res;
   };
 
   const handleModalClose = () => {
@@ -74,7 +69,8 @@ export default function PayoutsPage() {
       <PayoutAccountCard
         account={account}
         onRequestPayout={handleRequestPayout}
-        canRequest={account?.status === "verified"}
+        can={canRequestPayout(account, available, limits)}
+        minPayout={limits.minPayout}
       />
 
       <div className="rounded-xl border border-kampmax-border bg-white p-4">
@@ -104,12 +100,7 @@ export default function PayoutsPage() {
         onPageChange={handlePageChange}
       />
 
-      <PayoutRequestModal
-        isOpen={modalOpen}
-        onClose={handleModalClose}
-        onSubmit={handleModalSubmit}
-        available={available}
-      />
+      <PayoutDialog isOpen={modalOpen} onClose={handleModalClose} account={account} available={available} limits={limits} />
     </div>
   );
 }

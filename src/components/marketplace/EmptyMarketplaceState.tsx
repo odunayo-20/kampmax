@@ -26,8 +26,8 @@ export function EmptyMarketplaceState({
       </h3>
       <p className="text-sm text-kampmax-text-secondary max-w-xs mb-4">
         {hasFilters
-          ? "Try adjusting your filters or search to find what you're looking for."
-          : "There are no products listed yet. Check back later!"}
+          ? "Try a different word, or clear the filters."
+          : "Check back soon."}
       </p>
       {hasFilters && (
         <Button

@@ -11,7 +11,7 @@ interface CartSummaryProps {
 export function CartSummary({ summary }: CartSummaryProps) {
   return (
     <div className="bg-white rounded-xl border border-kampmax-border p-4 space-y-3">
-      <h3 className="text-sm font-semibold text-kampmax-text">Order Summary</h3>
+      <h3 className="text-sm font-semibold text-kampmax-text">Order summary</h3>
 
       <div className="space-y-2 text-sm">
         <div className="flex justify-between">

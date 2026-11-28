@@ -57,7 +57,7 @@ export default function StoreSettingsPage() {
       >
         <ArrowLeft className="h-5 w-5 text-kampmax-text" />
       </button>
-      <h1 className="text-xl font-bold text-kampmax-text">Store Settings</h1>
+      <h1 className="text-xl font-bold text-kampmax-text">Store settings</h1>
     </div>
   );
 
@@ -130,9 +130,9 @@ export default function StoreSettingsPage() {
           }
         />
         <div className="px-4 py-3 text-xs text-kampmax-text-secondary">
-          To pause new orders, set your store to <strong>Temporarily closed</strong> on{" "}
+          To pause new orders, choose <strong>New orders paused</strong> on{" "}
           <Link href="/vendor/store" className="font-semibold text-kampmax-blue hover:underline">
-            Store Management
+            Your store
           </Link>
           .
         </div>

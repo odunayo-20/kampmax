@@ -201,11 +201,11 @@ export default function ProductDetailPage({ params }: { params: Promise<{ id: st
           <div className="w-16 h-16 mx-auto rounded-full bg-neutral-100 flex items-center justify-center mb-4">
             <svg className="h-8 w-8 text-neutral-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" /></svg>
           </div>
-          <h1 className="text-lg font-bold text-neutral-900">Product not found</h1>
-          <p className="text-sm text-neutral-500 mt-1">The product you are looking for may have been removed or is unavailable.</p>
+          <h1 className="text-lg font-bold text-neutral-900">This product isn&apos;t available</h1>
+          <p className="text-sm text-neutral-500 mt-1">It may have been removed or sold.</p>
           <div className="flex gap-2 justify-center mt-6">
             <Button variant="outline" onClick={() => router.back()}>Go back</Button>
-            <Link href="/marketplace"><Button variant="primary">Continue Shopping</Button></Link>
+            <Link href="/marketplace"><Button variant="primary">Back to the marketplace</Button></Link>
           </div>
         </div>
       </PageContainer>
@@ -387,7 +387,7 @@ export default function ProductDetailPage({ params }: { params: Promise<{ id: st
         <div className="mt-8 space-y-6">
           <ProductDescription description={product.description} />
           <ProductSpecs specs={specs} sku={product.sku} createdAt={product.createdAt} tags={product.tags} />
-          <TrustSignals vendorVerified={vendor?.verified} pickupAvailable={product.allowPickup !== false} />
+          <TrustSignals vendorVerified={vendor?.verified} />
           <ProductReviewsSection
             productId={product.id}
             vendorId={product.vendorId}

@@ -63,7 +63,7 @@ export function RecentlyViewedBar({ onQuickView, className = "", excludeId }: Re
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2">
           <Clock className="w-4 h-4 text-primary-600" />
-          <h2 className="text-base font-bold text-neutral-900">Recently Viewed Items</h2>
+          <h2 className="text-base font-bold text-neutral-900">Recently viewed</h2>
           <span className="text-xs text-neutral-400 font-medium">({visible.length})</span>
         </div>
 

@@ -17,7 +17,7 @@ export function TransactionTable({ items, compact = false, onRowClick }: Transac
   if (items.length === 0) {
     return (
       <div className="rounded-xl border border-kampmax-border bg-white p-8 text-center">
-        <p className="text-kampmax-text-secondary">No transactions found</p>
+        <p className="text-kampmax-text-secondary">Nothing yet. When an order is completed, your earnings show up here.</p>
       </div>
     );
   }

@@ -17,11 +17,10 @@ export function EmptyCart({ campusName }: EmptyCartProps) {
         <ShoppingBag className="w-10 h-10 text-kampmax-text-secondary/40" />
       </div>
       <h2 className="text-lg font-semibold text-kampmax-text mb-1">
-        Your cart is waiting
+        Your cart is empty
       </h2>
       <p className="text-sm text-kampmax-text-secondary max-w-sm mb-6">
-        Discover products from vendors around your campus and add something
-        you love.
+        Find something you like on campus and add it here.
       </p>
       {campusName && (
         <p className="flex items-center gap-1 text-xs text-kampmax-text-secondary mb-6">
@@ -33,7 +32,7 @@ export function EmptyCart({ campusName }: EmptyCartProps) {
         onClick={() => router.push("/marketplace")}
         className="bg-kampmax-navy text-white hover:bg-kampmax-navy/90"
       >
-        Start Shopping
+        Start shopping
       </Button>
     </div>
   );

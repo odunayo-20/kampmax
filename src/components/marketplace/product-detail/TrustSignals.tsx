@@ -1,32 +1,28 @@
 "use client";
 
-import { Shield, Award, Package } from "lucide-react";
+import { BadgeCheck, ShieldCheck } from "lucide-react";
 
 interface TrustSignalsProps {
-  /** Only claim "Verified Seller" for a store that is actually verified. */
+  /** Only claim "Verified seller" for a store that is actually verified. */
   vendorVerified?: boolean;
-  /** Whether this listing offers campus pickup. */
-  pickupAvailable?: boolean;
 }
 
-export function TrustSignals({ vendorVerified = false, pickupAvailable = true }: TrustSignalsProps) {
-  const signals = [
-    { icon: Shield, title: "Buyer Protection", description: "Secure checkout", color: "text-success-600", show: true },
-    { icon: Award, title: "Verified Seller", description: "Identity checked", color: "text-primary-600", show: vendorVerified },
-    { icon: Package, title: "Campus Pickup", description: "Collect on campus", color: "text-neutral-600", show: pickupAvailable },
-  ].filter((s) => s.show);
+/** What actually protects the buyer, said plainly (the mobile app says the same next to Add to cart). */
+export const PAYMENT_HELD_NOTE = "Kampmax holds your payment until you receive your order.";
 
-  const columns = signals.length === 1 ? "grid-cols-1" : signals.length === 2 ? "grid-cols-2" : "grid-cols-3";
-
+export function TrustSignals({ vendorVerified = false }: TrustSignalsProps) {
   return (
-    <section className={`grid gap-3 ${columns}`}>
-      {signals.map((signal) => (
-        <div key={signal.title} className="rounded-[10px] border border-neutral-200 bg-white p-3 text-center">
-          <signal.icon className={`h-5 w-5 mx-auto ${signal.color}`} />
-          <p className="mt-1 text-xs font-semibold text-neutral-900">{signal.title}</p>
-          <p className="text-[11px] text-neutral-500">{signal.description}</p>
-        </div>
-      ))}
+    <section className="space-y-2 rounded-[10px] border border-neutral-200 bg-white p-3 text-sm text-neutral-700">
+      <p className="flex items-center gap-2">
+        <ShieldCheck className="h-4 w-4 shrink-0 text-success-600" aria-hidden />
+        {PAYMENT_HELD_NOTE}
+      </p>
+      {vendorVerified && (
+        <p className="flex items-center gap-2">
+          <BadgeCheck className="h-4 w-4 shrink-0 text-primary-600" aria-hidden />
+          Verified seller
+        </p>
+      )}
     </section>
   );
 }

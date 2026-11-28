@@ -138,11 +138,12 @@ export async function fetchFinancialOverview(): Promise<
   const o = await unwrap(apiClient.get<BackendOverview>("/vendor/financials/overview"));
 
   const cards: FinancialSummaryCard[] = [
-    { key: "available", label: "Available balance", value: o.available, sublabel: "Ready to pay out", tone: "positive" },
-    { key: "escrow", label: "In escrow", value: o.escrow.total, sublabel: `${o.escrow.count} order${o.escrow.count === 1 ? "" : "s"} awaiting delivery`, tone: "info" },
-    { key: "pending", label: "Pending payouts", value: o.pendingWithdrawals, sublabel: "Being sent to your bank", tone: "neutral" },
-    { key: "earned", label: "Total earned", value: o.totalEarned, sublabel: "After platform fees", tone: "neutral" },
-    { key: "fees", label: "Platform fees paid", value: o.platformFeesPaid, sublabel: "Deducted from payouts", tone: "neutral" },
+    { key: "available", label: "Available to withdraw", value: o.available, sublabel: "Ready to pay out", tone: "positive" },
+    { key: "escrow", label: "Held for open orders", value: o.escrow.total, sublabel: o.escrow.count > 0 ? `${o.escrow.count} order${o.escrow.count === 1 ? "" : "s"}` : "Released when buyers receive their order", tone: "info" },
+    { key: "pending", label: "Being paid out", value: o.pendingWithdrawals, sublabel: "Payouts in progress", tone: "neutral" },
+    { key: "earned", label: "Earned so far", value: o.totalEarned, sublabel: "After platform fees", tone: "neutral" },
+    { key: "paid", label: "Paid to your bank", value: o.totalPaidOut, sublabel: "Completed payouts", tone: "neutral" },
+    { key: "fees", label: "Platform fees paid", value: o.platformFeesPaid, sublabel: "Taken before money reaches your balance", tone: "neutral" },
   ];
 
   return {

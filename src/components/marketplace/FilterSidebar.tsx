@@ -139,7 +139,7 @@ export function FilterSidebar({
                     : "text-kampmax-text hover:bg-kampmax-muted/50"
                 }`}
               >
-                {cond || "All Conditions"}
+                {cond || "Any condition"}
               </button>
             ))}
           </div>

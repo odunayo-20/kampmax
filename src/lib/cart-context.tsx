@@ -26,6 +26,8 @@ import {
   clearServerCart,
 } from "@/services/cart";
 import { useAuth } from "@/lib/auth-context";
+import { useQueryClient } from "@tanstack/react-query";
+import { addToWishlistApi } from "@/services/wishlist";
 import { useApp } from "@/lib/app-context";
 import { getProductById } from "@/services/products";
 
@@ -67,7 +69,6 @@ export interface CartFeedback {
 // ── Context ──
 interface CartContextType {
   items: CartItem[];
-  savedItems: CartItem[];
   addItem: (
     product: Product,
     quantity?: number,
@@ -82,9 +83,7 @@ interface CartContextType {
   ) => void;
   removeItem: (productId: string) => void;
   updateQuantity: (productId: string, quantity: number) => void;
-  saveForLater: (productId: string) => void;
-  moveToCart: (productId: string) => void;
-  removeSavedItem: (productId: string) => void;
+  saveForLater: (productId: string) => Promise<void>;
   clearCart: () => void;
   vendorGroups: VendorCartGroup[];
   summary: CartSummary;
@@ -178,6 +177,7 @@ function writeStoredCart(items: CartItem[]) {
 
 export function CartProvider({ children }: { children: ReactNode }) {
   const { status, user } = useAuth();
+  const queryClient = useQueryClient();
   const { selectedCampus } = useApp();
 
   const [items, setItems] = useState<CartItem[]>([]);
@@ -473,52 +473,32 @@ export function CartProvider({ children }: { children: ReactNode }) {
     [items, removeItem, status]
   );
 
+  /**
+   * "Save for later", as on mobile: the product goes to your saved items (the wishlist) on the server, then
+   * leaves the cart, so it is saved on every device. If saving fails it stays in the cart. Guests have no
+   * saved items, so they are asked to sign in.
+   */
   const saveForLater = useCallback(
-    (productId: string) => {
+    async (productId: string) => {
+      if (status !== "authenticated") {
+        setFeedback({ type: "error", message: "Sign in to save items for later." });
+        return;
+      }
       setPendingId(productId);
       setPendingAction("save_for_later");
-      setItems((prev) =>
-        prev.map((i) =>
-          i.product.id === productId ? { ...i, savedForLater: true } : i
-        )
-      );
-      setFeedback({ type: "info", message: "Saved for later." });
-      queueMicrotask(() => {
+      const { error } = await addToWishlistApi(productId);
+      // Already saved counts as saved.
+      if (error && error.status !== 409) {
+        setFeedback({ type: "error", message: "We couldn't save that for later. It's still in your cart." });
         setPendingId(null);
         setPendingAction(null);
-      });
+        return;
+      }
+      void queryClient.invalidateQueries({ queryKey: ["wishlist"] });
+      removeItem(productId);
+      setFeedback({ type: "info", message: "Saved for later. Find it in your saved items." });
     },
-    []
-  );
-
-  const moveToCart = useCallback(
-    (productId: string) => {
-      setPendingId(productId);
-      setPendingAction("move_to_cart");
-      setItems((prev) =>
-        prev.map((i) =>
-          i.product.id === productId ? { ...i, savedForLater: false } : i
-        )
-      );
-      queueMicrotask(() => {
-        setPendingId(null);
-        setPendingAction(null);
-      });
-    },
-    []
-  );
-
-  const removeSavedItem = useCallback(
-    (productId: string) => {
-      setPendingId(productId);
-      setPendingAction("remove");
-      setItems((prev) => prev.filter((i) => i.product.id !== productId));
-      queueMicrotask(() => {
-        setPendingId(null);
-        setPendingAction(null);
-      });
-    },
-    []
+    [status, removeItem, queryClient]
   );
 
   const clearCart = useCallback(() => {
@@ -553,10 +533,6 @@ export function CartProvider({ children }: { children: ReactNode }) {
     [items]
   ) as CartLineItem[];
 
-  const savedItems = useMemo(
-    () => items.filter((i) => i.savedForLater),
-    [items]
-  ) as CartLineItem[];
 
   const vendorGroups = useMemo<VendorCartGroup[]>(() => {
     const groups = groupItemsByVendor(activeItems);
@@ -581,13 +557,10 @@ export function CartProvider({ children }: { children: ReactNode }) {
     <CartContext.Provider
       value={{
         items,
-        savedItems,
         addItem,
         removeItem,
         updateQuantity,
         saveForLater,
-        moveToCart,
-        removeSavedItem,
         clearCart,
         vendorGroups,
         summary,
