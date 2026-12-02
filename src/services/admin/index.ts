@@ -312,6 +312,12 @@ import { createApiAnalyticsService } from "./analytics.api";
 export const analyticsService: AdminAnalyticsService =
   createApiAnalyticsService();
 
+import type { AdminBehaviorService } from "./behavior.service";
+import { createApiBehaviorService } from "./behavior.api";
+
+/** /admin/behavior console: funnels, content, screens, search, sources, retention, data health. */
+export const behaviorService: AdminBehaviorService = createApiBehaviorService();
+
 import {
   AdminNotificationManagementService,
   createMockNotificationManagementService,

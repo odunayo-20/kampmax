@@ -13,7 +13,7 @@ import type {
 // for every block, matching the rest of the admin console.
 // ------------------------------------------------------------
 
-function TableShell({
+export function TableShell({
   head,
   children,
   minWidth = 760,
@@ -55,7 +55,7 @@ function cnTh(i: number) {
   return base;
 }
 
-const cellCls = "whitespace-nowrap px-3 py-2.5 tabular-nums";
+export const cellCls = "whitespace-nowrap px-3 py-2.5 tabular-nums";
 
 // ---------------- Vendors performance ----------------
 

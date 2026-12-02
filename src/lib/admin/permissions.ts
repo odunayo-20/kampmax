@@ -34,6 +34,7 @@ export type AdminNavItemKey =
   | "promotions"
   | "campusFeed"
   | "reports"
+  | "behavior"
   | "reviews"
   | "safety"
   | "disputes"
@@ -111,6 +112,8 @@ const ACTION_ROLES: Record<string, AdminRole[]> = {
   "blog:delete": ["SUPER_ADMIN", "ADMIN"],
   "blog:manageCategories": ["SUPER_ADMIN", "ADMIN"],
   "blog:manageTags": ["SUPER_ADMIN", "ADMIN"],
+  // backend analytics.behavior.read (SUPER_ADMIN, ADMIN): what people do in the apps, incl. search words
+  "behavior:read": ["SUPER_ADMIN", "ADMIN"],
 };
 
 /** UI action -> backend permission slug (see backend common/rbac/permissions.ts). */
@@ -126,6 +129,7 @@ const ACTION_SLUGS: Record<string, string> = {
   "blog:delete": "blog.delete",
   "blog:manageCategories": "blog.manage_categories",
   "blog:manageTags": "blog.manage_tags",
+  "behavior:read": "analytics.behavior.read",
 };
 
 /**

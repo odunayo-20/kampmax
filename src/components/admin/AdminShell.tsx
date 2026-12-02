@@ -48,6 +48,7 @@ const SEGMENT_TO_KEY: Record<string, AdminNavItemKey> = {
   promotions: "promotions",
   campus: "campusFeed",
   reports: "reports",
+  behavior: "behavior",
   reviews: "reviews",
   disputes: "disputes",
   notifications: "notifications",

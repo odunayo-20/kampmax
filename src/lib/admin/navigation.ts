@@ -9,6 +9,7 @@ import {
   GraduationCap,
   LayoutDashboard,
   MapPin,
+  MousePointerClick,
   Megaphone,
   Package,
   PieChart,
@@ -64,6 +65,7 @@ export const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
     items: [
       { key: "dashboard", href: "/admin", label: "Dashboard", icon: LayoutDashboard },
       { key: "reports", href: "/admin/reports", label: "Analytics", icon: BarChart3 },
+      { key: "behavior", href: "/admin/behavior", label: "Behaviour", icon: MousePointerClick },
     ],
   },
 {
