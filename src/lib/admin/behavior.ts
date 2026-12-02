@@ -33,6 +33,7 @@ export const CONTENT_TYPES: { key: BehaviorContentType; label: string }[] = [
   { key: "accommodation", label: "Accommodation" },
   { key: "blog", label: "Blog posts" },
   { key: "store", label: "Stores" },
+  { key: "campus", label: "Campuses" },
 ];
 
 export const CONTENT_SORTS: { key: BehaviorContentSort; label: string }[] = [
@@ -93,6 +94,9 @@ const SOURCE_LABELS: Record<string, string> = {
   push: "Notification",
   referral: "Referral code",
   deeplink: "Link from elsewhere",
+  search: "Search engine",
+  social: "Social media",
+  website: "Another website",
   web: "Website",
   other: "Other",
 };

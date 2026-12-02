@@ -57,23 +57,63 @@ export function SearchTab({ filter }: { filter: BehaviorFilter }) {
 export function SourcesTab({ filter }: { filter: BehaviorFilter }) {
   const state = useBehaviorData(() => behaviorService.sources(filter), key(filter));
   return (
-    <TabState state={state} skeleton="table" empty={(d) => d.sources.length === 0}>
+    <TabState
+      state={state}
+      skeleton="table"
+      empty={(d) => d.sources.length === 0 && d.landing.length === 0 && d.referrers.length === 0}
+    >
       {(d) => (
-        <Panel
-          title="Where visits come from"
-          subtitle="A visit counts as converted when, in the same visit, the person paid, applied, hired, booked, bought a ticket, sent an enquiry or finished signing up."
-        >
-          <SimpleTable
-            rows={d.sources}
-            rowKey={(s) => s.source}
-            columns={[
-              { header: "Came from", cell: (s) => <span className="font-medium text-kampmax-text">{sourceLabel(s.source)}</span> },
-              { header: "Visits", numeric: true, cell: (s) => formatCount(s.sessions) },
-              { header: "Converted", numeric: true, cell: (s) => formatCount(s.converted) },
-              { header: "Conversion rate", numeric: true, cell: (s) => formatRate(s.conversionRate) },
-            ]}
-          />
-        </Panel>
+        <>
+          <Panel
+            title="Where visits come from"
+            subtitle="A visit counts as converted when, in the same visit, the person paid, applied, hired, booked, bought a ticket, sent an enquiry or finished signing up."
+          >
+            <SimpleTable
+              rows={d.sources}
+              rowKey={(s) => s.source}
+              columns={[
+                { header: "Came from", cell: (s) => <span className="font-medium text-kampmax-text">{sourceLabel(s.source)}</span> },
+                { header: "Visits", numeric: true, cell: (s) => formatCount(s.sessions) },
+                { header: "Converted", numeric: true, cell: (s) => formatCount(s.converted) },
+                { header: "Conversion rate", numeric: true, cell: (s) => formatRate(s.conversionRate) },
+              ]}
+            />
+          </Panel>
+          <p className="text-xs text-kampmax-text-secondary">
+            The two tables below are the website only, whatever platform is chosen above, and count only
+            visitors who accepted tracking.
+          </p>
+          {d.landing.length === 0 && d.referrers.length === 0 ? (
+            <p className="rounded-lg border border-dashed border-kampmax-border bg-white px-4 py-6 text-center text-sm text-kampmax-text-secondary">
+              No website visits in this range yet.
+            </p>
+          ) : (
+            <div className="grid gap-4 xl:grid-cols-2">
+              <Panel title="Website landing pages" subtitle="The first page of each website visit.">
+                <SimpleTable
+                  rows={d.landing}
+                  rowKey={(l) => l.page}
+                  columns={[
+                    { header: "Page", cell: (l) => <span className="font-medium text-kampmax-text">{screenLabel(l.page)}</span> },
+                    { header: "Visits", numeric: true, cell: (l) => formatCount(l.sessions) },
+                    { header: "Converted", numeric: true, cell: (l) => formatCount(l.converted) },
+                    { header: "Rate", numeric: true, cell: (l) => formatRate(l.conversionRate) },
+                  ]}
+                />
+              </Panel>
+              <Panel title="Websites sending visitors" subtitle="Other websites that linked to Kampmax.">
+                <SimpleTable
+                  rows={d.referrers}
+                  rowKey={(r) => r.host}
+                  columns={[
+                    { header: "Website", cell: (r) => <span className="font-medium text-kampmax-text">{r.host}</span> },
+                    { header: "Visits", numeric: true, cell: (r) => formatCount(r.sessions) },
+                  ]}
+                />
+              </Panel>
+            </div>
+          )}
+        </>
       )}
     </TabState>
   );

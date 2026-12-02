@@ -11,7 +11,8 @@ export type BehaviorContentType =
   | "event"
   | "accommodation"
   | "blog"
-  | "store";
+  | "store"
+  | "campus";
 
 /** What the header controls choose; every tab reads the same filter. */
 export interface BehaviorFilter {
@@ -123,6 +124,10 @@ export interface BehaviorSources {
   range: DayRange;
   platform: BehaviorPlatform;
   sources: { source: string; sessions: number; converted: number; conversionRate: number }[];
+  /** Website only, ignores the platform filter: first pages of visits (route templates). */
+  landing: { page: string; sessions: number; converted: number; conversionRate: number }[];
+  /** Website only, ignores the platform filter: other websites that sent visitors (hostnames). */
+  referrers: { host: string; sessions: number }[];
 }
 
 export interface BehaviorCohort {

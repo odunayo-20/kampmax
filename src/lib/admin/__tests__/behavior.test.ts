@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   actionLabel,
   actionRateCaption,
+  CONTENT_TYPES,
   biggestDropText,
   dayLabel,
   formatRate,
@@ -100,6 +101,9 @@ describe("wording", () => {
 
   it("names sources and shortens ids", () => {
     expect(sourceLabel("share")).toBe("Shared link");
+    expect(sourceLabel("search")).toBe("Search engine");
+    expect(sourceLabel("social")).toBe("Social media");
+    expect(sourceLabel("website")).toBe("Another website");
     expect(sourceLabel("mystery")).toBe("mystery");
     expect(shortId("0f3c9a52-7a5d-4d0e-8a1d-0a1b2c3d4e5f")).toBe("0f3c9a52…");
     expect(shortId("prod-p1")).toBe("prod-p1");
@@ -111,6 +115,12 @@ describe("wording", () => {
     expect(biggestDropText(steps, null)).toBeNull();
     expect(biggestDropText(steps, 0)).toBeNull();
     expect(biggestDropText(steps, 9)).toBeNull();
+  });
+});
+
+describe("content types", () => {
+  it("lists campuses next to the other kinds", () => {
+    expect(CONTENT_TYPES.find((t) => t.key === "campus")?.label).toBe("Campuses");
   });
 });
 

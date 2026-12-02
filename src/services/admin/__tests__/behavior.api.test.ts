@@ -68,6 +68,19 @@ describe("createApiBehaviorService", () => {
     expect(urls[2]).toBe("/analytics/admin/behavior/content?range=last30d&type=product&sort=views&minViews=10");
   });
 
+  it("returns the website landing pages and referrers beside the sources", async () => {
+    const payload = {
+      sources: [{ source: "search", sessions: 4, converted: 1, conversionRate: 25 }],
+      landing: [{ page: "/blog/[slug]", sessions: 3, converted: 1, conversionRate: 33.3 }],
+      referrers: [{ host: "google.com", sessions: 2 }],
+    };
+    getMock.mockResolvedValue({ data: payload, error: null });
+    const out = await service.sources({ ...base, platform: "web" });
+    expect(out.landing[0].page).toBe("/blog/[slug]");
+    expect(out.referrers).toEqual([{ host: "google.com", sessions: 2 }]);
+    expect(getMock.mock.calls[0][0]).toBe("/analytics/admin/behavior/sources?range=last30d&platform=web");
+  });
+
   it("rejects with the API error so a tab can show it", async () => {
     const error = Object.assign(new Error("Missing required permissions: analytics.behavior.read"), { status: 403 });
     getMock.mockResolvedValue({ data: null, error });
