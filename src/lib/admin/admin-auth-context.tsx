@@ -20,12 +20,18 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
   ReactNode,
 } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import type { AdminProfile } from "@/types/admin";
 import { adminAuthService } from "@/services/admin";
+import type {
+  AdminAuthFailCode,
+  AdminLoginStepResult,
+  AdminMfaSetupResult,
+} from "@/services/admin/auth.service";
 import { getAccessToken, hasAdminSessionHint, setAdminSessionHint } from "@/lib/auth-storage";
 import { adminKeys } from "@/lib/query-keys";
 
@@ -49,10 +55,23 @@ export interface AdminSessionValue {
   baseAdmin: AdminProfile | null;
   /** True while the current `admin` differs from the original sign-in. */
   isSwitchedAccount: boolean;
-  login: (
-    email: string,
-    password: string
-  ) => Promise<AdminSessionActionResult>;
+  /** Step 1: password. Opens no session; returns the challenge for the next steps. */
+  login: (email: string, password: string) => Promise<AdminLoginStepResult>;
+  /** First sign-in only: the authenticator secret to scan. */
+  startMfaSetup: (challengeToken: string) => Promise<AdminMfaSetupResult>;
+  /**
+   * Step 2: the code. Opens the session, except when backup codes come back
+   * (first set-up): the session is held until `finishSignIn()` so the operator
+   * can save the codes first.
+   */
+  completeMfa: (
+    challengeToken: string,
+    code: string
+  ) => Promise<
+    | { success: true; backupCodes?: string[] }
+    | { success: false; code: AdminAuthFailCode; message: string }
+  >;
+  finishSignIn: () => Promise<void>;
   logout: () => Promise<void>;
   switchAccount: (
     adminId: string
@@ -125,21 +144,51 @@ export function AdminSessionProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const login = useCallback(
-    async (email: string, password: string): Promise<AdminSessionActionResult> => {
-      const result = await adminAuthService.login({ email, password });
-      if (!result.success) {
-        return { success: false, message: result.message };
-      }
-      persistToken(result.token);
-      setToken(result.token);
-      setAdmin(result.admin);
-      setBaseAdminId(result.admin.id);
+    (email: string, password: string) =>
+      adminAuthService.login({ email, password }),
+    []
+  );
+
+  const startMfaSetup = useCallback(
+    (challengeToken: string) => adminAuthService.startMfaSetup(challengeToken),
+    []
+  );
+
+  const pendingSession = useRef<{ admin: AdminProfile; token: string } | null>(
+    null
+  );
+
+  const openSession = useCallback(
+    async (session: { admin: AdminProfile; token: string }) => {
+      persistToken(session.token);
+      setToken(session.token);
+      setAdmin(session.admin);
+      setBaseAdminId(session.admin.id);
       setAdmins(await adminAuthService.listActiveAdmins());
       setStatus("authenticated");
-      return { success: true };
     },
     []
   );
+
+  const completeMfa = useCallback(
+    async (challengeToken: string, code: string) => {
+      const result = await adminAuthService.verifyMfa({ challengeToken, code });
+      if (!result.success) return result;
+      if (result.backupCodes?.length) {
+        pendingSession.current = { admin: result.admin, token: result.token };
+        return { success: true as const, backupCodes: result.backupCodes };
+      }
+      await openSession(result);
+      return { success: true as const };
+    },
+    [openSession]
+  );
+
+  const finishSignIn = useCallback(async () => {
+    const session = pendingSession.current;
+    pendingSession.current = null;
+    if (session) await openSession(session);
+  }, [openSession]);
 
   const logout = useCallback(async () => {
     const current = token;
@@ -198,6 +247,9 @@ export function AdminSessionProvider({ children }: { children: ReactNode }) {
       baseAdmin,
       isSwitchedAccount,
       login,
+      startMfaSetup,
+      completeMfa,
+      finishSignIn,
       logout,
       switchAccount,
       switchBackToBase,
@@ -210,6 +262,9 @@ export function AdminSessionProvider({ children }: { children: ReactNode }) {
       baseAdmin,
       isSwitchedAccount,
       login,
+      startMfaSetup,
+      completeMfa,
+      finishSignIn,
       logout,
       switchAccount,
       switchBackToBase,

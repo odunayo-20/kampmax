@@ -22,6 +22,8 @@ interface AnnouncementFormDialogProps {
   /** Null = create mode. */
   announcement: ManagedAnnouncement | null;
   campusOptions: CampusOption[];
+  /** A Campus Admin posts to their own campus only: no network-wide option. */
+  campusLocked?: boolean;
   loading: boolean;
   onClose: () => void;
   onSubmit: (input: AnnouncementInput) => void;
@@ -36,6 +38,7 @@ export function AnnouncementFormDialog({
   open,
   announcement,
   campusOptions,
+  campusLocked = false,
   loading,
   onClose,
   onSubmit,
@@ -56,10 +59,14 @@ export function AnnouncementFormDialog({
     setTitle(announcement?.title ?? "");
     setBody(announcement?.body ?? "");
     setPriority(announcement?.priority ?? "info");
-    setAllCampuses(announcement ? announcement.campusIds.length === 0 : true);
-    setSelectedCampusIds(announcement?.campusIds ?? []);
+    setAllCampuses(
+      campusLocked ? false : announcement ? announcement.campusIds.length === 0 : true
+    );
+    setSelectedCampusIds(
+      announcement?.campusIds ?? (campusLocked ? campusOptions.map((c) => c.id) : [])
+    );
     setErrors({});
-  }, [open, announcement]);
+  }, [open, announcement, campusLocked, campusOptions]);
 
   function toggleCampus(id: string) {
     setSelectedCampusIds((prev) =>
@@ -196,20 +203,22 @@ export function AnnouncementFormDialog({
               <legend className="mb-1.5 block text-sm font-medium text-kampmax-text">
                 Audience
               </legend>
-              <label className="flex cursor-pointer items-center gap-2 rounded-lg border border-kampmax-border px-3 py-2.5 text-sm has-[:checked]:border-kampmax-blue/40 has-[:checked]:bg-kampmax-blue/5">
-                <input
-                  type="checkbox"
-                  checked={allCampuses}
-                  onChange={(e) => setAllCampuses(e.target.checked)}
-                  className="h-4 w-4 rounded accent-kampmax-blue"
-                />
-                <span className="font-medium text-kampmax-text">
-                  Network-wide
-                </span>
-                <span className="ml-auto text-xs text-kampmax-text-secondary">
-                  Not tied to a campus
-                </span>
-              </label>
+              {!campusLocked && (
+                <label className="flex cursor-pointer items-center gap-2 rounded-lg border border-kampmax-border px-3 py-2.5 text-sm has-[:checked]:border-kampmax-blue/40 has-[:checked]:bg-kampmax-blue/5">
+                  <input
+                    type="checkbox"
+                    checked={allCampuses}
+                    onChange={(e) => setAllCampuses(e.target.checked)}
+                    className="h-4 w-4 rounded accent-kampmax-blue"
+                  />
+                  <span className="font-medium text-kampmax-text">
+                    Network-wide
+                  </span>
+                  <span className="ml-auto text-xs text-kampmax-text-secondary">
+                    Not tied to a campus
+                  </span>
+                </label>
+              )}
 
               {!allCampuses && (
                 <div className="mt-2 grid max-h-36 grid-cols-1 gap-1 overflow-y-auto rounded-lg border border-kampmax-border px-3 py-2 sm:grid-cols-2">

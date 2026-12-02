@@ -15,23 +15,42 @@
 import { apiClient, type ApiError } from "@/lib/api-client";
 import { clearAuthTokens, setAccessToken } from "@/lib/auth-storage";
 import type { AdminProfile, AdminRole } from "@/types/admin";
-import type { AdminAuthResult, AdminAuthService } from "./auth.service";
+import type {
+  AdminAuthFailure,
+  AdminAuthService,
+  AdminLoginStepResult,
+  AdminMfaSetupResult,
+  AdminMfaVerifyResult,
+} from "./auth.service";
 
 interface BackendOperator {
   id: string;
   name: string;
   email: string;
   role: AdminRole;
+  /** The campus a Campus Admin is limited to. */
+  campusId?: string | null;
   title: string;
   avatar: string;
   lastLoginAt: string | null;
   permissions: string[];
 }
 
-interface LoginResponse {
+interface LoginStepResponse {
+  mfa: { enrolled: boolean; challengeToken: string };
+}
+
+interface MfaSetupResponse {
+  secret: string;
+  otpauthUrl: string;
+}
+
+interface VerifyResponse {
   admin: BackendOperator;
   // The refresh token is an httpOnly cookie; the body only carries the access token.
   tokens: { accessToken: string };
+  /** Only on the very first successful code. */
+  backupCodes?: string[];
 }
 
 function toProfile(op: BackendOperator): AdminProfile {
@@ -40,7 +59,7 @@ function toProfile(op: BackendOperator): AdminProfile {
     name: op.name,
     email: op.email,
     role: op.role,
-    campusId: null, // SUPER_ADMIN / ADMIN are platform-wide
+    campusId: op.campusId ?? null, // null for SUPER_ADMIN / ADMIN: platform-wide
     avatar: op.avatar,
     title: op.title,
     lastLoginAt: op.lastLoginAt ?? "",
@@ -48,7 +67,7 @@ function toProfile(op: BackendOperator): AdminProfile {
   };
 }
 
-function failure(error: ApiError | null): AdminAuthResult {
+function failure(error: ApiError | null): AdminAuthFailure {
   if (error?.status === 401) {
     return { success: false, code: "INVALID_CREDENTIALS", message: "Invalid email or password." };
   }
@@ -66,30 +85,102 @@ function failure(error: ApiError | null): AdminAuthResult {
   };
 }
 
+const UNREACHABLE: AdminAuthFailure = {
+  success: false,
+  code: "INVALID_CREDENTIALS",
+  message: "Can't reach the server. Check that the API is running and try again.",
+};
+
+/** POST that turns "fetch itself failed" (API down, wrong URL, CORS) into a failure value. */
+async function post<T>(
+  path: string,
+  body: Record<string, unknown>
+): Promise<{ data: T | null; error: ApiError | null } | { unreachable: AdminAuthFailure }> {
+  try {
+    return await apiClient.post<Record<string, unknown>, T>(path, body);
+  } catch {
+    return { unreachable: UNREACHABLE };
+  }
+}
+
+/** Failures of the set-up and code calls, where 401 means a wrong code or an expired step 1. */
+function codeFailure(error: ApiError | null): AdminAuthFailure {
+  const text = error?.message ?? "";
+  if (error?.status === 401) {
+    return /expired|start again/i.test(text)
+      ? {
+          success: false,
+          code: "CHALLENGE_EXPIRED",
+          message: "That sign-in timed out. Enter your password again.",
+        }
+      : {
+          success: false,
+          code: "INVALID_CODE",
+          message: "That code didn't work. Check your authenticator app and try again.",
+        };
+  }
+  if (error?.status === 429) {
+    return {
+      success: false,
+      code: "LOCKED",
+      message: text || "Too many wrong codes. Try again in a few minutes.",
+    };
+  }
+  if (error?.status === 409) {
+    return {
+      success: false,
+      code: "FORBIDDEN",
+      message: "Two-factor sign-in is already set up for this account.",
+    };
+  }
+  return failure(error);
+}
+
 export function createApiAdminAuthService(): AdminAuthService {
   return {
-    async login({ email, password }) {
+    async login({ email, password }): Promise<AdminLoginStepResult> {
       // Never carry a previous (possibly non-operator) session into a login.
       clearAuthTokens();
-      let response;
-      try {
-        response = await apiClient.post<Record<string, unknown>, LoginResponse>(
-          "/admin/auth/login",
-          { email, password }
-        );
-      } catch {
-        // fetch itself failed (API down, wrong URL, CORS): there is no HTTP status.
-        return {
-          success: false,
-          code: "INVALID_CREDENTIALS",
-          message: "Can't reach the server. Check that the API is running and try again.",
-        };
-      }
+      const response = await post<LoginStepResponse>("/admin/auth/login", {
+        email,
+        password,
+      });
+      if ("unreachable" in response) return response.unreachable;
       const { data, error } = response;
-      if (error || !data?.admin || !data.tokens) return failure(error);
+      if (error || !data?.mfa?.challengeToken) return failure(error);
+      return {
+        success: true,
+        challengeToken: data.mfa.challengeToken,
+        enrolled: data.mfa.enrolled,
+      };
+    },
+
+    async startMfaSetup(challengeToken): Promise<AdminMfaSetupResult> {
+      const response = await post<MfaSetupResponse>("/admin/auth/mfa/setup", {
+        challengeToken,
+      });
+      if ("unreachable" in response) return response.unreachable;
+      const { data, error } = response;
+      if (error || !data?.secret) return codeFailure(error);
+      return { success: true, secret: data.secret, otpauthUrl: data.otpauthUrl };
+    },
+
+    async verifyMfa({ challengeToken, code }): Promise<AdminMfaVerifyResult> {
+      const response = await post<VerifyResponse>("/admin/auth/mfa/verify", {
+        challengeToken,
+        code: code.trim(),
+      });
+      if ("unreachable" in response) return response.unreachable;
+      const { data, error } = response;
+      if (error || !data?.admin || !data.tokens) return codeFailure(error);
 
       setAccessToken(data.tokens.accessToken);
-      return { success: true, admin: toProfile(data.admin), token: data.tokens.accessToken };
+      return {
+        success: true,
+        admin: toProfile(data.admin),
+        token: data.tokens.accessToken,
+        ...(data.backupCodes?.length ? { backupCodes: data.backupCodes } : {}),
+      };
     },
 
     // The token argument is the console's marker; the API client sends the

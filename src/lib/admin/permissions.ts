@@ -41,6 +41,7 @@ export type AdminNavItemKey =
   | "notifications"
   | "settings"
   | "permissions"
+  | "team"
   | "auditLogs"
   | "freelancers"
   | "serviceProviders"
@@ -63,30 +64,20 @@ export type AdminNavItemKey =
 export const ROLE_NAV_ACCESS: Record<AdminRole, AdminNavItemKey[] | "*"> = {
   SUPER_ADMIN: "*",
   ADMIN: "*",
-  CAMPUS_ADMIN: [
-    "dashboard",
-    "users",
-    "vendors",
-    "marketplace",
-    "freelancers",
-    "employers",
-    "jobs",
-    "verifications",
-    "products",
-    "orders",
-    "reviews",
-    "safety",
-    "disputes",
-    "support",
-    "reports",
-    "campusFeed",
-  ],
+  // The user directory and the campus feed, both limited to their campus by
+  // the API. Every other section shows platform-wide data or money, so it
+  // stays closed until the API limits it to one campus too.
+  CAMPUS_ADMIN: ["users", "campusFeed"],
 };
+
+/** Sections only a Super Admin may open, whatever the role table says. */
+const SUPER_ADMIN_ONLY: ReadonlySet<AdminNavItemKey> = new Set(["team"]);
 
 export function canSeeSection(
   role: AdminRole,
   key: AdminNavItemKey
 ): boolean {
+  if (SUPER_ADMIN_ONLY.has(key)) return role === "SUPER_ADMIN";
   const access = ROLE_NAV_ACCESS[role];
   return access === "*" || access.includes(key);
 }

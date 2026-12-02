@@ -9,6 +9,7 @@ import { Select } from "@/components/ui/Select";
 import { StatusBadge } from "@/components/admin/StatusBadge";
 import { cn, formatDateShort, timeAgo } from "@/lib/utils";
 import { useDebounce } from "@/hooks/use-debounce";
+import { useAdminSession } from "@/lib/admin/admin-auth-context";
 import {
   ANNOUNCEMENT_STATUS_FILTER_ORDER,
   announcementPriorityLabel,
@@ -47,6 +48,7 @@ export function AnnouncementsSection({
   campusOptions: CampusOption[];
   onToast: (tone: "success" | "error", text: string) => void;
 }) {
+  const { admin } = useAdminSession();
   const [searchInput, setSearchInput] = useState("");
   const search = useDebounce(searchInput.trim(), 350);
   const [status, setStatus] = useState<AnnouncementStatus | "all">("all");
@@ -470,6 +472,7 @@ export function AnnouncementsSection({
         open={formTarget !== null}
         announcement={formTarget?.mode === "edit" ? formTarget.a : null}
         campusOptions={campusOptions}
+        campusLocked={admin?.role === "CAMPUS_ADMIN"}
         loading={formSaving}
         onClose={() => setFormTarget(null)}
         onSubmit={(input) => void submitForm(input)}

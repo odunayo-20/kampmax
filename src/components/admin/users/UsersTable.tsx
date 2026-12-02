@@ -28,6 +28,8 @@ interface UsersTableProps extends UserActionHandlers {
   hasActiveFilters: boolean;
   onClearFilters: () => void;
   getPolicy: (user: ManagedUserListItem) => UserActionPolicy;
+  /** False for a Campus Admin: the directory is all they see, so rows open nothing. */
+  canOpenProfiles?: boolean;
 }
 
 export function UsersTable({
@@ -42,6 +44,7 @@ export function UsersTable({
   hasActiveFilters,
   onClearFilters,
   getPolicy,
+  canOpenProfiles = true,
   ...actions
 }: UsersTableProps) {
   if (loading && !page) {
@@ -108,7 +111,7 @@ export function UsersTable({
                 dir={sortDir}
                 onClick={() => onSort("lastActiveAt")}
               />
-              <Th className="text-right">Actions</Th>
+              {canOpenProfiles && <Th className="text-right">Actions</Th>}
             </tr>
           </thead>
           <tbody className="divide-y divide-kampmax-border/70">
@@ -119,6 +122,7 @@ export function UsersTable({
                 campusName={campusNames[user.campusId] ?? "—"}
                 policy={getPolicy(user)}
                 actions={actions}
+                canOpen={canOpenProfiles}
               />
             ))}
           </tbody>
@@ -200,38 +204,49 @@ function Row({
   campusName,
   policy,
   actions,
+  canOpen,
 }: {
   user: ManagedUserListItem;
   campusName: string;
   policy: UserActionPolicy;
   actions: UserActionHandlers;
+  canOpen: boolean;
 }) {
+  const identity = (
+    <>
+      <UserAvatar user={user} />
+      <span className="min-w-0">
+        <span className="flex items-center gap-1 font-medium text-kampmax-text group-hover:text-kampmax-blue">
+          <span className="max-w-[160px] truncate">{user.name}</span>
+          {user.isVerified && (
+            <BadgeCheck
+              aria-label="Verified account"
+              className="h-3.5 w-3.5 shrink-0 text-kampmax-info"
+            />
+          )}
+        </span>
+        <span className="block max-w-[160px] truncate font-mono text-[11px] text-kampmax-text-secondary">
+          {user.id}
+        </span>
+      </span>
+    </>
+  );
   return (
     <tr className="group transition-colors hover:bg-kampmax-muted/40">
       {/* User */}
       <td className="px-4 py-2.5">
-        <button
-          type="button"
-          onClick={() => actions.onView(user)}
-          title="View profile"
-          className="flex items-center gap-2.5 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-kampmax-blue"
-        >
-          <UserAvatar user={user} />
-          <span className="min-w-0">
-            <span className="flex items-center gap-1 font-medium text-kampmax-text group-hover:text-kampmax-blue">
-              <span className="max-w-[160px] truncate">{user.name}</span>
-              {user.isVerified && (
-                <BadgeCheck
-                  aria-label="Verified account"
-                  className="h-3.5 w-3.5 shrink-0 text-kampmax-info"
-                />
-              )}
-            </span>
-            <span className="block max-w-[160px] truncate font-mono text-[11px] text-kampmax-text-secondary">
-              {user.id}
-            </span>
-          </span>
-        </button>
+        {canOpen ? (
+          <button
+            type="button"
+            onClick={() => actions.onView(user)}
+            title="View profile"
+            className="flex items-center gap-2.5 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-kampmax-blue"
+          >
+            {identity}
+          </button>
+        ) : (
+          <div className="flex items-center gap-2.5 text-left">{identity}</div>
+        )}
       </td>
 
       {/* Email */}
@@ -274,9 +289,11 @@ function Row({
       </td>
 
       {/* Actions */}
-      <td className="px-4 py-2.5 text-right">
-        <RowActionsMenu user={user} policy={policy} {...actions} />
-      </td>
+      {canOpen && (
+        <td className="px-4 py-2.5 text-right">
+          <RowActionsMenu user={user} policy={policy} {...actions} />
+        </td>
+      )}
     </tr>
   );
 }

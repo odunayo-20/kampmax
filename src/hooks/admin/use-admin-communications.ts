@@ -23,13 +23,15 @@ import type {
   ManagedNotificationBroadcastInput,
 } from "@/types/admin";
 import { useAdminSession } from "@/lib/admin/admin-auth-context";
+import { canSeeSection } from "@/lib/admin/permissions";
 
 export function useAdminNotificationOverview() {
   const { admin } = useAdminSession();
   return useQuery({
     queryKey: adminKeys.notifications.overview(),
     queryFn: () => adminCommunicationService.getOverview(),
-    enabled: !!admin,
+    // The header bell asks on every page; a role without Notifications must not.
+    enabled: !!admin && canSeeSection(admin.role, "notifications"),
   });
 }
 
@@ -38,7 +40,7 @@ export function useAdminNotificationList(query?: ManagedNotificationQuery) {
   return useQuery({
     queryKey: adminKeys.notifications.list(query ?? {}),
     queryFn: () => adminCommunicationService.list(query),
-    enabled: !!admin,
+    enabled: !!admin && canSeeSection(admin.role, "notifications"),
   });
 }
 

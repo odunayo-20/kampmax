@@ -8,9 +8,11 @@ import { ErrorState } from "@/components/admin/ErrorState";
 import { LoadingSkeleton } from "@/components/admin/LoadingSkeleton";
 import { RoleEditorPanel } from "@/components/admin/rbac/RoleEditorPanel";
 import { useAdminRoles } from "@/hooks/admin/use-admin-permissions";
+import { useAdminSession } from "@/lib/admin/admin-auth-context";
 import { cn } from "@/lib/utils";
 
 export default function AdminPermissionsPage() {
+  const { admin } = useAdminSession();
   const roles = useAdminRoles();
   const [selected, setSelected] = useState("ADMIN");
 
@@ -30,7 +32,17 @@ export default function AdminPermissionsPage() {
     <>
       <AdminPageHeader
         title="Roles & Permissions"
-        description="See exactly what each role can do. Changes are saved to the live permission tables and apply on the next request."
+        description="See exactly what each role can do. Changes are saved to the live permission tables and apply on the next request. To give someone a role, use Team & Invitations."
+        actions={
+          admin?.role === "SUPER_ADMIN" ? (
+            <Link
+              href="/admin/team"
+              className="inline-flex h-9 items-center rounded-md bg-kampmax-blue px-3.5 text-sm font-medium text-white transition-colors hover:bg-kampmax-blue-dark"
+            >
+              Add team member
+            </Link>
+          ) : null
+        }
       />
 
       <div className="space-y-4">

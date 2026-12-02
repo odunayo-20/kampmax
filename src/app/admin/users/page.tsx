@@ -305,6 +305,7 @@ function AdminUsersPageInner() {
           patchFilters({ search: "", role: "all", campusId: "all", status: "all" })
         }
         getPolicy={(user) => getUserActionPolicy(admin!, user)}
+        canOpenProfiles={!isCampusScoped}
         onView={openUser}
         onEdit={(u) => setEditingUser(u)}
         onViewActivity={openUser}

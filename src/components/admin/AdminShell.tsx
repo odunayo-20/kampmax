@@ -54,6 +54,7 @@ const SEGMENT_TO_KEY: Record<string, AdminNavItemKey> = {
   notifications: "notifications",
   settings: "settings",
   permissions: "permissions",
+  team: "team",
   "audit-logs": "auditLogs",
   security: "security",
   support: "support",
@@ -149,6 +150,16 @@ function ForbiddenState() {
   );
 }
 
+function CampusAdminHome() {
+  const router = useRouter();
+
+  useEffect(() => {
+    router.replace("/admin/users");
+  }, [router]);
+
+  return <SessionLoading />;
+}
+
 function RouteUnauthorized() {
   const router = useRouter();
 
@@ -212,6 +223,10 @@ export function AdminShell({ children }: { children: ReactNode }) {
 
   const isLoginPage = pathname === "/admin/login";
 
+  // An invited person is not an operator yet, so the invitation page stands
+  // alone whether or not anyone is signed in.
+  if (pathname === "/admin/accept-invite") return children;
+
   if (isLoginPage) {
     return status === "authenticated" ? <RouteUnauthorized /> : children;
   }
@@ -219,6 +234,11 @@ export function AdminShell({ children }: { children: ReactNode }) {
   if (status === "loading") return <SessionLoading />;
 
   if (status === "unauthenticated") return <UnauthorizedState />;
+
+  // A Campus Admin has no dashboard; their home is the user directory.
+  if (admin?.role === "CAMPUS_ADMIN" && pathname === "/admin") {
+    return <CampusAdminHome />;
+  }
 
   // At this point there IS an authenticated operator. Role-scope the UX.
   if (admin && sectionDenied(pathname, admin.role) && pathname !== "/admin/access-denied") {

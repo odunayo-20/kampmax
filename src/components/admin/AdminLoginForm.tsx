@@ -20,6 +20,12 @@ import { Label } from "@/components/ui/Label";
 import { PasswordInput } from "@/components/ui/PasswordInput";
 import { useAdminSession } from "@/lib/admin/admin-auth-context";
 import { adminAuthService } from "@/services/admin";
+import {
+  BackupCodesPanel,
+  ErrorNote,
+  MfaCodePanel,
+  MfaSetupPanel,
+} from "./AdminMfaPanels";
 
 function safeReturnTo(value: string | null): string {
   if (!value) return "/admin";
@@ -33,8 +39,16 @@ import { Logo, LogoIcon } from "@/components/ui/Logo";
 export function AdminLoginForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const { login } = useAdminSession();
+  const { login, startMfaSetup, completeMfa, finishSignIn } = useAdminSession();
 
+  const [step, setStep] = useState<"password" | "setup" | "code" | "backup">(
+    "password"
+  );
+  const [challengeToken, setChallengeToken] = useState("");
+  const [setup, setSetup] = useState<{ secret: string; otpauthUrl: string } | null>(
+    null
+  );
+  const [backupCodes, setBackupCodes] = useState<string[]>([]);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showDemo, setShowDemo] = useState(true);
@@ -42,26 +56,97 @@ export function AdminLoginForm() {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  async function handleSubmit(e: React.FormEvent) {
-    e.preventDefault();
+  function goToConsole() {
+    const returnTo = safeReturnTo(searchParams.get("returnTo"));
+    router.push(returnTo);
+    router.refresh();
+  }
+
+  function startOver(message: string | null = null) {
+    setStep("password");
+    setChallengeToken("");
+    setSetup(null);
+    setPassword("");
+    setError(message);
+  }
+
+  /** Runs one step: shows "working", turns an unexpected throw into a message, always clears "working". */
+  async function run(action: () => Promise<void>) {
     if (submitting) return;
     setError(null);
     setSubmitting(true);
     try {
-      const result = await login(email.trim(), password);
-      if (!result.success) {
-        setError(result.message);
-        return;
-      }
-      const returnTo = safeReturnTo(searchParams.get("returnTo"));
-      router.push(returnTo);
-      router.refresh();
+      await action();
     } catch {
       setError("Unable to reach the auth service. Please try again.");
     } finally {
       setSubmitting(false);
     }
   }
+
+  function handlePassword(e: React.FormEvent) {
+    e.preventDefault();
+    void run(async () => {
+      const result = await login(email.trim(), password);
+      if (!result.success) {
+        setError(result.message);
+        return;
+      }
+      setChallengeToken(result.challengeToken);
+      if (result.enrolled) {
+        setStep("code");
+        return;
+      }
+      const started = await startMfaSetup(result.challengeToken);
+      if (!started.success) {
+        startOver(started.message);
+        return;
+      }
+      setSetup({ secret: started.secret, otpauthUrl: started.otpauthUrl });
+      setStep("setup");
+    });
+  }
+
+  function handleCode(code: string) {
+    void run(async () => {
+      const result = await completeMfa(challengeToken, code);
+      if (!result.success) {
+        if (result.code === "CHALLENGE_EXPIRED") startOver(result.message);
+        else setError(result.message);
+        return;
+      }
+      if (result.backupCodes?.length) {
+        setBackupCodes(result.backupCodes);
+        setStep("backup");
+        return;
+      }
+      goToConsole();
+    });
+  }
+
+  async function handleBackupDone() {
+    await finishSignIn();
+    goToConsole();
+  }
+
+  const heading = {
+    password: {
+      title: "Operator sign in",
+      text: "Sign in with your platform operator account.",
+    },
+    setup: {
+      title: "Set up two-factor sign-in",
+      text: "Operator accounts need an authenticator app. This is a one-time step.",
+    },
+    code: {
+      title: "Two-factor verification",
+      text: "Enter the code to finish signing in.",
+    },
+    backup: {
+      title: "Save your backup codes",
+      text: "Two-factor sign-in is on.",
+    },
+  }[step];
 
   return (
     <div className="flex min-h-screen bg-kampmax-bg">
@@ -103,14 +188,15 @@ export function AdminLoginForm() {
 
           <div className="mb-6">
             <h1 className="text-xl font-bold tracking-tight text-kampmax-text">
-              Operator sign in
+              {heading.title}
             </h1>
             <p className="mt-1 text-sm text-kampmax-text-secondary">
-              Sign in with your platform operator account.
+              {heading.text}
             </p>
           </div>
 
-          <form onSubmit={handleSubmit} className="space-y-4" noValidate>
+          {step === "password" && (
+          <form onSubmit={handlePassword} className="space-y-4" noValidate>
             <div className="space-y-1.5">
               <Label htmlFor="admin-email" required>
                 Work email
@@ -148,14 +234,7 @@ export function AdminLoginForm() {
               </div>
             </div>
 
-            {error && (
-              <p
-                role="alert"
-                className="rounded-md border border-kampmax-error/20 bg-kampmax-error/5 px-3 py-2 text-xs font-medium text-kampmax-error"
-              >
-                {error}
-              </p>
-            )}
+            <ErrorNote message={error} />
 
             <button
               type="submit"
@@ -165,6 +244,31 @@ export function AdminLoginForm() {
               {submitting ? "Signing in…" : "Sign in"}
             </button>
           </form>
+          )}
+
+          {step === "setup" && setup && (
+            <MfaSetupPanel
+              secret={setup.secret}
+              otpauthUrl={setup.otpauthUrl}
+              submitting={submitting}
+              error={error}
+              onSubmit={handleCode}
+              onBack={() => startOver()}
+            />
+          )}
+
+          {step === "code" && (
+            <MfaCodePanel
+              submitting={submitting}
+              error={error}
+              onSubmit={handleCode}
+              onBack={() => startOver()}
+            />
+          )}
+
+          {step === "backup" && (
+            <BackupCodesPanel codes={backupCodes} onDone={handleBackupDone} />
+          )}
 
           {/* Demo credentials: only when the auth service provides any (not with live auth) */}
           {demoAccounts.length === 0 ? (
