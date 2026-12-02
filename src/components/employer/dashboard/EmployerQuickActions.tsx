@@ -7,7 +7,7 @@ import { Building2, FilePlus, FileText, MessageSquare, Search, Users } from "luc
 const ACTIONS = [
   { href: "/employer/jobs/create", label: "Post a job", icon: FilePlus, hint: "Gigs, internships, vacancies" },
   { href: peopleHref(), label: "Review applicants", icon: Users, hint: "Manage candidates" },
-  { href: "/jobs", label: "Find talent", icon: Search, hint: "Browse the marketplace" },
+  { href: "/freelancers", label: "Find talent", icon: Search, hint: "Browse campus freelancers" },
   { href: "/employer/contracts", label: "View contracts", icon: FileText, hint: "Track hired work" },
   { href: "/chat", label: "Messages", icon: MessageSquare, hint: "Talk to candidates" },
   { href: "/employer/profile", label: "Manage profile", icon: Building2, hint: "Keep it up to date" },
