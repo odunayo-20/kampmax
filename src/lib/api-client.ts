@@ -100,9 +100,16 @@ export async function refreshAuth(): Promise<string | null> {
       });
 
       if (!refreshResp.ok) {
-        clearAuthTokens();
-        notifyAuthFailure();
-        return null;
+        // Only a 401/403 means the server rejected the session itself. A 429
+        // (rate limit) or 5xx (deploy, outage) says nothing about it, so keep
+        // the session and report a failure the caller can retry, as for a
+        // network error.
+        if (refreshResp.status === 401 || refreshResp.status === 403) {
+          clearAuthTokens();
+          notifyAuthFailure();
+          return null;
+        }
+        throw new Error(`Session refresh failed temporarily (HTTP ${refreshResp.status})`);
       }
 
       const body = await refreshResp.json();
