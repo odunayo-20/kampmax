@@ -3,9 +3,10 @@ import { apiClient, type ApiError } from "@/lib/api-client";
 /**
  * Live /admin/team client (AdminTeamController).
  *
- * Joining the console takes two people: a Super Admin invites an existing
- * account by email, and the owner of that account accepts with their password.
- * The invitation link is only emailed to the account; the API never returns it.
+ * Joining the console takes two people: a Super Admin invites a NEW email
+ * (one that has never been on Kampmax; the invitation reserves it) and the
+ * person opens the emailed link and chooses a password, which creates their
+ * team account. The link is only emailed; the API never returns it.
  */
 
 export type InvitableRole = "ADMIN" | "SUPER_ADMIN" | "CAMPUS_ADMIN";
@@ -33,6 +34,14 @@ export interface TeamInvitation {
   invitedBy: string;
   createdAt: string;
   expiresAt: string;
+}
+
+export interface InviteInput {
+  firstName: string;
+  lastName: string;
+  email: string;
+  role: InvitableRole;
+  campusId?: string;
 }
 
 export interface CampusOption {
@@ -77,11 +86,7 @@ export const teamService = {
     return data;
   },
 
-  async invite(input: {
-    email: string;
-    role: InvitableRole;
-    campusId?: string;
-  }): Promise<void> {
+  async invite(input: InviteInput): Promise<void> {
     const { error } = await apiClient.post("/admin/team/invitations", input);
     if (error) fail(error, "Couldn't send the invitation.");
   },
@@ -93,20 +98,28 @@ export const teamService = {
     if (error) fail(error, "Couldn't cancel the invitation.");
   },
 
-  /** Takes the console role away. Needs the acting Super Admin's own password. */
-  async removeMember(id: string, password: string): Promise<void> {
-    const { error } = await apiClient.post(
+  /**
+   * Takes the console role away. Needs the acting Super Admin's own password.
+   * `deactivated` is true for a team account created through an invitation:
+   * the account is switched off too, so its email can never become a customer's.
+   */
+  async removeMember(id: string, password: string): Promise<{ deactivated: boolean }> {
+    const { data, error } = await apiClient.post<{ password: string }, { deactivated: boolean }>(
       `/admin/team/members/${encodeURIComponent(id)}/remove`,
       { password }
     );
     if (error) fail(error, "Couldn't remove them from the team.");
+    return data;
   },
 
   /** Called by the invited person, signed out. */
-  async accept(input: { token: string; password: string }): Promise<{ role: InvitableRole }> {
+  async accept(input: {
+    token: string;
+    password: string;
+  }): Promise<{ role: InvitableRole; email: string }> {
     const { data, error } = await apiClient.post<
       { token: string; password: string },
-      { role: InvitableRole }
+      { role: InvitableRole; email: string }
     >("/admin/team/invitations/accept", input);
     if (error) throw new Error(error.message || "Couldn't accept the invitation.");
     return data;

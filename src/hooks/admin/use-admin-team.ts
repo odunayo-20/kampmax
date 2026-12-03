@@ -4,7 +4,7 @@
 // Inviting or cancelling refreshes the whole ["admin", "team"] tree.
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { teamService, type InvitableRole } from "@/services/admin/team.api";
+import { teamService, type InviteInput } from "@/services/admin/team.api";
 
 const ROOT = ["admin", "team"] as const;
 
@@ -33,8 +33,7 @@ export function useTeamCampuses() {
 export function useInviteOperator() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (input: { email: string; role: InvitableRole; campusId?: string }) =>
-      teamService.invite(input),
+    mutationFn: (input: InviteInput) => teamService.invite(input),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ROOT });
     },

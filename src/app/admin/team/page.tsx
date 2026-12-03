@@ -58,6 +58,9 @@ export default function AdminTeamPage() {
   const campuses = useTeamCampuses();
   const revoke = useRevokeInvitation();
 
+  const [firstName, setFirstName] = useState("");
+  const [lastName, setLastName] = useState("");
+  const [nameError, setNameError] = useState<string | undefined>();
   const [email, setEmail] = useState("");
   const [role, setRole] = useState<InvitableRole>("ADMIN");
   const [campusId, setCampusId] = useState("");
@@ -73,8 +76,13 @@ export default function AdminTeamPage() {
   function onSubmit(e: FormEvent) {
     e.preventDefault();
     setNotice(null);
+    if (!firstName.trim() || !lastName.trim()) {
+      setNameError("Enter their first and last name.");
+      return;
+    }
+    setNameError(undefined);
     if (!isValidEmail(email.trim())) {
-      setEmailError("Enter the email of an existing Kampmax account.");
+      setEmailError("Enter a new email address for this team member.");
       return;
     }
     setEmailError(undefined);
@@ -89,14 +97,18 @@ export default function AdminTeamPage() {
   async function sendInvite() {
     try {
       await invite.mutateAsync({
+        firstName: firstName.trim(),
+        lastName: lastName.trim(),
         email: email.trim(),
         role,
         campusId: role === "CAMPUS_ADMIN" ? campusId : undefined,
       });
       setNotice({
         tone: "ok",
-        text: `Invitation sent to ${email.trim()}. They have 48 hours to accept from the email.`,
+        text: `Invitation sent to ${email.trim()}. They have 48 hours to open the link and choose a password. Until then nobody else can sign up with that email.`,
       });
+      setFirstName("");
+      setLastName("");
       setEmail("");
     } catch (error) {
       setNotice({ tone: "error", text: error instanceof Error ? error.message : "Couldn't send the invitation." });
@@ -118,8 +130,13 @@ export default function AdminTeamPage() {
       return;
     }
     try {
-      await removeMember.mutateAsync({ id: toRemove.id, password: removePassword });
-      setNotice({ tone: "ok", text: `${toRemove.name || toRemove.email} was removed from the team and signed out.` });
+      const { deactivated } = await removeMember.mutateAsync({ id: toRemove.id, password: removePassword });
+      setNotice({
+        tone: "ok",
+        text: `${toRemove.name || toRemove.email} was removed from the team and signed out.${
+          deactivated ? " Their account is deactivated, so that email can't be used as a customer account." : ""
+        }`,
+      });
       closeRemove();
     } catch (error) {
       setRemoveError(error instanceof Error ? error.message : "Couldn't remove them.");
@@ -142,17 +159,31 @@ export default function AdminTeamPage() {
     <>
       <AdminPageHeader
         title="Team & Invitations"
-        description="Admins and Super Admins can see and act on other people's orders, wallets and payouts. A Campus Admin sees one campus's people and moderates that campus's feed, nothing else. Someone joins only when you invite their Kampmax account and they accept."
+        description="Admins and Super Admins can see and act on other people's orders, wallets and payouts. A Campus Admin sees one campus's people and moderates that campus's feed, nothing else. People join only by invitation to a new email address of their own, never by promoting a customer account."
       />
 
       <div className="space-y-4">
         <Section
           title="Invite someone"
-          hint="They must already have a Kampmax account. We email the invitation to that account's address, and nothing changes until they accept with their own password."
+          hint="Use an email address that has never been used on Kampmax. It is reserved for them straight away, so nobody can sign up with it as a customer. They open the link we email and choose a password; their account is created then."
         >
-          <form onSubmit={onSubmit} noValidate className="grid grid-cols-1 gap-3 p-4 sm:grid-cols-[1fr_200px_auto] sm:items-end">
+          <form onSubmit={onSubmit} noValidate className="grid grid-cols-1 gap-3 p-4 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
             <Input
-              label="Account email"
+              label="First name"
+              value={firstName}
+              onChange={(e) => setFirstName(e.target.value)}
+              error={nameError}
+              autoComplete="off"
+            />
+            <Input
+              label="Last name"
+              value={lastName}
+              onChange={(e) => setLastName(e.target.value)}
+              autoComplete="off"
+            />
+            <div className="hidden sm:block" />
+            <Input
+              label="New email address"
               type="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
@@ -334,10 +365,10 @@ export default function AdminTeamPage() {
         title={`Invite ${email.trim()} as ${ROLE_LABELS[role]}?`}
         body={
           role === "SUPER_ADMIN"
-            ? "A Super Admin can change roles, invite more people and act on everyone's money. We will email the invitation to this account."
+            ? "A Super Admin can change roles, invite more people and act on everyone's money. We will email the invitation to this address, and reserve it for them."
             : role === "CAMPUS_ADMIN"
-              ? "A Campus Admin sees the people on one campus and moderates its campus feed. We will email the invitation to this account."
-              : "An Admin can see and act on other people's orders, wallets and payouts. We will email the invitation to this account."
+              ? "A Campus Admin sees the people on one campus and moderates its campus feed. We will email the invitation to this address, and reserve it for them."
+              : "An Admin can see and act on other people's orders, wallets and payouts. We will email the invitation to this address, and reserve it for them."
         }
         confirmLabel="Send invitation"
         pending={invite.isPending}
@@ -347,7 +378,7 @@ export default function AdminTeamPage() {
       <ConfirmDialog
         open={toRemove !== null}
         title={toRemove ? `Remove ${toRemove.name || toRemove.email} from the team?` : "Remove from the team?"}
-        body="They lose access to the console straight away and are signed out everywhere. Their normal Kampmax account stays as it is, and you can invite them again later."
+        body="They lose access to the console straight away and are signed out everywhere. If their account was created through an invitation, it is deactivated and that email can never become a customer account; someone who was already a customer keeps their customer account. You can invite them again later."
         confirmLabel="Remove from team"
         destructive
         pending={removeMember.isPending}
