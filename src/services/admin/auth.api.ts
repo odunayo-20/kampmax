@@ -127,10 +127,12 @@ function codeFailure(error: ApiError | null): AdminAuthFailure {
     };
   }
   if (error?.status === 409) {
+    // Show the server's own explanation: it differs between "already set up"
+    // (set-up call) and "your set-up can't be read on the server" (code call).
     return {
       success: false,
       code: "FORBIDDEN",
-      message: "Two-factor sign-in is already set up for this account.",
+      message: text || "Two-factor sign-in is already set up for this account.",
     };
   }
   return failure(error);

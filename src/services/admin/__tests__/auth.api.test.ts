@@ -138,6 +138,12 @@ describe("live admin auth service", () => {
 
     postMock.mockResolvedValue({ data: null, error: apiError(409) });
     expect(await service.startMfaSetup("c")).toMatchObject({ success: false });
+
+    postMock.mockResolvedValue({ data: null, error: apiError(409, "Your two-factor set-up can't be read on the server.") });
+    expect(await service.verifyMfa({ challengeToken: "c", code: "123456" })).toMatchObject({
+      success: false,
+      message: "Your two-factor set-up can't be read on the server.",
+    });
     expect(storage.setAccessToken).not.toHaveBeenCalled();
   });
 
