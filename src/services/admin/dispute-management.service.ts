@@ -1,4 +1,4 @@
-import { CommunitySectionCounts, DisputeListQuery, ManagedDispute, ManagedDisputeStatus, Paginated } from "@/types/admin";
+import { CommunitySectionCounts, DisputeFacets, DisputeListQuery, ManagedDispute, ManagedDisputeStatus, Paginated } from "@/types/admin";
 
 // ------------------------------------------------------------
 // CONTRACT (/admin/disputes)
@@ -13,4 +13,6 @@ import { CommunitySectionCounts, DisputeListQuery, ManagedDispute, ManagedDisput
 export interface AdminDisputeManagementService {
   list(query?: DisputeListQuery): Promise<Paginated<ManagedDispute>>;
   getCounts(): Promise<CommunitySectionCounts<ManagedDisputeStatus>>;
+  /** Campuses that have at least one dispute. */
+  getFacets(): Promise<DisputeFacets>;
 }

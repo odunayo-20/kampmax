@@ -25,6 +25,11 @@ export interface DisputesTableProps {
   onView: (d: ManagedDispute) => void;
 }
 
+/** The live API sends the campus name; mock data only has an id the label table knows. */
+function campusLabel(d: ManagedDispute): string {
+  return d.campusName || communityCampusName(d.campusId);
+}
+
 export function DisputesTable(props: DisputesTableProps) {
   const {
     items,
@@ -113,8 +118,11 @@ export function DisputesTable(props: DisputesTableProps) {
                     {d.vendorName}
                   </td>
 
-                  <td className="hidden whitespace-nowrap px-3 py-2.5 text-kampmax-text-secondary lg:table-cell">
-                    {communityCampusName(d.campusId)}
+                  <td
+                    className="hidden max-w-[140px] truncate whitespace-nowrap px-3 py-2.5 text-kampmax-text-secondary lg:table-cell"
+                    title={campusLabel(d)}
+                  >
+                    {campusLabel(d)}
                   </td>
 
                   <td className="whitespace-nowrap px-3 py-2.5 font-medium tabular-nums text-kampmax-text">
@@ -196,7 +204,7 @@ export function DisputesTable(props: DisputesTableProps) {
                 <span className="truncate">{d.vendorName}</span>
               </MetaCell>
               <MetaCell label="Campus">
-                {communityCampusName(d.campusId)}
+                {campusLabel(d)}
               </MetaCell>
               <MetaCell label="Opened">
                 {formatDateShort(d.openedAt)} · {timeAgo(d.openedAt)}

@@ -2967,6 +2967,8 @@ export interface ManagedDispute {
   vendorId: string;
   vendorName: string;
   campusId: string;
+  /** The campus's name, from the live API. Absent on older mock data. */
+  campusName?: string | null;
   /** Free text — the store has no reason taxonomy. */
   reason: string;
   amount: number;
@@ -2976,6 +2978,10 @@ export interface ManagedDispute {
   openedAt: string;
   resolvedAt: string | null;
   createdAt: string;
+}
+
+export interface DisputeFacets {
+  campuses: { id: string; name: string }[];
 }
 
 export interface DisputeListQuery extends ListQuery {

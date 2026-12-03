@@ -1,6 +1,7 @@
 import { apiClient, type ApiError } from "@/lib/api-client";
 import type {
   CommunitySectionCounts,
+  DisputeFacets,
   DisputeListQuery,
   ManagedDispute,
   ManagedDisputeStatus,
@@ -68,6 +69,12 @@ export function createApiDisputeManagementService(): AdminDisputeManagementServi
         CommunitySectionCounts<ManagedDisputeStatus>
       >("/admin/disputes/counts");
       if (error) fail(error, "Couldn't load dispute counts.");
+      return data;
+    },
+
+    async getFacets() {
+      const { data, error } = await apiClient.get<DisputeFacets>("/admin/disputes/facets");
+      if (error) fail(error, "Couldn't load dispute filters.");
       return data;
     },
   };

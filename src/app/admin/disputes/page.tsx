@@ -17,9 +17,9 @@ import {
   disputeStatusLabel,
 } from "@/components/admin/disputes/disputes-meta";
 import { disputeManagementService } from "@/services/admin";
-import { communityCampusOptions } from "@/data/admin/community";
 import type {
   CommunitySectionCounts,
+  DisputeFacets,
   ManagedDispute,
   ManagedDisputeStatus,
   Paginated,
@@ -33,7 +33,6 @@ export default function AdminDisputesPage() {
   );
 }
 
-const CAMPUS_OPTIONS = communityCampusOptions();
 
 function parseInitialStatus(params: { get(name: string): string | null }) {
   const raw = params.get("status");
@@ -60,6 +59,7 @@ function DisputesConsole() {
   const [list, setList] = useState<Paginated<ManagedDispute> | null>(null);
   const [counts, setCounts] =
     useState<CommunitySectionCounts<ManagedDisputeStatus> | null>(null);
+  const [campuses, setCampuses] = useState<DisputeFacets["campuses"]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
 
@@ -73,7 +73,12 @@ function DisputesConsole() {
 
   const loadMeta = useCallback(async () => {
     try {
-      setCounts(await disputeManagementService.getCounts());
+      const [c, f] = await Promise.all([
+        disputeManagementService.getCounts(),
+        disputeManagementService.getFacets(),
+      ]);
+      setCounts(c);
+      setCampuses(f.campuses);
     } catch {
       /* non-critical */
     }
@@ -194,9 +199,9 @@ function DisputesConsole() {
           className="h-9 max-w-[170px] text-xs"
         >
           <option value="all">All campuses</option>
-          {CAMPUS_OPTIONS.map((c) => (
+          {campuses.map((c) => (
             <option key={c.id} value={c.id}>
-              {c.shortName} - {c.name}
+              {c.name}
             </option>
           ))}
         </Select>
