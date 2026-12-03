@@ -4,25 +4,14 @@ import sitemap from "../sitemap";
 
 describe("robots.txt", () => {
   const config = robots();
-  const rule = Array.isArray(config.rules) ? config.rules[0] : config.rules;
 
-  it("keeps the admin console, API and account areas out of search engines", () => {
-    const disallow = ([] as string[]).concat(rule.disallow ?? []);
-    for (const path of ["/admin", "/api/", "/checkout", "/profile", "/orders"]) {
-      expect(disallow).toContain(path);
-    }
+  it("blocks the whole app host with one rule, since public pages live on the main site", () => {
+    expect(config.rules).toEqual({ userAgent: "*", disallow: "/" });
+    expect(config.sitemap).toBeUndefined();
   });
 
-  it("leaves the blog and public hubs crawlable", () => {
-    expect(rule.allow).toBe("/");
-    const disallow = ([] as string[]).concat(rule.disallow ?? []);
-    expect(disallow.some((p) => "/blog".startsWith(p) || "/marketplace".startsWith(p))).toBe(false);
-  });
-
-  it("advertises both sitemaps", () => {
-    const maps = ([] as string[]).concat(config.sitemap ?? []);
-    expect(maps.some((u) => u.endsWith("/sitemap.xml") && !u.includes("/blog/"))).toBe(true);
-    expect(maps.some((u) => u.endsWith("/blog/sitemap.xml"))).toBe(true);
+  it("never names the admin console", () => {
+    expect(JSON.stringify(config).toLowerCase()).not.toContain("admin");
   });
 });
 

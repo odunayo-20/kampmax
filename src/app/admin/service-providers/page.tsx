@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useMemo, useRef, useState } from "react";
-import Link from "next/link";
+import { Link } from "@/lib/admin/nav";
 import { CheckCircle2, Search, Wrench, XCircle } from "lucide-react";
 import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
 import { EmptyState } from "@/components/admin/EmptyState";
@@ -97,9 +97,9 @@ export default function AdminServiceProvidersPage() {
         description="Review, approve and moderate everyone who offers bookable services on Kampmax."
         actions={
           <div className="flex items-center gap-2">
-            <a href="/admin/service-bookings" className="rounded-md border border-kampmax-border bg-white px-3 py-1.5 text-xs font-semibold text-kampmax-blue hover:bg-kampmax-muted">
+            <Link href="/admin/service-bookings" className="rounded-md border border-kampmax-border bg-white px-3 py-1.5 text-xs font-semibold text-kampmax-blue hover:bg-kampmax-muted">
               Booking disputes
-            </a>
+            </Link>
             <span className="inline-flex items-center gap-1.5 rounded-md border border-kampmax-border bg-white px-3 py-1.5 text-xs font-medium text-kampmax-text-secondary">
               <Wrench className="h-3.5 w-3.5" />
               {counts.data ? `${counts.data.all.toLocaleString("en-NG")} providers` : "…"}

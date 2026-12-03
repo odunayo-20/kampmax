@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
+import { Link } from "@/lib/admin/nav";
 import { AlertTriangle, Clock, Download, Landmark, Receipt, RotateCcw } from "lucide-react";
 import { cn, formatDateTime, formatNaira, timeAgo } from "@/lib/utils";
 import { AdminPageHeader } from "@/components/admin/AdminPageHeader";

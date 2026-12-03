@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useRef, useState, Suspense } from "react";
-import { useParams, useRouter } from "next/navigation";
+import { useParams, useRouter } from "@/lib/admin/nav";
 import { ArrowLeft, Banknote, History, Info, Send, ShieldAlert, User } from "lucide-react";
 import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
 import { adminErrorMessage } from "@/lib/admin/error-reporting";

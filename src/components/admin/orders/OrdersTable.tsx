@@ -1,7 +1,7 @@
 "use client";
 
-import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { Link } from "@/lib/admin/nav";
+import { useRouter } from "@/lib/admin/nav";
 import { ArrowDown, ArrowUp, ArrowUpDown, Eye, ShoppingBag } from "lucide-react";
 import { cn, formatNairaCompact, timeAgo } from "@/lib/utils";
 import { EmptyState } from "@/components/admin/EmptyState";

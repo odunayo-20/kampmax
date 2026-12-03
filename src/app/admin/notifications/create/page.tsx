@@ -1,6 +1,6 @@
 "use client";
 
-import { useRouter } from "next/navigation";
+import { useRouter } from "@/lib/admin/nav";
 import { CreateNotificationForm } from "@/components/admin/notifications/CreateNotificationForm";
 
 export default function CreateNotificationPage() {

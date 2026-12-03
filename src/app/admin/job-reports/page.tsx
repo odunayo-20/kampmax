@@ -1,8 +1,8 @@
 "use client";
 
 import { Suspense, useState } from "react";
-import Link from "next/link";
-import { useSearchParams } from "next/navigation";
+import { Link } from "@/lib/admin/nav";
+import { useSearchParams } from "@/lib/admin/nav";
 import { Flag, X } from "lucide-react";
 import { cn, timeAgo } from "@/lib/utils";
 import { AdminPageHeader } from "@/components/admin/AdminPageHeader";

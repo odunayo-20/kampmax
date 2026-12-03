@@ -1,7 +1,7 @@
 "use client";
 
 import { Suspense, useEffect, useState } from "react";
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "@/lib/admin/nav";
 import { Download } from "lucide-react";
 import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
 import { adminErrorMessage } from "@/lib/admin/error-reporting";

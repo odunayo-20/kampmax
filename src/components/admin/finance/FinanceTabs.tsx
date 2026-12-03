@@ -1,7 +1,7 @@
 "use client";
 
-import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { Link } from "@/lib/admin/nav";
+import { usePathname } from "@/lib/admin/nav";
 import { cn } from "@/lib/utils";
 
 // ============================================================

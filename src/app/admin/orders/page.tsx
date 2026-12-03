@@ -1,7 +1,7 @@
 "use client";
 
 import { Suspense, useCallback, useEffect, useState } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "@/lib/admin/nav";
 import { AlertTriangle, ShoppingBag, Wallet } from "lucide-react";
 import { useDebounce } from "@/hooks/use-debounce";
 import { AdminPageHeader } from "@/components/admin/AdminPageHeader";

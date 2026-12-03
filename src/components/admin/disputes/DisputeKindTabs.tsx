@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { Link } from "@/lib/admin/nav";
 import { cn } from "@/lib/utils";
 
 const KINDS = [

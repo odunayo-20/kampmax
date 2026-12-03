@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import Link from "next/link";
+import { Link } from "@/lib/admin/nav";
 import { UserCheck } from "lucide-react";
 import { cn, timeAgo } from "@/lib/utils";
 import { AdminPageHeader } from "@/components/admin/AdminPageHeader";

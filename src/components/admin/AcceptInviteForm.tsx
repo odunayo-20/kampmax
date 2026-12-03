@@ -6,8 +6,8 @@
 // password; the role is granted only when the server accepts both.
 
 import { FormEvent, useState } from "react";
-import Link from "next/link";
-import { useSearchParams } from "next/navigation";
+import { Link } from "@/lib/admin/nav";
+import { useSearchParams } from "@/lib/admin/nav";
 import { PasswordInput } from "@/components/ui/PasswordInput";
 import { Logo } from "@/components/ui/Logo";
 import { ROLE_LABELS, teamService, type InvitableRole } from "@/services/admin/team.api";

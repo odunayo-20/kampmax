@@ -1,8 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
-import { useParams } from "next/navigation";
+import { Link } from "@/lib/admin/nav";
+import { useParams } from "@/lib/admin/nav";
 import { ArrowLeft, ExternalLink, Info } from "lucide-react";
 import { cn, formatDate, formatDateTime, formatNaira } from "@/lib/utils";
 import { AdminPageHeader } from "@/components/admin/AdminPageHeader";

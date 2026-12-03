@@ -9,7 +9,8 @@
 // ============================================================
 
 import { redirect } from "next/navigation";
+import { toPublicAdminPath } from "@/lib/admin/path";
 
 export default function PaymentsLegacyPage() {
-  redirect("/admin/transactions");
+  redirect(toPublicAdminPath("/admin/transactions"));
 }

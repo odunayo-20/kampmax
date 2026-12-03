@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { Link } from "@/lib/admin/nav";
 import { ArrowDown, ArrowUp, ArrowUpDown, ReceiptText } from "lucide-react";
 import { cn, formatNaira, timeAgo } from "@/lib/utils";
 import { EmptyState } from "@/components/admin/EmptyState";

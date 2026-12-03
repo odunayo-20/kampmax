@@ -1,7 +1,7 @@
 "use client";
 
 import { Suspense } from "react";
-import Link from "next/link";
+import { Link } from "@/lib/admin/nav";
 import { AlertTriangle, CheckCircle2, Info } from "lucide-react";
 import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
 import { adminErrorMessage } from "@/lib/admin/error-reporting";

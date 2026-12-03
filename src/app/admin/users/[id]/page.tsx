@@ -1,8 +1,8 @@
 "use client";
 
 import { useCallback, useRef, useState } from "react";
-import Link from "next/link";
-import { useParams, useRouter } from "next/navigation";
+import { Link } from "@/lib/admin/nav";
+import { useParams, useRouter } from "@/lib/admin/nav";
 import {
   ArrowLeft,
   CheckCircle2,

@@ -1,7 +1,7 @@
 "use client";
 
 import { Suspense } from "react";
-import { useParams, useRouter } from "next/navigation";
+import { useParams, useRouter } from "@/lib/admin/nav";
 import { NotificationDetail } from "@/components/admin/notifications/NotificationDetail";
 import { LoadingSkeleton } from "@/components/admin/LoadingSkeleton";
 

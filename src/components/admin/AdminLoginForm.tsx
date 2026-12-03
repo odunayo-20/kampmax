@@ -12,8 +12,8 @@
 // ============================================================
 
 import { useState } from "react";
-import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
+import { Link } from "@/lib/admin/nav";
+import { useRouter, useSearchParams } from "@/lib/admin/nav";
 import { Lock, Mail, ShieldCheck } from "lucide-react";
 import { Input } from "@/components/ui/Input";
 import { Label } from "@/components/ui/Label";

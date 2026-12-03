@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import Link from "next/link";
+import { Link } from "@/lib/admin/nav";
 import {
   AlertTriangle,
   ArrowLeft,

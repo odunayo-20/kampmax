@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useRef, useState, Suspense } from "react";
-import { useParams, useRouter } from "next/navigation";
+import { useParams, useRouter } from "@/lib/admin/nav";
 import {
   ArrowLeft,
   Banknote,

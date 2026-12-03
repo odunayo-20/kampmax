@@ -1,6 +1,6 @@
 "use client";
 
-import { useRouter } from "next/navigation";
+import { useRouter } from "@/lib/admin/nav";
 import { ArrowDown, ArrowUp, ArrowUpDown, Eye, ReceiptText } from "lucide-react";
 import { cn, formatNairaCompact, timeAgo } from "@/lib/utils";
 import { EmptyState } from "@/components/admin/EmptyState";

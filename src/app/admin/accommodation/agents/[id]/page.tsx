@@ -1,8 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
-import { useParams } from "next/navigation";
+import { Link } from "@/lib/admin/nav";
+import { useParams } from "@/lib/admin/nav";
 import { AlertTriangle, ArrowLeft, CheckCircle2, CircleAlert, FileText, Info } from "lucide-react";
 import { cn, formatDate, formatDateTime, timeAgo } from "@/lib/utils";
 import { AdminPageHeader } from "@/components/admin/AdminPageHeader";

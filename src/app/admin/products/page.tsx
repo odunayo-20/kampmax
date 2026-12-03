@@ -8,7 +8,7 @@ import {
   useState,
   Suspense,
 } from "react";
-import { useSearchParams } from "next/navigation";
+import { useSearchParams } from "@/lib/admin/nav";
 import { CheckCircle2, PackageSearch, XCircle } from "lucide-react";
 import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
 import { ConfirmDialog } from "@/components/admin/ConfirmDialog";

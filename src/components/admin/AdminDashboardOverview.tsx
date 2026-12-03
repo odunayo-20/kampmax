@@ -11,8 +11,8 @@
 // empty states and retry instead of silently showing stale data.
 // ============================================================
 
-import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { Link } from "@/lib/admin/nav";
+import { useRouter } from "@/lib/admin/nav";
 import { useState } from "react";
 import {
   ArrowRight,

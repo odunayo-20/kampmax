@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { Link } from "@/lib/admin/nav";
 import { useEffect, useState } from "react";
 import { Gift, Inbox } from "lucide-react";
 import { cn, formatNaira, timeAgo } from "@/lib/utils";

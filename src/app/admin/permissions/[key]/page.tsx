@@ -1,7 +1,7 @@
 "use client";
 
-import Link from "next/link";
-import { useParams } from "next/navigation";
+import { Link } from "@/lib/admin/nav";
+import { useParams } from "@/lib/admin/nav";
 import { ArrowLeft } from "lucide-react";
 import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
 import { RoleEditorPanel } from "@/components/admin/rbac/RoleEditorPanel";

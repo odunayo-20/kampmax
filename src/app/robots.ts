@@ -1,20 +1,13 @@
 import type { MetadataRoute } from "next";
-import { getSiteBaseUrl } from "@/lib/utils";
 
 /**
- * Crawl rules. Public content (blog, marketplace, services, jobs, profiles) is
- * open; the admin console, API and signed-in account areas are not.
+ * app.kampmax.com is the signed-in app. Everything search engines should find
+ * (blog, marketplace, services, jobs, events) is published on the main site, so
+ * this host asks crawlers to stay out entirely, and advertises no sitemap.
+ * The admin console is not named anywhere: robots.txt is public.
  */
 export default function robots(): MetadataRoute.Robots {
-  const base = getSiteBaseUrl();
   return {
-    rules: [
-      {
-        userAgent: "*",
-        allow: "/",
-        disallow: ["/admin", "/api/", "/cart", "/checkout", "/orders", "/profile", "/pay", "/vendor", "/employer", "/freelancer", "/service-provider"],
-      },
-    ],
-    sitemap: [`${base}/sitemap.xml`, `${base}/blog/sitemap.xml`],
+    rules: { userAgent: "*", disallow: "/" },
   };
 }

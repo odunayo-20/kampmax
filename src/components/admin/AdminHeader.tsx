@@ -1,7 +1,7 @@
 "use client";
 
-import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { Link } from "@/lib/admin/nav";
+import { useRouter } from "@/lib/admin/nav";
 import { useEffect, useRef, useState } from "react";
 import {
   Bell,

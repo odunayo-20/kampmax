@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { Link } from "@/lib/admin/nav";
 import { ArrowDown, ArrowUp, ExternalLink, MoreHorizontal, Pencil, Star } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { AdminArticleQuery, ArticleListItem } from "@/types/blog";

@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { Link } from "@/lib/admin/nav";
 import { MapPin } from "lucide-react";
 import { mockCampuses } from "@/data/admin/campuses";
 

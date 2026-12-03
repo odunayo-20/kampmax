@@ -11,8 +11,8 @@
 // /admin/access-denied routes render standalone (no console chrome).
 // ============================================================
 
-import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { Link } from "@/lib/admin/nav";
+import { usePathname, useRouter } from "@/lib/admin/nav";
 import { useEffect, ReactNode } from "react";
 import { Ban, Eye, Lock, ShieldAlert } from "lucide-react";
 import { cn } from "@/lib/utils";
