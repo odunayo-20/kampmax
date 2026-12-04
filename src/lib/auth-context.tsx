@@ -26,14 +26,11 @@ interface AuthState {
   user: AuthUser | null;
   accessToken: string | null;
   login: (email: string, password: string) => Promise<authService.AuthResult>;
-  register: (data: {
-    email: string;
-    username: string;
-    firstName: string;
-    lastName: string;
-    password: string;
-    phone?: string;
-  }) => Promise<authService.AuthResult>;
+  /** Creates an unverified account; nobody is signed in until verifyEmail succeeds. */
+  register: (data: authService.RegisterPayload) => Promise<authService.AuthResult>;
+  /** Confirms the emailed code and signs the person in, like login. */
+  verifyEmail: (email: string, code: string) => Promise<authService.AuthResult>;
+  resendVerification: (email: string) => Promise<authService.AuthResult>;
   logout: () => Promise<void>;
   forgotPassword: (email: string) => Promise<authService.AuthResult>;
   verifyOtp: (
@@ -139,9 +136,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   // Subscribe to auth failure notifications from the API client
   useEffect(() => onAuthFailure(endSession), [endSession]);
 
-  const login = useCallback(
-    async (email: string, password: string) => {
-      const result = await authService.login({ email, password });
+  /** Signs the person in when a request returned a session (login, verify-email). */
+  const signInFrom = useCallback(
+    (result: authService.AuthResult) => {
       if (result.success && result.user && result.accessToken) {
         storeAccessToken(result.accessToken);
         applySession(result.user, result.accessToken);
@@ -151,24 +148,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     [applySession]
   );
 
-  const register = useCallback(
-    async (data: {
-      email: string;
-      username: string;
-      firstName: string;
-      lastName: string;
-      password: string;
-      phone?: string;
-    }) => {
-      const result = await authService.register(data);
-      if (result.success && result.accessToken) {
-        storeAccessToken(result.accessToken);
-        applySession(result.user ?? null, result.accessToken);
-      }
-      return result;
-    },
-    [applySession]
+  const login = useCallback(
+    async (email: string, password: string) => signInFrom(await authService.login({ email, password })),
+    [signInFrom]
   );
+
+  const verifyEmail = useCallback(
+    async (email: string, code: string) => signInFrom(await authService.verifyEmail({ email, code })),
+    [signInFrom]
+  );
+
+  const register = useCallback((data: authService.RegisterPayload) => authService.register(data), []);
+
+  const resendVerification = useCallback((email: string) => authService.resendVerification(email), []);
 
   const logout = useCallback(async () => {
     await authService.logout(accessToken ?? "");
@@ -206,6 +198,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         accessToken,
         login,
         register,
+        verifyEmail,
+        resendVerification,
         logout,
         forgotPassword,
         verifyOtp,

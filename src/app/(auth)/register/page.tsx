@@ -9,7 +9,8 @@ import { Input } from "@/components/ui/Input";
 import { PasswordInput } from "@/components/ui/PasswordInput";
 import { useAuth } from "@/lib/auth-context";
 import { useApp } from "@/lib/app-context";
-import { joinCampus } from "@/services/campus";
+import { nameProblem, usernameProblem, normalizePhone } from "@/lib/identity-rules";
+import { verifyEmailUrl } from "@/lib/return-to";
 import {
   RegistrationCampusSelector,
   PasswordStrengthMeter,
@@ -18,7 +19,8 @@ import {
   ReferralCodeInput,
   validateReferralCode,
   VerifiedStudentBadgeNotice,
-  PostRegistrationWelcomeModal,
+  TurnstileWidget,
+  TURNSTILE_SITE_KEY,
   detectCampusFromEmail,
 } from "@/components/auth";
 import { cn } from "@/lib/utils";
@@ -50,6 +52,17 @@ function choiceById(id: KampmaxRoleId): RoleChoice {
 /** Mainstream mailbox providers plus Nigerian institutional (.edu.ng) emails. Mirrors the backend RegisterDto. */
 const ALLOWED_EMAIL_DOMAIN =
   /@(?:(?:[a-z0-9-]+\.)*edu\.ng|gmail\.com|googlemail\.com|yahoo\.(?:com|co\.uk|co\.in|fr)|ymail\.com|outlook\.com|hotmail\.com|live\.com|msn\.com|icloud\.com|me\.com|proton\.me|protonmail\.com)$/i;
+
+/** Which field a server rejection is about, from its wording; null when it is about the form as a whole. */
+function fieldForServerMessage(message: string): "email" | "username" | "phone" | "password" | "firstName" | "lastName" | null {
+  if (/first ?name/i.test(message)) return "firstName";
+  if (/last ?name|surname/i.test(message)) return "lastName";
+  if (/username/i.test(message)) return "username";
+  if (/e-?mail/i.test(message)) return "email";
+  if (/phone/i.test(message)) return "phone";
+  if (/password/i.test(message)) return "password";
+  return null;
+}
 
 /**
  * Validates the password against the backend's RegisterDto policy:
@@ -153,7 +166,10 @@ function RegisterForm() {
   // An invite link (?ref=KAMP-...) fills the code in.
   const [referralCode, setReferralCode] = useState(() => (searchParams.get("ref") ?? "").toUpperCase().replace(/[^A-Z0-9-]/g, "").slice(0, 20));
   const [agreedToTerms, setAgreedToTerms] = useState(false);
-  const [showWelcomeModal, setShowWelcomeModal] = useState(false);
+  // Honeypot: real people never see this field, so it stays empty.
+  const [website, setWebsite] = useState("");
+  const [captchaToken, setCaptchaToken] = useState<string | null>(null);
+  const [captchaReset, setCaptchaReset] = useState(0);
 
   // Institutional email detection: auto-picks campus and queues Verified Student badge
   const emailDetection = useMemo(() => {
@@ -188,12 +204,14 @@ function RegisterForm() {
     }
 
     if (!firstName.trim()) newErrors.firstName = "First name is required";
+    else newErrors.firstName = nameProblem(firstName) ?? "";
     if (!lastName.trim()) newErrors.lastName = "Last name is required";
+    else newErrors.lastName = nameProblem(lastName) ?? "";
 
     if (!username.trim()) {
       newErrors.username = "Username is required";
-    } else if (username.trim().length < 3) {
-      newErrors.username = "Username must be at least 3 characters";
+    } else {
+      newErrors.username = usernameProblem(username) ?? "";
     }
 
     if (!email.trim()) {
@@ -229,6 +247,11 @@ function RegisterForm() {
       newErrors.terms = "You must agree to the Terms and Campus Safety Charter";
     }
 
+    if (TURNSTILE_SITE_KEY && !captchaToken) {
+      newErrors.captcha = "Complete the check to continue";
+    }
+
+    for (const key of Object.keys(newErrors)) if (!newErrors[key]) delete newErrors[key];
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
   }
@@ -252,13 +275,16 @@ function RegisterForm() {
     setErrors({});
 
     try {
+      const normalizedEmail = email.trim().toLowerCase();
       const result = await register({
-        email: email.trim().toLowerCase(),
-        username: username.trim(),
+        email: normalizedEmail,
+        username: username.trim().toLowerCase(),
         firstName: firstName.trim(),
         lastName: lastName.trim(),
         password,
-        phone: phone.trim(),
+        phone: normalizePhone(phone.trim()),
+        website,
+        ...(captchaToken ? { captchaToken } : {}),
         ...(validateReferralCode(referralCode).isValid ? { referralCode: referralCode.trim().toUpperCase() } : {}),
       });
 
@@ -267,41 +293,29 @@ function RegisterForm() {
         setSelectedCampus(chosenCampus);
 
         // Queue the verified student badge in localStorage
-        if (typeof window !== "undefined") {
-          if (emailDetection.badgeQueued) {
-            localStorage.setItem("kampmax_verified_student_queued", "true");
-            localStorage.setItem("kampmax_institutional_email", email.trim().toLowerCase());
-          }
+        if (emailDetection.badgeQueued) {
+          localStorage.setItem("kampmax_verified_student_queued", "true");
+          localStorage.setItem("kampmax_institutional_email", normalizedEmail);
         }
 
-        // Resiliently register campus membership in backend
-        try {
-          await joinCampus(chosenCampus.id);
-        } catch {
-          // If offline or mock backend, local selection remains persisted
-        }
-
-        // Someone who came to become a vendor, freelancer, provider or employer
-        // goes straight to that setup; the shopper feed customizer is only for
-        // customers, so it never interrupts a role they already chose.
-        if (choice.next) {
-          router.push(choice.next);
-        } else {
-          setShowWelcomeModal(true);
-        }
+        // Nobody is signed in yet: the emailed code does that. The campus to join,
+        // the first-run feed customizer and the role's onboarding all wait for it.
+        const extra = new URLSearchParams({ campus: chosenCampus.id });
+        if (!choice.next) extra.set("welcome", "1");
+        router.push(`${verifyEmailUrl(result.email ?? normalizedEmail, choice.next ?? undefined)}&${extra}`);
       } else {
-        setErrors({ general: result.message ?? "Registration failed." });
+        const field = fieldForServerMessage(result.message ?? "");
+        setErrors(
+          field ? { [field]: result.message ?? "" } : { general: result.message ?? "Registration failed." }
+        );
+        setCaptchaReset((n) => n + 1);
       }
     } catch {
       setErrors({ general: "Something went wrong. Please try again." });
+      setCaptchaReset((n) => n + 1);
     } finally {
       setLoading(false);
     }
-  }
-
-  function handleWelcomeComplete() {
-    setShowWelcomeModal(false);
-    router.push(choice.next ?? "/home");
   }
 
   // Avoid flashing before auth state is loaded
@@ -555,6 +569,21 @@ function RegisterForm() {
           error={errors.terms}
         />
 
+        {/* Honeypot: off-screen and skipped by keyboards and screen readers. */}
+        <input
+          type="text"
+          name="website"
+          tabIndex={-1}
+          autoComplete="off"
+          aria-hidden="true"
+          value={website}
+          onChange={(e) => setWebsite(e.target.value)}
+          style={{ position: "absolute", left: "-10000px", top: "auto", width: 1, height: 1, overflow: "hidden" }}
+        />
+
+        <TurnstileWidget onToken={setCaptchaToken} resetSignal={captchaReset} />
+        {errors.captcha && <p className="text-sm text-kampmax-error">{errors.captcha}</p>}
+
         <Button
           type="submit"
           variant="primary"
@@ -582,13 +611,6 @@ function RegisterForm() {
           Sign in
         </Link>
       </p>
-
-      {/* 10-Second Post-Registration Welcome & Feed Customizer */}
-      <PostRegistrationWelcomeModal
-        isOpen={showWelcomeModal}
-        firstName={firstName}
-        onComplete={handleWelcomeComplete}
-      />
     </div>
   );
 }

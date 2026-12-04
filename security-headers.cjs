@@ -65,7 +65,7 @@ function buildCsp({ env = process.env, isDev = false } = {}) {
   const full = [
     ["default-src", "'self'"],
     // Next.js needs inline scripts to hydrate; dev also needs eval for hot reload.
-    ["script-src", "'self'", "'unsafe-inline'", ...(isDev ? ["'unsafe-eval'"] : [])],
+    ["script-src", "'self'", "'unsafe-inline'", "https://challenges.cloudflare.com", ...(isDev ? ["'unsafe-eval'"] : [])],
     ["style-src", "'self'", "'unsafe-inline'"],
     ["img-src", ...images],
     ["font-src", "'self'", "data:"],
@@ -83,7 +83,7 @@ function buildCsp({ env = process.env, isDev = false } = {}) {
     ["worker-src", "'self'", "blob:"],
     ["child-src", "blob:"],
     // Blog and job-post embeds, restricted to the providers the backend sanitizer allows.
-    ["frame-src", "https://www.youtube-nocookie.com", "https://www.youtube.com", "https://player.vimeo.com"],
+    ["frame-src", "https://challenges.cloudflare.com", "https://www.youtube-nocookie.com", "https://www.youtube.com", "https://player.vimeo.com"],
     ["object-src", "'none'"],
     ["base-uri", "'self'"],
     ["form-action", "'self'"],

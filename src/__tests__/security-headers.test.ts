@@ -58,10 +58,14 @@ describe("security headers", () => {
       expect(img).not.toMatch(/ \*( |$)/);
     });
 
-    it("only allows the video providers the blog sanitizer allows, as frames", () => {
+    it("only allows the video providers the blog sanitizer allows, plus the Turnstile check, as frames", () => {
       expect(directive("frame-src")).toBe(
-        "frame-src https://www.youtube-nocookie.com https://www.youtube.com https://player.vimeo.com"
+        "frame-src https://challenges.cloudflare.com https://www.youtube-nocookie.com https://www.youtube.com https://player.vimeo.com"
       );
+    });
+
+    it("loads the Turnstile script from Cloudflare only", () => {
+      expect(directive("script-src")).toContain("https://challenges.cloudflare.com");
     });
 
     it("allows map workers, forbids plugins and framing, and upgrades http in production", () => {

@@ -6,7 +6,7 @@ import {
   ResetPasswordData,
   VerifyOtpData,
 } from "@/types";
-import { apiClient } from "@/lib/api-client";
+import { apiClient, type ApiError } from "@/lib/api-client";
 import { setAccessToken, clearAuthTokens } from "@/lib/auth-storage";
 
 // ============================================================
@@ -29,6 +29,10 @@ export interface AuthResult {
    * so the caller can tell "the session is invalid" from "we couldn't check".
    */
   unreachable?: boolean;
+  /** The server's error name, when it sent one (e.g. EMAIL_NOT_VERIFIED). */
+  code?: string;
+  /** Where the sign-up code was sent. */
+  email?: string;
   user?: AuthUser;
   token?: string; // access token (alias for backward compat)
   accessToken?: string;
@@ -179,27 +183,75 @@ function extractUserFromMeResponse(raw: unknown): AuthUser | null {
 // PUBLIC API — matches future NestJS endpoints
 // ============================================================
 
+/** What the sign-up form sends. The server decides what is valid; it sends back its own wording. */
+export interface RegisterPayload {
+  email: string;
+  username: string;
+  firstName: string;
+  lastName: string;
+  password: string;
+  phone: string;
+  referralCode?: string;
+  /** Honeypot: stays empty for a real person. */
+  website?: string;
+  /** Cloudflare Turnstile token, when the human check is on. */
+  captchaToken?: string;
+}
+
+/** A failed request as an AuthResult, carrying the server's error name (e.g. EMAIL_NOT_VERIFIED). */
+function failure(error: ApiError, fallback: string): AuthResult {
+  const body = error.data as { error?: unknown } | undefined;
+  return {
+    success: false,
+    message: error.message || fallback,
+    code: typeof body?.error === "string" ? body.error : undefined,
+  };
+}
+
+/** The server error that sends a person to the email-code screen. */
+export const EMAIL_NOT_VERIFIED = "EMAIL_NOT_VERIFIED";
+
+/** Maps a sign-in response and keeps the access token in memory. The refresh
+ * token is not in the body: the backend sets it as an httpOnly cookie. */
+function startSession(data: unknown): AuthResult {
+  const mapped = mapAuthResult(data);
+  if (mapped.success && mapped.accessToken) setAccessToken(mapped.accessToken);
+  return mapped;
+}
+
 /**
  * Register a new user.
  * POST /api/v1/auth/register
- * 
- * The backend RegisterDto accepts: email, username, firstName, lastName, password, phone (required, unique), referralCode (optional invite code).
- * DO NOT send: campusId, role, department, level — the backend uses its own RBAC system
- * and will reject requests with unsupported properties (whitelist: true, forbidNonWhitelisted: true).
+ *
+ * The account starts unverified: the backend emails a code and returns no
+ * tokens, so nobody is signed in until `verifyEmail` succeeds.
  */
-export async function register(data: { email: string; username: string; firstName: string; lastName: string; password: string; phone?: string; referralCode?: string }): Promise<AuthResult> {
-  await delay();
-
-  const result = await apiClient.post<{ email: string; username: string; firstName: string; lastName: string; password: string; phone?: string; referralCode?: string }, unknown>("/auth/register", data);
-
-  // If the API client reports an error, return a failure immediately
-  if (result.error) {
-    return { success: false, message: result.error.message ?? "Registration failed." };
-  }
-
-  return mapAuthResult(result.data);
+export async function register(data: RegisterPayload): Promise<AuthResult> {
+  const result = await apiClient.post<RegisterPayload, { email?: string }>("/auth/register", data);
+  if (result.error) return failure(result.error, "Registration failed.");
+  return { success: true, message: null, email: result.data?.email ?? data.email };
 }
 
+/**
+ * Confirm the emailed code. Signs the person in, exactly like login.
+ * POST /api/v1/auth/verify-email
+ */
+export async function verifyEmail(data: { email: string; code: string }): Promise<AuthResult> {
+  const result = await apiClient.post<{ email: string; code: string }, unknown>("/auth/verify-email", data);
+  if (result.error) return failure(result.error, "Verification failed.");
+  return startSession(result.data);
+}
+
+/**
+ * Send a fresh sign-up code. The answer is always the same; the server
+ * applies its own cooldown silently.
+ * POST /api/v1/auth/resend-verification
+ */
+export async function resendVerification(email: string): Promise<AuthResult> {
+  const result = await apiClient.post<{ email: string }, { message?: string }>("/auth/resend-verification", { email });
+  if (result.error) return failure(result.error, "Failed to resend code.");
+  return { success: true, message: result.data?.message ?? null };
+}
 
 /**
  * Login with email and password.
@@ -209,21 +261,8 @@ export async function login(data: LoginData): Promise<AuthResult> {
   await delay();
 
   const result = await apiClient.post<LoginData, unknown>("/auth/login", data);
-
-  // If the API client reports an error, return a failure immediately
-  if (result.error) {
-    return { success: false, message: result.error.message ?? "Login failed." };
-  }
-
-  const mapped = mapAuthResult(result.data);
-
-  // Keep the access token in memory. The refresh token is not in the response:
-  // the backend sets it as an httpOnly cookie the page cannot read.
-  if (mapped.success && mapped.accessToken) {
-    setAccessToken(mapped.accessToken);
-  }
-
-  return mapped;
+  if (result.error) return failure(result.error, "Login failed.");
+  return startSession(result.data);
 }
 
 
@@ -237,7 +276,8 @@ export async function forgotPassword(
   await delay();
 
   const result = await apiClient.post<ForgotPasswordData, AuthResult>("/auth/forgot-password", data);
-  return mapAuthResult(result.error ?? result.data);
+  if (result.error) return failure(result.error, "Failed to send password reset.");
+  return mapAuthResult(result.data);
 }
 
 /**

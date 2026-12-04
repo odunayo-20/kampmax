@@ -8,6 +8,8 @@ vi.mock("@/services/auth", () => ({
   getCurrentSession: vi.fn(),
   login: vi.fn(),
   register: vi.fn(),
+  verifyEmail: vi.fn(),
+  resendVerification: vi.fn(),
   logout: vi.fn(),
   forgotPassword: vi.fn(),
   verifyOtp: vi.fn(),
@@ -197,5 +199,44 @@ describe("AuthProvider session restore", () => {
     });
 
     expect(out.textContent).toBe("authenticated:Ada");
+  });
+});
+
+describe("sign-up needs the emailed code", () => {
+  function Actions() {
+    const { status, user, register, verifyEmail } = useAuth();
+    return (
+      <div>
+        <p data-testid="state">{`${status}:${user?.name ?? "-"}`}</p>
+        <button onClick={() => void register({} as never)}>register</button>
+        <button onClick={() => void verifyEmail("ada@example.com", "123456")}>verify</button>
+      </div>
+    );
+  }
+
+  it("register signs nobody in; verifyEmail does", async () => {
+    vi.mocked(authService.register).mockResolvedValue({ success: true, message: null, email: "ada@example.com" });
+    vi.mocked(authService.verifyEmail).mockResolvedValue({
+      success: true,
+      message: null,
+      user: ada,
+      accessToken: "access",
+    });
+    render(
+      <AuthProvider>
+        <Actions />
+      </AuthProvider>
+    );
+    const state = screen.getByTestId("state");
+    await waitFor(() => expect(state.textContent).toBe("unauthenticated:-"));
+
+    await act(async () => screen.getByText("register").click());
+    expect(state.textContent).toBe("unauthenticated:-");
+    expect(getAccessToken()).toBeNull();
+
+    await act(async () => screen.getByText("verify").click());
+    await waitFor(() => expect(state.textContent).toBe("authenticated:Ada"));
+    expect(getAccessToken()).toBe("access");
+    expect(getRememberedUser()?.id).toBe("u1");
   });
 });

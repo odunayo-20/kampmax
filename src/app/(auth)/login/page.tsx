@@ -8,24 +8,10 @@ import { Button } from "@/components/ui";
 import { Input } from "@/components/ui/Input";
 import { PasswordInput } from "@/components/ui/PasswordInput";
 import { useAuth } from "@/lib/auth-context";
+import { safeReturnTo, verifyEmailUrl } from "@/lib/return-to";
+import { EMAIL_NOT_VERIFIED } from "@/services/auth";
 
-/**
- * Returns a safe destination after login. Only allows local, non-external
- * paths (prevents open-redirect). Unknown params fall back to /home.
- */
-export function safeReturnTo(raw: string | null): string {
-  if (
-    !raw ||
-    !raw.startsWith("/") ||
-    raw.startsWith("//") ||
-    raw.includes("://") ||
-    raw.includes("\\") ||
-    raw.startsWith("/api")
-  ) {
-    return "/home";
-  }
-  return raw;
-}
+export { safeReturnTo };
 
 export default function LoginPage() {
   return (
@@ -77,6 +63,9 @@ function LoginForm() {
       const result = await login(email.trim(), password);
       if (result.success) {
         router.push(returnTo);
+      } else if (result.code === EMAIL_NOT_VERIFIED) {
+        // A fresh code was already emailed; finish verifying first.
+        router.push(verifyEmailUrl(email, returnTo));
       } else {
         setErrors({ general: result.message ?? "Login failed." });
       }

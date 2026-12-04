@@ -1,97 +1,29 @@
 "use client";
 
-import { Suspense, useState, FormEvent, useRef, useEffect, useCallback } from "react";
+import { Suspense, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { ArrowLeft, CheckCircle2 } from "lucide-react";
 import { Button } from "@/components/ui";
+import { OtpInput, OTP_LENGTH, useResendTimer } from "@/components/auth/OtpInput";
 import { useAuth } from "@/lib/auth-context";
-import { cn } from "@/lib/utils";
-
-const OTP_LENGTH = 6;
 
 function VerifyOtpForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const email = searchParams.get("email") || "";
-  const purpose = searchParams.get("purpose") || "reset";
 
   const { verifyOtp, resendOtp } = useAuth();
 
-  const [code, setCode] = useState<string[]>(new Array(OTP_LENGTH).fill(""));
+  const [code, setCode] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
   const [success, setSuccess] = useState(false);
-  const [resendTimer, setResendTimer] = useState(30);
+  const resend = useResendTimer();
   const [resending, setResending] = useState(false);
 
-  const inputRefs = useRef<(HTMLInputElement | null)[]>([]);
-
-  useEffect(() => {
-    inputRefs.current[0]?.focus();
-  }, []);
-
-  useEffect(() => {
-    if (resendTimer <= 0) return;
-    const timer = setTimeout(() => setResendTimer((t) => t - 1), 1000);
-    return () => clearTimeout(timer);
-  }, [resendTimer]);
-
-  const handleChange = useCallback(
-    (index: number, value: string) => {
-      if (!/^\d*$/.test(value)) return;
-
-      const newCode = [...code];
-      newCode[index] = value.slice(-1);
-      setCode(newCode);
-      setError("");
-
-      if (value && index < OTP_LENGTH - 1) {
-        inputRefs.current[index + 1]?.focus();
-      }
-
-      if (newCode.every((d) => d !== "")) {
-        handleSubmit(newCode.join(""));
-      }
-    },
-    [code]
-  );
-
-  const handleKeyDown = useCallback(
-    (index: number, key: string) => {
-      if (key === "Backspace" && !code[index] && index > 0) {
-        inputRefs.current[index - 1]?.focus();
-      }
-    },
-    [code]
-  );
-
-  const handlePaste = useCallback(
-    (e: React.ClipboardEvent) => {
-      e.preventDefault();
-      const pasted = e.clipboardData.getData("text").replace(/\D/g, "").slice(0, OTP_LENGTH);
-      if (!pasted) return;
-
-      const newCode = [...code];
-      for (let i = 0; i < pasted.length; i++) {
-        newCode[i] = pasted[i];
-      }
-      setCode(newCode);
-
-      const nextEmpty = newCode.findIndex((d) => d === "");
-      const focusIndex = nextEmpty === -1 ? OTP_LENGTH - 1 : nextEmpty;
-      inputRefs.current[focusIndex]?.focus();
-
-      if (newCode.every((d) => d !== "")) {
-        handleSubmit(newCode.join(""));
-      }
-    },
-    [code]
-  );
-
-  async function handleSubmit(otpCode?: string) {
-    const codeToVerify = otpCode || code.join("");
-    if (codeToVerify.length !== OTP_LENGTH) {
+  async function handleSubmit(otpCode = code) {
+    if (otpCode.length !== OTP_LENGTH) {
       setError("Please enter the complete 6-digit code.");
       return;
     }
@@ -100,7 +32,7 @@ function VerifyOtpForm() {
     setError("");
 
     try {
-      const result = await verifyOtp(email, codeToVerify);
+      const result = await verifyOtp(email, otpCode);
       if (result.success) {
         setSuccess(true);
         setTimeout(() => {
@@ -108,8 +40,7 @@ function VerifyOtpForm() {
         }, 1500);
       } else {
         setError(result.message ?? "Verification failed.");
-        setCode(new Array(OTP_LENGTH).fill(""));
-        inputRefs.current[0]?.focus();
+        setCode("");
       }
     } catch {
       setError("Something went wrong. Please try again.");
@@ -122,9 +53,8 @@ function VerifyOtpForm() {
     setResending(true);
     try {
       await resendOtp(email);
-      setResendTimer(30);
-      setCode(new Array(OTP_LENGTH).fill(""));
-      inputRefs.current[0]?.focus();
+      resend.restart();
+      setCode("");
     } catch {
       // silent
     } finally {
@@ -177,37 +107,23 @@ function VerifyOtpForm() {
         </div>
       )}
 
-      <div className="flex justify-center gap-3">
-        {code.map((digit, i) => (
-          <input
-            key={i}
-            ref={(el) => { inputRefs.current[i] = el; }}
-            type="text"
-            inputMode="numeric"
-            maxLength={1}
-            value={digit}
-            onChange={(e) => handleChange(i, e.target.value)}
-            onKeyDown={(e) => handleKeyDown(i, e.key)}
-            onPaste={i === 0 ? handlePaste : undefined}
-            disabled={loading}
-            className={cn(
-              "w-12 h-14 text-center text-xl font-bold rounded-lg border transition-colors",
-              "focus:outline-none focus:ring-1",
-              digit
-                ? "border-kampmax-blue bg-kampmax-blue/10 text-kampmax-text"
-                : "border-kampmax-border bg-white text-kampmax-text",
-              error && "border-kampmax-error"
-            )}
-          />
-        ))}
-      </div>
+      <OtpInput
+        value={code}
+        onChange={(v) => {
+          setCode(v);
+          setError("");
+        }}
+        onComplete={handleSubmit}
+        disabled={loading}
+        hasError={!!error}
+      />
 
       <Button
         variant="primary"
         size="lg"
         className="w-full"
         onClick={() => handleSubmit()}
-        disabled={loading || code.some((d) => d === "")}
+        disabled={loading || code.length !== OTP_LENGTH}
       >
         {loading ? (
           <span className="flex items-center gap-2">
@@ -220,10 +136,10 @@ function VerifyOtpForm() {
       </Button>
 
       <div className="text-center">
-        {resendTimer > 0 ? (
+        {resend.left > 0 ? (
           <p className="text-sm text-kampmax-text-secondary">
             Resend code in{" "}
-            <span className="font-medium text-kampmax-text">{resendTimer}s</span>
+            <span className="font-medium text-kampmax-text">{resend.left}s</span>
           </p>
         ) : (
           <button

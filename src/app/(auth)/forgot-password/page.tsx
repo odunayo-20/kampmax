@@ -7,6 +7,8 @@ import { ArrowLeft, Mail, CheckCircle2 } from "lucide-react";
 import { Button } from "@/components/ui";
 import { Input } from "@/components/ui/Input";
 import { useAuth } from "@/lib/auth-context";
+import { verifyEmailUrl } from "@/lib/return-to";
+import { EMAIL_NOT_VERIFIED } from "@/services/auth";
 
 export default function ForgotPasswordPage() {
   const router = useRouter();
@@ -41,6 +43,8 @@ export default function ForgotPasswordPage() {
       const result = await forgotPassword(email.trim());
       if (result.success) {
         setSent(true);
+      } else if (result.code === EMAIL_NOT_VERIFIED) {
+        router.push(verifyEmailUrl(email));
       } else {
         setError(result.message ?? "Failed to send password reset.");
       }
