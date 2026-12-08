@@ -75,6 +75,8 @@ function buildCsp({ env = process.env, isDev = false } = {}) {
       api,
       // MapLibre loads its style, tiles, sprites and glyphs from MapTiler.
       "https://api.maptiler.com",
+      // Sentry error reports from the browser (the project's EU ingest host).
+      "https://*.ingest.de.sentry.io",
       posthog,
       ...(isDev ? ["ws://localhost:*", "http://localhost:*"] : []),
     ],

@@ -1,4 +1,5 @@
 import type { NextConfig } from "next";
+import { withSentryConfig } from "@sentry/nextjs/config";
 import pkg from "./package.json";
 import { securityHeaders } from "./security-headers.cjs";
 import { ADMIN_PATH, ADMIN_ROUTE } from "./src/lib/admin/path";
@@ -18,7 +19,7 @@ if (process.env.NODE_ENV === "production" && ADMIN_PATH === ADMIN_ROUTE) {
 }
 
 const nextConfig: NextConfig = {
-  env: { NEXT_PUBLIC_APP_VERSION: pkg.version },
+  env: { NEXT_PUBLIC_APP_VERSION: pkg.version, NEXT_PUBLIC_APP_RELEASE: process.env.VERCEL_GIT_COMMIT_SHA ?? "" },
   images: {
     remotePatterns: [
       ...extraMediaHosts,
@@ -78,4 +79,11 @@ const nextConfig: NextConfig = {
   },
 };
 
-export default nextConfig;
+export default withSentryConfig(nextConfig, {
+  org: "mecbilltech",
+  project: "kampmax-prototype",
+  silent: !process.env.CI,
+  release: { name: process.env.VERCEL_GIT_COMMIT_SHA },
+  // Uploads source maps at build time when SENTRY_AUTH_TOKEN is set (never commit it).
+  authToken: process.env.SENTRY_AUTH_TOKEN,
+});

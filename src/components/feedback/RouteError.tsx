@@ -1,5 +1,6 @@
 "use client";
 
+import * as Sentry from "@sentry/nextjs";
 import Link from "next/link";
 import { useEffect, useRef } from "react";
 import { AlertTriangle, Home, LifeBuoy, RotateCw, Wallet } from "lucide-react";
@@ -91,6 +92,7 @@ export function RouteError({
   useEffect(() => {
     // Keep the details for developers, never for the screen.
     console.error(error);
+    Sentry.captureException(error);
     // Move focus so keyboard and screen-reader users land on the problem.
     heading.current?.focus();
   }, [error]);
