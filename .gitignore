@@ -23,3 +23,6 @@ Thumbs.db
 *.log
 *.bak
 *.tsbuildinfo
+
+# gitleaks scan output
+gitleaks*report.json

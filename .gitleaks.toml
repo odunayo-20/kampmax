@@ -1,0 +1,11 @@
+title = "Kampmax prototype gitleaks config"
+
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Build output and test fixtures, not real secrets"
+paths = [
+  '''(^|/)\.next/''',
+  '''src/services/__tests__/booking\.test\.ts''',
+]
