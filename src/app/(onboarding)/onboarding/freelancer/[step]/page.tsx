@@ -14,6 +14,7 @@ import { StepAvailability } from "@/components/freelancer/StepAvailability";
 import { StepPreferences } from "@/components/freelancer/StepPreferences";
 import { StepReview } from "@/components/freelancer/StepReview";
 import { useAuth } from "@/lib/auth-context";
+import { useRequireSignIn } from "@/hooks/use-require-sign-in";
 import { getFriendlyErrorMessage } from "@/lib/error-messages";
 import {
   createFlApplicationApi,
@@ -72,6 +73,7 @@ export default function FreelancerOnboardingStepPage() {
   const router = useRouter();
   const params = useParams();
   const { user } = useAuth();
+  useRequireSignIn();
   const userId = user?.id ?? null;
   const currentStep = parseInt(params.step as string, 10) as FreelancerOnboardingStepId;
 

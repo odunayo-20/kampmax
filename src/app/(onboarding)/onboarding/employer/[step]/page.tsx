@@ -9,6 +9,7 @@ import { StepContact } from "@/components/employer/StepContact";
 import { StepPreferences } from "@/components/employer/StepPreferences";
 import { StepReview } from "@/components/employer/StepReview";
 import { useAuth } from "@/lib/auth-context";
+import { useRequireSignIn } from "@/hooks/use-require-sign-in";
 import { getFriendlyErrorMessage } from "@/lib/error-messages";
 import { createEmployerProfileApi, employerDraftToCreateDto } from "@/services/employer";
 import { employerDraftFromSaved, employerDraftToSaved } from "@/services/employer-onboarding";
@@ -55,6 +56,7 @@ export default function EmployerOnboardingStepPage() {
   const router = useRouter();
   const params = useParams();
   const { user } = useAuth();
+  useRequireSignIn();
   const userId = user?.id ?? null;
   const currentStep = parseInt(params.step as string, 10) as EmployerOnboardingStepId;
 
