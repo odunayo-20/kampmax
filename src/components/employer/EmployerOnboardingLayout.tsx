@@ -19,6 +19,7 @@ interface EmployerOnboardingLayoutProps {
   onSaveDraft: () => Promise<void>;
   onNext: () => void;
   onBack: () => void;
+  onStepClick?: (step: EmployerOnboardingStepId) => void;
   onSubmit?: () => void;
   canSubmit?: boolean;
   isSaving?: boolean;
@@ -34,6 +35,7 @@ export function EmployerOnboardingLayout({
   onSaveDraft,
   onNext,
   onBack,
+  onStepClick,
   onSubmit,
   canSubmit = false,
   isSaving = false,
@@ -67,7 +69,7 @@ export function EmployerOnboardingLayout({
             Back to Profiles
           </Link>
 
-          <EmployerStepIndicator currentStep={currentStep} completedSteps={stepList} />
+          <EmployerStepIndicator currentStep={currentStep} completedSteps={stepList} onStepClick={onStepClick} />
 
           <div className="mt-6">
             <h1 className="text-2xl font-bold text-kampmax-text">Become an Employer</h1>
@@ -86,6 +88,7 @@ export function EmployerOnboardingLayout({
                 currentStep={currentStep}
                 status={status}
                 completedSteps={stepList}
+                onStepClick={onStepClick}
               />
             </div>
           </aside>

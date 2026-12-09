@@ -318,6 +318,7 @@ export default function ServiceProviderOnboardingStepPage() {
       onSaveDraft={handleSaveDraft}
       onNext={() => void handleNext()}
       onBack={() => void handleBack()}
+      onStepClick={(s) => void handleEditStep(s)}
       onSubmit={handleSubmit}
       canSubmit={termsAccepted && isApplicationComplete(shown)}
       isSaving={saving}

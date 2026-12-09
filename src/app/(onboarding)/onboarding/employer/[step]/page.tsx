@@ -271,6 +271,7 @@ export default function EmployerOnboardingStepPage() {
       onSaveDraft={handleSaveDraft}
       onNext={() => void handleNext()}
       onBack={() => void handleBack()}
+      onStepClick={(s) => void handleEditStep(s)}
       onSubmit={handleSubmit}
       canSubmit
       isSaving={saving}

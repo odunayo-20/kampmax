@@ -216,6 +216,15 @@ export default function FreelancerOnboardingStepPage() {
     router.push(`/onboarding/freelancer/${prevStep}`);
   }, [currentStep, draft, router, flush]);
 
+  const handleJump = useCallback(
+    async (step: FreelancerOnboardingStepId) => {
+      if (!draft || step === currentStep) return;
+      if (!(await flush(step))) return;
+      router.push(`/onboarding/freelancer/${step}`);
+    },
+    [currentStep, draft, router, flush]
+  );
+
   const handleSubmit = useCallback(async () => {
     if (!draft) return;
     setSubmitting(true);
@@ -297,6 +306,7 @@ export default function FreelancerOnboardingStepPage() {
       onSaveDraft={handleSaveDraft}
       onNext={() => void handleNext()}
       onBack={() => void handleBack()}
+      onStepClick={(s) => void handleJump(s)}
       onSubmit={handleSubmit}
       canSubmit
       isSaving={saving}

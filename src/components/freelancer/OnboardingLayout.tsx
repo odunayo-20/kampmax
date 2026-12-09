@@ -16,6 +16,7 @@ interface OnboardingLayoutProps {
   onSaveDraft: () => Promise<void>;
   onNext: () => void;
   onBack: () => void;
+  onStepClick?: (step: FreelancerOnboardingStepId) => void;
   onSubmit?: () => void;
   canSubmit?: boolean;
   isSaving?: boolean;
@@ -31,6 +32,7 @@ export function OnboardingLayout({
   onSaveDraft,
   onNext,
   onBack,
+  onStepClick,
   onSubmit,
   canSubmit = false,
   isSaving = false,
@@ -64,7 +66,7 @@ export function OnboardingLayout({
             Back to Profiles
           </Link>
 
-          <OnboardingStepIndicator currentStep={currentStep} completedSteps={stepList} />
+          <OnboardingStepIndicator currentStep={currentStep} completedSteps={stepList} onStepClick={onStepClick} />
 
           <div className="mt-6">
             <h1 className="text-2xl font-bold text-kampmax-text">
@@ -85,6 +87,7 @@ export function OnboardingLayout({
                 currentStep={currentStep}
                 status={status}
                 completedSteps={stepList}
+                onStepClick={onStepClick}
               />
             </div>
           </aside>

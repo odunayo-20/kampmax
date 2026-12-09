@@ -2,6 +2,7 @@
 
 import { ChevronRight, Check, Loader2 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { canJumpToStep } from "@/lib/onboarding-steps";
 import {
   EMPLOYER_ONBOARDING_STEP_LABELS,
   EMPLOYER_ONBOARDING_STEP_DESCRIPTIONS,
@@ -14,6 +15,8 @@ interface EmployerOnboardingProgressProps {
   status?: EmployerOnboardingStatus | null;
   completedSteps?: EmployerOnboardingStepId[];
   className?: string;
+  /** When given, finished and earlier steps become buttons that jump back to them. */
+  onStepClick?: (step: EmployerOnboardingStepId) => void;
 }
 
 const STEP_GROUPS: { label: string; steps: EmployerOnboardingStepId[] }[] = [
@@ -30,6 +33,7 @@ export function EmployerOnboardingProgress({
   status,
   completedSteps = [],
   className,
+  onStepClick,
 }: EmployerOnboardingProgressProps) {
   const isBlocking = status && BLOCKING_STATUSES.includes(status as EmployerOnboardingStatus);
 
@@ -73,11 +77,16 @@ export function EmployerOnboardingProgress({
               const isCurrent = step === currentStep;
               const isFuture = !isCompleted && !isCurrent;
 
+              const jumpable = !!onStepClick && canJumpToStep(step, currentStep, completedSteps);
+              const Row = jumpable ? "button" : "div";
+
               return (
-                <div
+                <Row
                   key={step}
+                  {...(jumpable ? { type: "button" as const, onClick: () => onStepClick?.(step) } : {})}
                   className={cn(
                     "w-full flex items-center gap-3 p-3 rounded-lg transition-all duration-200 text-left",
+                    jumpable && "cursor-pointer hover:shadow-sm hover:border-primary-300",
                     isCurrent
                       ? "bg-primary-50 border border-primary-200 ring-1 ring-primary-500"
                       : isCompleted
@@ -109,7 +118,7 @@ export function EmployerOnboardingProgress({
                   </div>
                   {isCurrent && <ChevronRight className="h-5 w-5 text-primary-600 flex-shrink-0" />}
                   {isCompleted && !isCurrent && <Check className="h-5 w-5 text-success-600 flex-shrink-0" />}
-                </div>
+                </Row>
               );
             })}
           </div>
@@ -123,9 +132,11 @@ export function EmployerOnboardingProgress({
 export function EmployerStepIndicator({
   currentStep,
   completedSteps = [],
+  onStepClick,
 }: {
   currentStep: EmployerOnboardingStepId;
   completedSteps?: EmployerOnboardingStepId[];
+  onStepClick?: (step: EmployerOnboardingStepId) => void;
 }) {
   const allSteps: EmployerOnboardingStepId[] = [1, 2, 3, 4, 5];
 
@@ -139,10 +150,17 @@ export function EmployerStepIndicator({
         const isCompleted = completedSteps.includes(step);
         const isCurrent = step === currentStep;
 
+        const jumpable = !!onStepClick && canJumpToStep(step, currentStep, completedSteps);
+        const Dot = jumpable ? "button" : "div";
+
         return (
           <div key={step} className="flex items-center flex-shrink-0">
-            <div
+            <Dot
+              {...(jumpable
+                ? { type: "button" as const, onClick: () => onStepClick?.(step), "aria-label": `Go to step ${step}` }
+                : {})}
               className={cn(
+                jumpable && "cursor-pointer hover:ring-2 hover:ring-primary-300",
                 "flex h-8 w-8 items-center justify-center rounded-full text-xs font-semibold transition-colors",
                 isCompleted
                   ? "bg-success-600 text-white"
@@ -153,7 +171,7 @@ export function EmployerStepIndicator({
               aria-current={isCurrent ? "step" : undefined}
             >
               {isCompleted ? <Check className="h-4 w-4" /> : <span>{step}</span>}
-            </div>
+            </Dot>
             {index < allSteps.length - 1 && (
               <div
                 className={cn(
