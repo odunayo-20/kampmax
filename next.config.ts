@@ -26,8 +26,6 @@ const nextConfig: NextConfig = {
       { protocol: "https", hostname: "images.unsplash.com" },
       // Where uploaded pictures live (the R2 bucket's custom domain). Keep in step with security-headers.cjs.
       { protocol: "https", hostname: "media.kampmax.com" },
-      { protocol: "https", hostname: "*.r2.cloudflarestorage.com" },
-      { protocol: "https", hostname: "*.r2.dev" },
       // Locally stored uploads in development (backend STORAGE_PROVIDER=local).
       { protocol: "http", hostname: "localhost" },
     ],

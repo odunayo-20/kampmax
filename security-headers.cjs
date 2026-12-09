@@ -57,8 +57,7 @@ function buildCsp({ env = process.env, isDev = false } = {}) {
     "https://images.unsplash.com",
     // Where uploaded pictures live (the R2 bucket's custom domain). Keep in step with next.config.ts.
     "https://media.kampmax.com",
-    "https://*.r2.dev",
-    "https://*.r2.cloudflarestorage.com",
+    // Any other image host goes in NEXT_PUBLIC_MEDIA_HOSTS, named exactly (no wildcards).
     ...media,
   ];
 
