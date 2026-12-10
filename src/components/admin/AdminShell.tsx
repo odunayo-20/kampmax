@@ -56,6 +56,7 @@ const SEGMENT_TO_KEY: Record<string, AdminNavItemKey> = {
   permissions: "permissions",
   team: "team",
   "audit-logs": "auditLogs",
+  "chat-access": "chatAccess",
   security: "security",
   support: "support",
   "contact-messages": "contactMessages",

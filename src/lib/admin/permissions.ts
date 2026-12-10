@@ -43,6 +43,7 @@ export type AdminNavItemKey =
   | "permissions"
   | "team"
   | "auditLogs"
+  | "chatAccess"
   | "freelancers"
   | "serviceProviders"
   | "employers"
@@ -71,7 +72,7 @@ export const ROLE_NAV_ACCESS: Record<AdminRole, AdminNavItemKey[] | "*"> = {
 };
 
 /** Sections only a Super Admin may open, whatever the role table says. */
-const SUPER_ADMIN_ONLY: ReadonlySet<AdminNavItemKey> = new Set(["team"]);
+const SUPER_ADMIN_ONLY: ReadonlySet<AdminNavItemKey> = new Set(["team", "chatAccess"]);
 
 export function canSeeSection(
   role: AdminRole,

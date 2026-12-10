@@ -15,6 +15,7 @@ import {
   PieChart,
   Receipt,
   Scale,
+  MessageSquareText,
   ScrollText,
   Settings,
   ShieldCheck,
@@ -168,6 +169,7 @@ export const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
       { key: "settings", href: "/admin/settings", label: "Settings", icon: Settings },
       { key: "security", href: "/admin/security", label: "Security Center", icon: Fingerprint },
       { key: "auditLogs", href: "/admin/audit-logs", label: "Audit Logs", icon: ScrollText },
+      { key: "chatAccess", href: "/admin/chat-access", label: "Chat Access Log", icon: MessageSquareText },
     ],
   },
 ];

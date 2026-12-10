@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { Loader2, Lock, MessageSquareText } from "lucide-react";
 import { apiClient } from "@/lib/api-client";
+import { CASE_CHAT_PURPOSES, canOpenChat, type CaseChatPurpose } from "@/lib/admin/case-chats";
 import { cn, formatDateTime } from "@/lib/utils";
 
 type CaseType = "SUPPORT_TICKET" | "ORDER" | "ENGAGEMENT" | "BOOKING" | "ACCOMMODATION_REPORT";
@@ -29,8 +30,6 @@ interface OpenedChat {
   total: number;
   scope: View;
 }
-
-const MIN_REASON = 5;
 
 export function CaseChatsPanel({ caseType, caseId }: { caseType: CaseType; caseId: string }) {
   const [chats, setChats] = useState<CaseChat[]>([]);
@@ -71,7 +70,8 @@ export function CaseChatsPanel({ caseType, caseId }: { caseType: CaseType; caseI
 }
 
 function ChatRow({ chat }: { chat: CaseChat }) {
-  const [reason, setReason] = useState("");
+  const [purpose, setPurpose] = useState<CaseChatPurpose | "">("");
+  const [note, setNote] = useState("");
   const [opened, setOpened] = useState<OpenedChat | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -79,9 +79,9 @@ function ChatRow({ chat }: { chat: CaseChat }) {
   const open = async (view: View) => {
     setLoading(true);
     setError(null);
-    const { data, error: failed } = await apiClient.post<{ reason: string; view: View }, OpenedChat>(
+    const { data, error: failed } = await apiClient.post<{ purpose: string; note?: string; view: View }, OpenedChat>(
       `/admin/case-chats/${chat.id}/open`,
-      { reason: reason.trim(), view },
+      { purpose, note: note.trim() || undefined, view },
     );
     setLoading(false);
     if (failed) {
@@ -105,19 +105,32 @@ function ChatRow({ chat }: { chat: CaseChat }) {
           <label className="text-xs font-medium text-kampmax-text" htmlFor={`why-${chat.id}`}>
             Why are you opening this chat?
           </label>
-          <textarea
+          <select
             id={`why-${chat.id}`}
-            value={reason}
-            onChange={(e) => setReason(e.target.value)}
+            value={purpose}
+            onChange={(e) => setPurpose(e.target.value as CaseChatPurpose | "")}
+            className="mt-1 w-full rounded-lg border border-kampmax-border bg-white px-3 py-2 text-xs focus:border-kampmax-blue focus:outline-none focus:ring-1 focus:ring-kampmax-blue"
+          >
+            <option value="">Choose a reason</option>
+            {CASE_CHAT_PURPOSES.map((p) => (
+              <option key={p.value} value={p.value}>
+                {p.label}
+              </option>
+            ))}
+          </select>
+          <textarea
+            aria-label="Note"
+            value={note}
+            onChange={(e) => setNote(e.target.value)}
             maxLength={200}
             rows={2}
-            placeholder="e.g. Buyer says the seller asked to pay outside the app"
-            className="mt-1 w-full resize-none rounded-lg border border-kampmax-border px-3 py-2 text-xs focus:border-kampmax-blue focus:outline-none focus:ring-1 focus:ring-kampmax-blue"
+            placeholder={purpose === "OTHER" ? "Say why" : "Add a note (optional)"}
+            className="mt-2 w-full resize-none rounded-lg border border-kampmax-border px-3 py-2 text-xs focus:border-kampmax-blue focus:outline-none focus:ring-1 focus:ring-kampmax-blue"
           />
           {error && <p className="mt-1 text-xs text-kampmax-error">{error}</p>}
           <button
             type="button"
-            disabled={loading || reason.trim().length < MIN_REASON}
+            disabled={loading || !canOpenChat(purpose, note)}
             onClick={() => void open("window")}
             className="mt-2 inline-flex h-8 items-center gap-1.5 rounded-md bg-kampmax-navy px-3 text-xs font-medium text-white hover:bg-kampmax-navy-light disabled:opacity-50"
           >
