@@ -4,7 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { ArrowLeft, Calendar, ChevronRight, MapPin, Ticket } from "lucide-react";
 import { PageContainer } from "@/components/layout/PageContainer";
-import { useMyTickets } from "@/hooks/use-events";
+import { useMyGifts, useMyTickets } from "@/hooks/use-events";
 import { cn } from "@/lib/utils";
 import { eventDate, eventOver, eventTime, startsIn } from "@/components/events/event-format";
 import type { MyTicket } from "@/types/event-ticketing";
@@ -22,6 +22,8 @@ const startOf = (t: MyTicket) => Date.parse(t.event.startsAt) || 0;
 export default function MyTicketsPage() {
   const { data, isPending, isError, refetch } = useMyTickets();
   const tickets = data ?? [];
+  const gifts = useMyGifts().data ?? [];
+  const waiting = gifts.filter((g) => g.status === "PENDING").length;
   const [now] = useState(() => Date.now());
   const isUpcoming = (t: MyTicket) =>
     t.status === "VALID" && t.event.status === "ACTIVE" && !eventOver(t.event, now);
@@ -37,6 +39,13 @@ export default function MyTicketsPage() {
         </Link>
         <h1 className="text-xl font-bold text-neutral-900">My Tickets</h1>
       </div>
+
+      {gifts.length > 0 && (
+        <Link href="/tickets/gifts" className="flex items-center justify-between rounded-2xl bg-white p-3.5 text-sm font-semibold text-neutral-800 shadow-sm">
+          {waiting > 0 ? `Gifts I sent · ${waiting} waiting to be claimed` : "Gifts I sent"}
+          <ChevronRight className="h-4 w-4 text-neutral-400" />
+        </Link>
+      )}
 
       {isPending ? (
         <div className="space-y-3" aria-busy="true">

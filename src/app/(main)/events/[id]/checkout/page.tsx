@@ -73,7 +73,10 @@ export default function EventCheckoutPage({ params }: PageProps) {
   // Someone who already holds a ticket can only buy for a friend.
   const giving = event.attending || forFriend;
   const recipient = giving ? recipientHandle(friend) : undefined;
-  const sent = purchase.data?.giftedBy ? purchase.data : undefined;
+  const result = purchase.data;
+  const waiting = result && "pendingGift" in result ? result.pendingGift : undefined;
+  const given = result && "giftedBy" in result && result.giftedBy ? result : undefined;
+  const sent = waiting ?? given;
 
   function pay() {
     if (!tier || purchase.isPending || (giving && !recipient)) return;
@@ -81,8 +84,8 @@ export default function EventCheckoutPage({ params }: PageProps) {
       { tierId: tier.id, recipient: recipient ?? undefined },
       {
         // A gift is not ours to open: the code is the friend's alone.
-        onSuccess: (ticket) => {
-          if (!ticket.giftedBy) router.replace(`/events/${id}/success?ticket=${ticket.id}`);
+        onSuccess: (res) => {
+          if ("id" in res && !res.giftedBy) router.replace(`/events/${id}/success?ticket=${res.id}`);
         },
       }
     );
@@ -118,13 +121,32 @@ export default function EventCheckoutPage({ params }: PageProps) {
 
         {sent && (
           <section className="space-y-2 rounded-2xl bg-white p-4 text-center shadow-sm">
-            <h2 className="text-sm font-bold text-neutral-900">Ticket sent</h2>
-            <p className="text-sm text-neutral-600">
-              {sent.holderName} now has a ticket for {event.title}. They will find it under their tickets.
-            </p>
-            <Link href={`/events/${id}`} className="inline-block text-xs font-semibold text-primary-700">
-              Back to event
-            </Link>
+            <h2 className="text-sm font-bold text-neutral-900">{waiting ? "Gift sent" : "Ticket sent"}</h2>
+            {waiting ? (
+              <>
+                <p className="text-sm text-neutral-600">
+                  We emailed {waiting.email} a link to claim the ticket. When they sign up with that address it appears
+                  under their tickets.
+                </p>
+                <p className="text-sm text-neutral-600">
+                  If it is not claimed before the event starts
+                  {waiting.total > 0 ? `, ${naira(waiting.total)} goes back to your wallet` : ", the seat is released"}.
+                  You can take it back any time before.
+                </p>
+                <Link href="/tickets/gifts" className="inline-block text-xs font-semibold text-primary-700">
+                  See gifts I sent
+                </Link>
+              </>
+            ) : (
+              <p className="text-sm text-neutral-600">
+                {given?.holderName} now has a ticket for {event.title}. They will find it under their tickets.
+              </p>
+            )}
+            <div>
+              <Link href={`/events/${id}`} className="inline-block text-xs font-semibold text-primary-700">
+                Back to event
+              </Link>
+            </div>
           </section>
         )}
 
@@ -164,7 +186,7 @@ export default function EventCheckoutPage({ params }: PageProps) {
           {giving && (
             <Input
               label="Friend's email or username"
-              hint="They need a Kampmax account. You pay and the ticket goes to them."
+              hint="You pay and the ticket goes to them. With an email and no account yet, we send them a link to claim it."
               value={friend}
               onChange={(e) => setFriend(e.target.value)}
               autoComplete="off"

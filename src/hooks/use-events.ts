@@ -13,24 +13,29 @@ import {
   applyOrganizerApi,
   approveOrganizerApi,
   cancelEventApi,
+  cancelGiftApi,
   checkInApi,
+  claimGiftsApi,
   createEventApi,
   exportAttendanceApi,
   getAttendanceApi,
   getEventApi,
   getEventDashboardApi,
+  getGiftPreviewApi,
   getManagedEventApi,
   getMyTicketApi,
   getOrganizerStatusApi,
   listAttendeesApi,
   listEventsApi,
   listMyEventsApi,
+  listMyGiftsApi,
   listMyTicketsApi,
   listOrganizerApplicationsApi,
   purchaseTicketApi,
   transferTicketApi,
   rejectOrganizerApi,
   removeTierApi,
+  resendGiftApi,
   settleEventApi,
   suspendOrganizerApi,
   updateEventApi,
@@ -102,8 +107,51 @@ export function usePurchaseTicket(eventId: string) {
       }, 1500);
       queryClient.invalidateQueries({ queryKey: eventKeys.all });
       queryClient.invalidateQueries({ queryKey: ticketKeys.all });
+      queryClient.invalidateQueries({ queryKey: GIFTS_KEY });
       queryClient.invalidateQueries({ queryKey: ["wallet"] });
       queryClient.invalidateQueries({ queryKey: ["notifications"] });
+    },
+  });
+}
+
+const GIFTS_KEY = ["ticket-gifts"] as const;
+
+/** Tickets I bought for people who had no account yet. */
+export function useMyGifts() {
+  const { user } = useAuth();
+  return useQuery({
+    queryKey: [...GIFTS_KEY, user?.id ?? ""],
+    queryFn: listMyGiftsApi,
+    enabled: Boolean(user?.id),
+  });
+}
+
+/** Taking a gift back or sending its email again; both change what the buyer's list and wallet show. */
+export function useGiftAction(action: "cancel" | "resend") {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => (action === "cancel" ? cancelGiftApi(id) : resendGiftApi(id)),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: GIFTS_KEY });
+      queryClient.invalidateQueries({ queryKey: eventKeys.all });
+      queryClient.invalidateQueries({ queryKey: ["wallet"] });
+    },
+  });
+}
+
+/** What a gift link is for. Open to anyone. */
+export function useGiftPreview(id: string) {
+  return useQuery({ queryKey: ["gift-preview", id], queryFn: () => getGiftPreviewApi(id) });
+}
+
+/** Turns gifts sent to my verified email into tickets. */
+export function useClaimGifts() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: claimGiftsApi,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ticketKeys.all });
+      queryClient.invalidateQueries({ queryKey: ["gift-preview"] });
     },
   });
 }

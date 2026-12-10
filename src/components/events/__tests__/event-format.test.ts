@@ -8,6 +8,7 @@ import {
   naira,
   priceLabel,
   recipientHandle,
+  resendWaitMinutes,
   seatsUrgency,
   startsIn,
 } from "../event-format";
@@ -136,5 +137,17 @@ describe("recipientHandle", () => {
     expect(recipientHandle("ada@school.edu.ng")).toBe("ada@school.edu.ng");
     expect(recipientHandle("@")).toBeNull();
     expect(recipientHandle("   ")).toBeNull();
+  });
+});
+
+describe("resendWaitMinutes", () => {
+  const now = Date.parse("2026-12-10T10:00:00Z");
+  it("is zero when the email can go now or the time is unreadable", () => {
+    expect(resendWaitMinutes(null, now)).toBe(0);
+    expect(resendWaitMinutes("not a date", now)).toBe(0);
+    expect(resendWaitMinutes("2026-12-10T09:59:00Z", now)).toBe(0);
+  });
+  it("counts the minutes left, rounded up", () => {
+    expect(resendWaitMinutes("2026-12-10T10:04:10Z", now)).toBe(5);
   });
 });

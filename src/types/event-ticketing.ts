@@ -82,6 +82,31 @@ export interface MyTicket {
   createdAt: string;
 }
 
+/** A ticket bought for an email with no account yet; it becomes the friend's ticket when they sign up. */
+export interface SentGift {
+  id: string;
+  email: string;
+  status: "PENDING" | "CLAIMED" | "CANCELLED" | "EXPIRED";
+  tierName: string;
+  total: number;
+  event: { id: string; title: string; startsAt: string; location: string; coverImageUrl: string | null };
+  /** When the claim email can go out again; null once the gift is no longer waiting. */
+  canResendAt: string | null;
+  createdAt: string;
+}
+
+/** What a gift link shows before anyone has signed in. */
+export interface GiftPreview {
+  status: SentGift["status"];
+  from: string;
+  /** The address it was sent to, partly hidden. */
+  emailHint: string;
+  event: { title: string; startsAt: string; location: string; coverImageUrl: string | null };
+}
+
+/** The answer to buying a ticket: the ticket, or a waiting gift when the friend has no account yet. */
+export type PurchaseResult = MyTicket | { pendingGift: SentGift };
+
 // ── Organizer application ─────────────────────────────────────
 
 export type OrganizerApplicationStatus =

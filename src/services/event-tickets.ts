@@ -8,10 +8,13 @@ import type {
   CreateEventInput,
   EventDashboard,
   EventItem,
+  GiftPreview,
   MyTicket,
   OrganizerApplication,
   OrganizerStatus,
   Paginated,
+  PurchaseResult,
+  SentGift,
   TierInput,
   UpdateEventInput,
 } from "@/types/event-ticketing";
@@ -67,14 +70,17 @@ export function getEventApi(id: string): Promise<EventItem> {
 
 // ── Tickets ───────────────────────────────────────────────────
 
-/** With a recipient (email or username) the ticket goes to them; the QR code in the answer is then empty. */
+/**
+ * With a recipient (email or username) the ticket goes to them; the QR code in the answer is then empty.
+ * An email with no account yet holds the ticket as a gift until they sign up.
+ */
 export function purchaseTicketApi(
   eventId: string,
   tierId: string,
   recipient?: string
-): Promise<MyTicket> {
+): Promise<PurchaseResult> {
   return unwrap(
-    apiClient.post<{ tierId: string; recipient?: string }, MyTicket>(
+    apiClient.post<{ tierId: string; recipient?: string }, PurchaseResult>(
       `/events/${eventId}/tickets`,
       { tierId, recipient }
     )
@@ -88,6 +94,29 @@ export function transferTicketApi(id: string, recipient: string): Promise<void> 
       recipient,
     })
   );
+}
+
+/** Tickets I bought for people who had no account. */
+export function listMyGiftsApi(): Promise<SentGift[]> {
+  return unwrap(apiClient.get<SentGift[]>("/me/ticket-gifts"));
+}
+
+export function cancelGiftApi(id: string): Promise<void> {
+  return unwrap(apiClient.post<undefined, void>(`/me/ticket-gifts/${id}/cancel`, undefined));
+}
+
+export function resendGiftApi(id: string): Promise<void> {
+  return unwrap(apiClient.post<undefined, void>(`/me/ticket-gifts/${id}/resend`, undefined));
+}
+
+/** Turns gifts sent to my verified email into tickets; returns how many. */
+export function claimGiftsApi(): Promise<{ claimed: number }> {
+  return unwrap(apiClient.post<undefined, { claimed: number }>("/me/ticket-gifts/claim", undefined));
+}
+
+/** Open to anyone with the link. */
+export function getGiftPreviewApi(id: string): Promise<GiftPreview> {
+  return unwrap(apiClient.get<GiftPreview>(`/ticket-gifts/${id}`));
 }
 
 export function listMyTicketsApi(): Promise<Paginated<MyTicket>> {

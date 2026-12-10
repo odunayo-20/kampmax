@@ -48,6 +48,20 @@ export function recipientHandle(text: string): string | null {
   return handle.length >= 2 ? handle : null;
 }
 
+/** Minutes until a gift's claim email can be sent again; 0 when it can go now or the time is unreadable. */
+export function resendWaitMinutes(canResendAt: string | null, now = Date.now()): number {
+  const at = canResendAt ? new Date(canResendAt).getTime() : NaN;
+  return Number.isFinite(at) && at > now ? Math.ceil((at - now) / 60_000) : 0;
+}
+
+/** A sent gift's state in words. */
+export const GIFT_STATUS_LABEL = {
+  PENDING: "Waiting for them to sign up",
+  CLAIMED: "Claimed",
+  CANCELLED: "Taken back, refunded",
+  EXPIRED: "Not claimed in time, refunded",
+} as const;
+
 export const naira = (n: number): string =>
   `₦${n.toLocaleString("en-NG", { maximumFractionDigits: 2 })}`;
 
