@@ -20,6 +20,7 @@ import {
 } from "lucide-react";
 import { cn, formatDateTime, formatNaira, formatNairaCompact, timeAgo } from "@/lib/utils";
 import { ErrorState } from "@/components/admin/ErrorState";
+import { CaseChatsPanel } from "@/components/admin/CaseChatsPanel";
 import { ConfirmDialog } from "@/components/admin/ConfirmDialog";
 import { LoadingSkeleton } from "@/components/admin/LoadingSkeleton";
 import { StatusBadge } from "@/components/admin/StatusBadge";
@@ -339,6 +340,8 @@ export default function AdminOrderDetailPage({ params }: { params: Promise<{ id:
       <div className="mt-4 grid gap-4 lg:grid-cols-[minmax(0,1fr)_360px]">
         {/* Left column */}
         <div className="space-y-4">
+          <CaseChatsPanel caseType="ORDER" caseId={order.id} />
+
           {/* Items */}
           <section className="rounded-lg border border-kampmax-border bg-white p-4">
             <h2 className="mb-3 flex items-center gap-1.5 text-sm font-semibold text-kampmax-text">

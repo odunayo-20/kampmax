@@ -5,6 +5,7 @@ import { Link } from "@/lib/admin/nav";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ShieldAlert } from "lucide-react";
 import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
+import { CaseChatsPanel } from "@/components/admin/CaseChatsPanel";
 import { EmptyState } from "@/components/admin/EmptyState";
 import { ErrorState } from "@/components/admin/ErrorState";
 import { LoadingSkeleton } from "@/components/admin/LoadingSkeleton";
@@ -90,6 +91,10 @@ export default function AdminServiceBookingsPage() {
                     <p className="mt-1">{b.fulfillment.problem.description}</p>
                   </div>
                 )}
+
+                <div className="mt-3">
+                  <CaseChatsPanel caseType="BOOKING" caseId={b.id} />
+                </div>
 
                 <label className="mt-3 block text-xs font-medium text-kampmax-text-secondary" htmlFor={`note-${b.id}`}>
                   Decision note (sent to both people)

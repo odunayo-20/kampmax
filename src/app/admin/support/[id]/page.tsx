@@ -20,6 +20,7 @@ import {
 } from "lucide-react";
 import { cn, formatDate, formatDateTime, timeAgo } from "@/lib/utils";
 import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
+import { CaseChatsPanel } from "@/components/admin/CaseChatsPanel";
 import { ErrorState } from "@/components/admin/ErrorState";
 import { LoadingSkeleton } from "@/components/admin/LoadingSkeleton";
 import {
@@ -144,6 +145,8 @@ function SupportTicketView({
 
             {canManage && <Responder ticketId={ticket.id} isClosed={isClosed} />}
           </section>
+
+          <CaseChatsPanel caseType="SUPPORT_TICKET" caseId={ticket.id} />
 
           {/* Timeline */}
           <section aria-label="Ticket timeline" className="rounded-lg border border-kampmax-border bg-white">

@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Loader2, X } from "lucide-react";
+import { CaseChatsPanel } from "@/components/admin/CaseChatsPanel";
 import { cn } from "@/lib/utils";
 import {
   REPORT_REASON_LABELS,
@@ -108,6 +109,10 @@ export function ResolveReportDialog({ report, loading = false, error, onClose, o
               <X className="h-4 w-4" />
             </button>
           )}
+        </div>
+
+        <div className="mt-4">
+          <CaseChatsPanel caseType="ACCOMMODATION_REPORT" caseId={report.id} />
         </div>
 
         <fieldset className="mt-4" disabled={loading}>

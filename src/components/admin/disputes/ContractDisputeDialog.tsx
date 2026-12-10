@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useState } from "react";
 import { AlertCircle, Loader2, X } from "lucide-react";
+import { CaseChatsPanel } from "@/components/admin/CaseChatsPanel";
 import { StatusBadge } from "@/components/admin/StatusBadge";
 import { cn, formatDateShort, formatNaira } from "@/lib/utils";
 import { milestoneAtStake } from "@/lib/engagement-milestones";
@@ -133,6 +134,8 @@ export function ContractDisputeDialog({
             <p className="text-xs font-medium text-kampmax-text-secondary">{openedBy} reported:</p>
             <p className="mt-1 whitespace-pre-wrap break-words text-kampmax-text">{dispute.reason}</p>
           </section>
+
+          <CaseChatsPanel caseType="ENGAGEMENT" caseId={engagement.id} />
 
           {/* What the client asked for, and what counted: the context for judging a delivery dispute. */}
           <EngagementRevisions revisions={engagement.revisions} status={engagement.status} role="admin" />
