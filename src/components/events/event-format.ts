@@ -42,6 +42,12 @@ export function priceLabel(event: Pick<EventItem, "minPrice" | "tiers">): string
   return `₦${event.minPrice.toLocaleString("en-NG")}`;
 }
 
+/** What someone typed to name a recipient: an email or a username, without the @. Null while there is too little to look up. */
+export function recipientHandle(text: string): string | null {
+  const handle = text.trim().replace(/^@/, "");
+  return handle.length >= 2 ? handle : null;
+}
+
 export const naira = (n: number): string =>
   `₦${n.toLocaleString("en-NG", { maximumFractionDigits: 2 })}`;
 

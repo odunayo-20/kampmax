@@ -7,6 +7,7 @@ import {
   isBookable,
   naira,
   priceLabel,
+  recipientHandle,
   seatsUrgency,
   startsIn,
 } from "../event-format";
@@ -126,5 +127,14 @@ describe("emptyEventsCopy", () => {
   it("says why the list is empty", () => {
     expect(emptyEventsCopy("jazz", "all", "UNILAG").title).toBe('No events match "jazz"');
     expect(emptyEventsCopy("", "today", "UNILAG").title).toBe("No events in this time range");
+  });
+});
+
+describe("recipientHandle", () => {
+  it("takes an email or a username, with or without the @", () => {
+    expect(recipientHandle("  @ada_o ")).toBe("ada_o");
+    expect(recipientHandle("ada@school.edu.ng")).toBe("ada@school.edu.ng");
+    expect(recipientHandle("@")).toBeNull();
+    expect(recipientHandle("   ")).toBeNull();
   });
 });

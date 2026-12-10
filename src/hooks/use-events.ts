@@ -28,6 +28,7 @@ import {
   listMyTicketsApi,
   listOrganizerApplicationsApi,
   purchaseTicketApi,
+  transferTicketApi,
   rejectOrganizerApi,
   removeTierApi,
   settleEventApi,
@@ -86,11 +87,12 @@ export function useMyTicket(id: string) {
   });
 }
 
-/** Buys a ticket. Refreshes seat counts, "my tickets" and (for paid tiers) the wallet. */
+/** Buys a ticket, for the buyer or a recipient. Refreshes seat counts, "my tickets" and (for paid tiers) the wallet. */
 export function usePurchaseTicket(eventId: string) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (tierId: string) => purchaseTicketApi(eventId, tierId),
+    mutationFn: (v: { tierId: string; recipient?: string }) =>
+      purchaseTicketApi(eventId, v.tierId, v.recipient),
     onSuccess: () => {
       // The backend writes the confirmation notifications a moment after the
       // purchase commits; refresh the feed shortly after.
@@ -102,6 +104,18 @@ export function usePurchaseTicket(eventId: string) {
       queryClient.invalidateQueries({ queryKey: ticketKeys.all });
       queryClient.invalidateQueries({ queryKey: ["wallet"] });
       queryClient.invalidateQueries({ queryKey: ["notifications"] });
+    },
+  });
+}
+
+/** Hands an unused ticket to someone else. */
+export function useTransferTicket(ticketId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (recipient: string) => transferTicketApi(ticketId, recipient),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: eventKeys.all });
+      queryClient.invalidateQueries({ queryKey: ticketKeys.all });
     },
   });
 }

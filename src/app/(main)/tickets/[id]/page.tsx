@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
 import { PageContainer } from "@/components/layout/PageContainer";
 import { DigitalTicket } from "@/components/events/DigitalTicket";
+import { TransferTicket } from "@/components/events/TransferTicket";
 import { useMyTicket } from "@/hooks/use-events";
 
 interface PageProps {
@@ -44,6 +45,7 @@ export default function TicketPage({ params }: PageProps) {
       ) : (
         <>
           <DigitalTicket ticket={ticket} />
+          {ticket.status === "VALID" && ticket.event.status === "ACTIVE" && <TransferTicket ticketId={ticket.id} />}
           <Link
             href={`/events/${ticket.event.id}`}
             className="block text-center text-xs font-semibold text-primary-700"

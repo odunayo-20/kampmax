@@ -67,6 +67,8 @@ export interface MyTicket {
   /** Text encoded in the QR code. */
   qrPayload: string;
   holderName: string;
+  /** Who paid, when it was a gift. */
+  giftedBy: string | null;
   event: {
     id: string;
     title: string;

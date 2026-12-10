@@ -92,9 +92,11 @@ export function DigitalTicket({ ticket }: { ticket: MyTicket }) {
             {ticket.event.organizerName ? ` · By ${ticket.event.organizerName}` : ""}
           </p>
           <p className="text-white/60">
-            {ticket.total > 0
-              ? `Paid ${naira(ticket.total)}${ticket.serviceFee > 0 ? ` (incl. ${naira(ticket.serviceFee)} fee)` : ""}`
-              : "Free"}
+            {ticket.giftedBy
+              ? `Gift from ${ticket.giftedBy}`
+              : ticket.total > 0
+                ? `Paid ${naira(ticket.total)}${ticket.serviceFee > 0 ? ` (incl. ${naira(ticket.serviceFee)} fee)` : ""}`
+                : "Free"}
           </p>
         </div>
 

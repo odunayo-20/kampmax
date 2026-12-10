@@ -67,13 +67,25 @@ export function getEventApi(id: string): Promise<EventItem> {
 
 // ── Tickets ───────────────────────────────────────────────────
 
+/** With a recipient (email or username) the ticket goes to them; the QR code in the answer is then empty. */
 export function purchaseTicketApi(
   eventId: string,
-  tierId: string
+  tierId: string,
+  recipient?: string
 ): Promise<MyTicket> {
   return unwrap(
-    apiClient.post<{ tierId: string }, MyTicket>(`/events/${eventId}/tickets`, {
-      tierId,
+    apiClient.post<{ tierId: string; recipient?: string }, MyTicket>(
+      `/events/${eventId}/tickets`,
+      { tierId, recipient }
+    )
+  );
+}
+
+/** Hands an unused ticket to another account; its old QR code stops working. */
+export function transferTicketApi(id: string, recipient: string): Promise<void> {
+  return unwrap(
+    apiClient.post<{ recipient: string }, void>(`/me/tickets/${id}/transfer`, {
+      recipient,
     })
   );
 }

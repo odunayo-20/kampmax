@@ -9,7 +9,8 @@ import { useAuth } from "@/lib/auth-context";
 import { fetchMyWalletBalance } from "@/services/wallet";
 import { useEvent, usePurchaseTicket } from "@/hooks/use-events";
 import { cn } from "@/lib/utils";
-import { eventAction, eventDate, eventTime, naira, type EventActionKind } from "@/components/events/event-format";
+import { eventAction, eventDate, eventTime, naira, recipientHandle, type EventActionKind } from "@/components/events/event-format";
+import { Input } from "@/components/ui";
 import type { EventTier } from "@/types/event-ticketing";
 
 interface PageProps {
@@ -33,6 +34,8 @@ export default function EventCheckoutPage({ params }: PageProps) {
   const { data: event, isPending, isError, error } = useEvent(id);
   const purchase = usePurchaseTicket(id);
   const [tierId, setTierId] = useState<string | null>(null);
+  const [forFriend, setForFriend] = useState(false);
+  const [friend, setFriend] = useState("");
 
   const wallet = useQuery({
     queryKey: ["wallet", "balance", user?.id ?? ""],
@@ -46,13 +49,6 @@ export default function EventCheckoutPage({ params }: PageProps) {
       setTierId(event.tiers.find((t) => !isOff(t))?.id ?? null);
     }
   }, [event, tierId]);
-
-  // Already holding a ticket: nothing to buy.
-  useEffect(() => {
-    if (event?.attending && !purchase.isPending && !purchase.isSuccess) {
-      router.replace("/tickets");
-    }
-  }, [event?.attending, purchase.isPending, purchase.isSuccess, router]);
 
   if (isPending) {
     return <div className="mx-auto max-w-lg p-4" aria-busy="true"><div className="h-72 animate-pulse rounded-3xl bg-neutral-200/70" /></div>;
@@ -74,12 +70,22 @@ export default function EventCheckoutPage({ params }: PageProps) {
   const insufficient = total > 0 && balance !== undefined && balance < total;
   const action = eventAction(event, Date.now());
   const block = BLOCK_TEXT[action.kind];
+  // Someone who already holds a ticket can only buy for a friend.
+  const giving = event.attending || forFriend;
+  const recipient = giving ? recipientHandle(friend) : undefined;
+  const sent = purchase.data?.giftedBy ? purchase.data : undefined;
 
   function pay() {
-    if (!tier || purchase.isPending) return;
-    purchase.mutate(tier.id, {
-      onSuccess: (ticket) => router.replace(`/events/${id}/success?ticket=${ticket.id}`),
-    });
+    if (!tier || purchase.isPending || (giving && !recipient)) return;
+    purchase.mutate(
+      { tierId: tier.id, recipient: recipient ?? undefined },
+      {
+        // A gift is not ours to open: the code is the friend's alone.
+        onSuccess: (ticket) => {
+          if (!ticket.giftedBy) router.replace(`/events/${id}/success?ticket=${ticket.id}`);
+        },
+      }
+    );
   }
 
   return (
@@ -110,14 +116,62 @@ export default function EventCheckoutPage({ params }: PageProps) {
           </div>
         </div>
 
-        {block && (
+        {sent && (
+          <section className="space-y-2 rounded-2xl bg-white p-4 text-center shadow-sm">
+            <h2 className="text-sm font-bold text-neutral-900">Ticket sent</h2>
+            <p className="text-sm text-neutral-600">
+              {sent.holderName} now has a ticket for {event.title}. They will find it under their tickets.
+            </p>
+            <Link href={`/events/${id}`} className="inline-block text-xs font-semibold text-primary-700">
+              Back to event
+            </Link>
+          </section>
+        )}
+
+        {block && !sent && (
           <p role="alert" className="rounded-xl border border-error-100 bg-error-50 p-3 text-sm font-medium text-error-700">
             {block}
           </p>
         )}
 
-        {!block && (
+        {!block && !sent && (
         <>
+        <section aria-label="Who is it for" className="space-y-2">
+          {event.attending ? (
+            <p className="text-sm text-neutral-600">You already have a ticket for this event. You can still buy one for a friend.</p>
+          ) : (
+            <div role="radiogroup" aria-label="Who is it for" className="flex gap-2">
+              {[
+                { value: false, label: "For me" },
+                { value: true, label: "For a friend" },
+              ].map((o) => (
+                <button
+                  key={o.label}
+                  type="button"
+                  role="radio"
+                  aria-checked={forFriend === o.value}
+                  onClick={() => setForFriend(o.value)}
+                  className={cn(
+                    "rounded-full border px-4 py-1.5 text-sm font-semibold",
+                    forFriend === o.value ? "border-primary-600 bg-primary-50 text-primary-700" : "border-neutral-200 bg-white text-neutral-600"
+                  )}
+                >
+                  {o.label}
+                </button>
+              ))}
+            </div>
+          )}
+          {giving && (
+            <Input
+              label="Friend's email or username"
+              hint="They need a Kampmax account. You pay and the ticket goes to them."
+              value={friend}
+              onChange={(e) => setFriend(e.target.value)}
+              autoComplete="off"
+            />
+          )}
+        </section>
+
         <section aria-labelledby="tier-heading" className="space-y-2">
           <h2 id="tier-heading" className="text-sm font-bold text-neutral-900">Select Ticket Type</h2>
           <div role="radiogroup" aria-labelledby="tier-heading" className="space-y-2">
@@ -202,7 +256,7 @@ export default function EventCheckoutPage({ params }: PageProps) {
         )}
       </div>
 
-      {!block && (
+      {!block && !sent && (
         /* Sits above the mobile bottom navigation (62px + safe area). */
         <div className="fixed inset-x-0 bottom-[calc(62px+env(safe-area-inset-bottom))] z-40 border-t border-neutral-200 bg-white p-3 lg:bottom-0 lg:p-4">
           <div className="mx-auto max-w-lg">
@@ -216,11 +270,11 @@ export default function EventCheckoutPage({ params }: PageProps) {
             ) : (
               <button
                 onClick={pay}
-                disabled={!tier || purchase.isPending}
+                disabled={!tier || purchase.isPending || (giving && !recipient)}
                 className="flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-primary-600 text-sm font-bold text-white hover:bg-primary-700 disabled:opacity-50"
               >
                 {purchase.isPending && <Loader2 className="h-4 w-4 animate-spin" />}
-                {total > 0 ? `Pay ${naira(total)}` : "Get free ticket"}
+                {total > 0 ? `Pay ${naira(total)}` : giving ? "Send free ticket" : "Get free ticket"}
               </button>
             )}
           </div>

@@ -195,12 +195,22 @@ export default function EventDetailPage({ params }: PageProps) {
       <div className="fixed inset-x-0 bottom-[calc(62px+env(safe-area-inset-bottom))] z-40 border-t border-neutral-200 bg-white/95 p-3 backdrop-blur lg:bottom-0 lg:p-4">
         <div className="mx-auto max-w-2xl">
           {event.attending ? (
-            <Link
-              href="/tickets"
-              className="flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 text-sm font-bold text-white"
-            >
-              <Ticket className="h-4 w-4" /> View my ticket
-            </Link>
+            <div className="space-y-2">
+              <Link
+                href="/tickets"
+                className="flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 text-sm font-bold text-white"
+              >
+                <Ticket className="h-4 w-4" /> View my ticket
+              </Link>
+              {action.kind !== "ended" && action.kind !== "cancelled" && (
+                <Link
+                  href={`/events/${event.id}/checkout`}
+                  className="block text-center text-xs font-semibold text-primary-700"
+                >
+                  Buy a ticket for a friend
+                </Link>
+              )}
+            </div>
           ) : action.bookable ? (
             <Link
               href={`/events/${event.id}/checkout`}
