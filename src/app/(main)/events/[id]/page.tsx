@@ -14,6 +14,7 @@ import {
   Wallet,
 } from "lucide-react";
 import { useEvent } from "@/hooks/use-events";
+import { ReportEvent } from "@/components/events/ReportEvent";
 import {
   eventDate,
   eventTimeRange,
@@ -189,6 +190,8 @@ export default function EventDetailPage({ params }: PageProps) {
             </ul>
           </section>
         )}
+
+        {event.status !== "CANCELLED" && <ReportEvent eventId={event.id} organizerId={event.organizerId} />}
       </div>
 
       {/* Sits above the mobile bottom navigation (62px + safe area). */}

@@ -2,6 +2,8 @@ import { apiClient } from "@/lib/api-client";
 import type {
   CommunityComment,
   CommunityEvent,
+  CommunityEventDetail,
+  CommunityEventStatus,
   CommunityPost,
   CommunityPostDetail,
   CommunityReport,
@@ -63,6 +65,7 @@ async function send<T>(
 }
 
 interface ListParams extends ListQuery {
+  reported?: boolean;
   status?: string;
   type?: string;
   targetType?: string;
@@ -80,6 +83,7 @@ function queryString(query: ListParams): string {
   set("type", query.type);
   set("targetType", query.targetType);
   set("campusId", query.campusId);
+  if (query.reported) params.set("reported", "1");
   set("sortBy", query.sortBy);
   set("sortDir", query.sortDir);
   set("page", query.page);
@@ -163,14 +167,34 @@ export function createApiCommunityService(): AdminCommunityService {
     // ---------------- Events ----------------
     listEvents: (query = {}) =>
       list<CommunityEvent>("events", query, "Couldn't load events."),
-    cancelEvent: (id) =>
+    async getEventDetail(id) {
+      const { data, error } = await apiClient.get<CommunityEventDetail>(
+        `/admin/campus/events/${id}`
+      );
+      if (error?.status === 404) return null;
+      if (error) fail(error, "Couldn't load the event.");
+      return data;
+    },
+    cancelEvent: (id, reason) =>
       send<CommunityEvent>(
         "patch",
         `/admin/campus/events/${id}/status`,
-        { status: "cancelled" },
-        "Couldn't cancel the event."
+        { status: "cancelled", reason },
+        "Couldn't take the event down."
       ),
-    getEventCounts: () => counts("events"),
+    async dismissEventReports(id, note) {
+      await send(
+        "post",
+        `/admin/campus/events/${id}/reports/dismiss`,
+        note ? { note } : {},
+        "Couldn't dismiss the reports."
+      );
+    },
+    getEventCounts: () =>
+      get<CommunitySectionCounts<CommunityEventStatus> & { reported: number }>(
+        "/admin/campus/events/counts",
+        "Couldn't load the counts."
+      ),
 
     // ---------------- Announcements ----------------
     listAnnouncements: (query = {}) =>

@@ -1769,8 +1769,32 @@ export interface CommunityEvent {
   endsAt: string | null;
   attendeeCount: number;
   capacity: number | null;
+  ticketsSold: number;
+  /** Naira taken from non-refunded tickets. */
+  ticketRevenue: number;
+  /** Open user reports. */
+  reportCount: number;
+  cancelReason: string | null;
   status: CommunityEventStatus;
   createdAt: string;
+}
+
+export interface CommunityEventReport {
+  id: string;
+  reason: string;
+  details: string;
+  status: "open" | "resolved" | "dismissed";
+  reporterName: string;
+  createdAt: string;
+}
+
+export interface CommunityEventDetail extends CommunityEvent {
+  description: string;
+  coverImageUrl: string | null;
+  /** True once the ticket money was paid out, which blocks a takedown. */
+  revenuePaidOut: boolean;
+  tiers: { name: string; price: number; quantity: number | null; sold: number }[];
+  reports: CommunityEventReport[];
 }
 
 export type AnnouncementStatus = "published" | "archived";
@@ -1859,6 +1883,7 @@ export interface CommentListQuery extends ListQuery {
 }
 
 export interface EventListQuery extends ListQuery {
+  reported?: boolean;
   search?: string;
   status?: CommunityEventStatus | "all";
   campusId?: string | "all";

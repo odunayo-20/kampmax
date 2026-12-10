@@ -6,6 +6,7 @@ import type {
   CommunityComment,
   CommunityCommentStatus,
   CommunityEvent,
+  CommunityEventDetail,
   CommunityEventStatus,
   CommunityPost,
   CommunityPostDetail,
@@ -78,8 +79,13 @@ export interface AdminCommunityService {
 
   // Events (the only moderation action is cancelling)
   listEvents(query?: EventListQuery): Promise<Paginated<CommunityEvent>>;
-  cancelEvent(id: string): Promise<CommunityEvent>;
-  getEventCounts(): Promise<CommunitySectionCounts<CommunityEventStatus>>;
+  getEventDetail(id: string): Promise<CommunityEventDetail | null>;
+  /** Takes the event down, refunds every ticket and tells the organiser why. */
+  cancelEvent(id: string, reason: string): Promise<CommunityEvent>;
+  dismissEventReports(id: string, note?: string): Promise<void>;
+  getEventCounts(): Promise<
+    CommunitySectionCounts<CommunityEventStatus> & { reported: number }
+  >;
 
   // Announcements (published immediately; archiving hides them)
   listAnnouncements(

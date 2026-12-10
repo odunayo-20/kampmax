@@ -87,6 +87,27 @@ export function purchaseTicketApi(
   );
 }
 
+export type EventReportReason =
+  | "SCAM"
+  | "MISLEADING"
+  | "INAPPROPRIATE"
+  | "DUPLICATE"
+  | "OTHER";
+
+/** Flags an event for the admin team; it stays up until someone looks at it. */
+export function reportEventApi(
+  id: string,
+  reason: EventReportReason,
+  details?: string
+): Promise<void> {
+  return unwrap(
+    apiClient.post<{ reason: EventReportReason; details?: string }, void>(
+      `/events/${id}/report`,
+      { reason, details: details || undefined }
+    )
+  );
+}
+
 /** Hands an unused ticket to another account; its old QR code stops working. */
 export function transferTicketApi(id: string, recipient: string): Promise<void> {
   return unwrap(

@@ -1,13 +1,14 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { CalendarDays, MapPin, Search, UserRound, XCircle } from "lucide-react";
+import { CalendarDays, Eye, Flag, MapPin, Search, UserRound, XCircle } from "lucide-react";
 import { Pagination } from "@/components/admin/Pagination";
 import { ConfirmDialog } from "@/components/admin/ConfirmDialog";
 import { Input } from "@/components/ui/Input";
 import { Select } from "@/components/ui/Select";
 import { StatusBadge } from "@/components/admin/StatusBadge";
-import { cn, formatDateShort, formatTime } from "@/lib/utils";
+import { cn, formatDateShort, formatNaira, formatTime } from "@/lib/utils";
+import { EventDetailDialog } from "./EventDetailDialog";
 import { useDebounce } from "@/hooks/use-debounce";
 import {
   EVENT_STATUS_FILTER_ORDER,
@@ -29,12 +30,20 @@ import type {
   CommunitySectionCounts,
   Paginated,
 } from "@/types/admin";
+
+type EventCounts = CommunitySectionCounts<CommunityEventStatus> & {
+  reported: number;
+};
 import type { CampusOption } from "./PostsSection";
 
-function attendanceLabel(e: CommunityEvent): string {
-  return e.capacity === null
-    ? `${e.attendeeCount} going`
-    : `${e.attendeeCount}/${e.capacity}`;
+function ReportBadge({ count }: { count: number }) {
+  if (count === 0) return <span className="text-xs text-kampmax-text-secondary">None</span>;
+  return (
+    <span className="inline-flex items-center gap-1 rounded-full bg-red-50 px-2 py-0.5 text-xs font-medium text-kampmax-error">
+      <Flag className="h-3 w-3" aria-hidden />
+      {count} open
+    </span>
+  );
 }
 
 export function EventsSection({
@@ -51,8 +60,9 @@ export function EventsSection({
   const [page, setPage] = useState(1);
 
   const [list, setList] = useState<Paginated<CommunityEvent> | null>(null);
-  const [counts, setCounts] =
-    useState<CommunitySectionCounts<CommunityEventStatus> | null>(null);
+  const [counts, setCounts] = useState<EventCounts | null>(null);
+  const [reportedOnly, setReportedOnly] = useState(false);
+  const [detailId, setDetailId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
 
@@ -76,6 +86,7 @@ export function EventsSection({
         search: search || undefined,
         status,
         campusId,
+        reported: reportedOnly,
         page,
         pageSize: 10,
       });
@@ -85,7 +96,7 @@ export function EventsSection({
     } finally {
       setLoading(false);
     }
-  }, [search, status, campusId, page]);
+  }, [search, status, campusId, reportedOnly, page]);
 
   useEffect(() => {
     void loadList();
@@ -95,11 +106,16 @@ export function EventsSection({
     void loadMeta();
   }, [loadMeta]);
 
-  async function cancelEvent(e: CommunityEvent, successText: string) {
+  async function takeDown(e: CommunityEvent, reason: string) {
+    if (reason.length < 5) {
+      onToast("error", "Give the organiser a reason of at least 5 characters.");
+      return;
+    }
     setWorking(true);
     try {
-      await communityService.cancelEvent(e.id);
-      onToast("success", successText);
+      await communityService.cancelEvent(e.id, reason);
+      onToast("success", `“${e.title}” was taken down and its tickets refunded.`);
+      setCancelTarget(null);
       await Promise.all([loadList(), loadMeta()]);
     } catch (err) {
       onToast(
@@ -112,7 +128,16 @@ export function EventsSection({
   }
 
   const hasActiveFilters =
-    searchInput.trim().length > 0 || status !== "all" || campusId !== "all";
+    searchInput.trim().length > 0 ||
+    status !== "all" ||
+    campusId !== "all" ||
+    reportedOnly;
+  const clearFilters = () => {
+    setSearchInput("");
+    setStatus("all");
+    setCampusId("all");
+    setReportedOnly(false);
+  };
 
   return (
     <>
@@ -177,14 +202,32 @@ export function EventsSection({
             </option>
           ))}
         </Select>
+        <button
+          type="button"
+          aria-pressed={reportedOnly}
+          onClick={() => {
+            setReportedOnly((v) => !v);
+            setPage(1);
+          }}
+          className={cn(
+            "inline-flex h-9 items-center gap-1.5 rounded-md border px-3 text-xs font-medium transition-colors",
+            reportedOnly
+              ? "border-kampmax-error bg-red-50 text-kampmax-error"
+              : "border-kampmax-border bg-white text-kampmax-text-secondary hover:text-kampmax-text"
+          )}
+        >
+          <Flag className="h-3.5 w-3.5" aria-hidden />
+          Reported
+          {counts && (
+            <span className="rounded-full bg-kampmax-muted px-1.5 py-px text-[10px] font-semibold tabular-nums text-kampmax-text">
+              {counts.reported}
+            </span>
+          )}
+        </button>
         {hasActiveFilters && (
           <button
             type="button"
-            onClick={() => {
-              setSearchInput("");
-              setStatus("all");
-              setCampusId("all");
-            }}
+            onClick={clearFilters}
             className="text-xs font-medium text-kampmax-blue hover:underline"
           >
             Clear filters
@@ -200,11 +243,7 @@ export function EventsSection({
         emptyTitle="No events found"
         emptyMessage="Campus events created by students and organisers will appear here."
         onRetry={() => void loadList()}
-        onClearFilters={() => {
-          setSearchInput("");
-          setStatus("all");
-          setCampusId("all");
-        }}
+        onClearFilters={clearFilters}
       >
         <div className="hidden overflow-hidden rounded-lg border border-kampmax-border bg-white md:block">
           <div className="overflow-x-auto">
@@ -215,7 +254,8 @@ export function EventsSection({
                   <th scope="col" className="hidden px-3 py-2.5 font-medium lg:table-cell">Organiser</th>
                   <th scope="col" className="px-3 py-2.5 font-medium">Campus</th>
                   <th scope="col" className="hidden px-3 py-2.5 font-medium xl:table-cell">Schedule</th>
-                  <th scope="col" className="hidden px-3 py-2.5 font-medium md:table-cell">Attendance</th>
+                  <th scope="col" className="hidden px-3 py-2.5 font-medium md:table-cell">Tickets</th>
+                  <th scope="col" className="hidden px-3 py-2.5 font-medium lg:table-cell">Reports</th>
                   <th scope="col" className="px-3 py-2.5 font-medium">Status</th>
                   <th scope="col" className="w-10 px-2 py-2.5"><span className="sr-only">Actions</span></th>
                 </tr>
@@ -242,8 +282,11 @@ export function EventsSection({
                     </td>
                     <td className="hidden whitespace-nowrap px-3 py-2.5 md:table-cell">
                       <span className="text-xs tabular-nums text-kampmax-text">
-                        {attendanceLabel(e)}
+                        {e.ticketsSold} sold · {formatNaira(e.ticketRevenue)}
                       </span>
+                    </td>
+                    <td className="hidden px-3 py-2.5 lg:table-cell">
+                      <ReportBadge count={e.reportCount} />
                     </td>
                     <td className="px-3 py-2.5">
                       <StatusBadge
@@ -255,11 +298,17 @@ export function EventsSection({
                       <RowMenu
                         label={e.title}
                         actions={[
+                          {
+                            key: "view",
+                            label: "View details",
+                            icon: Eye,
+                            onSelect: () => setDetailId(e.id),
+                          },
                           ...(e.status === "upcoming" || e.status === "live"
                             ? [
                                 {
                                   key: "cancel",
-                                  label: "Cancel event",
+                                  label: "Take down",
                                   icon: XCircle,
                                   danger: true,
                                   onSelect: () => setCancelTarget(e),
@@ -323,26 +372,37 @@ export function EventsSection({
                 </div>
                 <div className="min-w-0">
                   <dt className="text-[10px] font-medium uppercase tracking-wide text-kampmax-text-secondary">
-                    Attendance
+                    Tickets
                   </dt>
                   <dd className="tabular-nums text-kampmax-text">
-                    {attendanceLabel(e)}
+                    {e.ticketsSold} sold · {formatNaira(e.ticketRevenue)}
                   </dd>
                 </div>
               </dl>
 
-              {(e.status === "live" || e.status === "upcoming") && (
-                <div className="mt-2.5 flex items-center justify-end gap-1">
+              <div className="mt-2.5 flex items-center justify-between gap-1">
+                <ReportBadge count={e.reportCount} />
+                <div className="flex items-center gap-1">
                   <button
                     type="button"
-                    title="Cancel event"
+                    title="View details"
+                    onClick={() => setDetailId(e.id)}
+                    className="rounded-md p-1.5 text-kampmax-text-secondary transition-colors hover:bg-kampmax-muted"
+                  >
+                    <Eye className="h-3.5 w-3.5" />
+                  </button>
+                {(e.status === "live" || e.status === "upcoming") && (
+                  <button
+                    type="button"
+                    title="Take down"
                     onClick={() => setCancelTarget(e)}
                     className="rounded-md p-1.5 text-kampmax-error transition-colors hover:bg-red-50"
                   >
                     <XCircle className="h-3.5 w-3.5" />
                   </button>
+                )}
                 </div>
-              )}
+              </div>
             </li>
           ))}
         </ul>
@@ -361,23 +421,31 @@ export function EventsSection({
 
       <AuthorDialog author={author} onClose={() => setAuthor(null)} />
 
+      <EventDetailDialog
+        eventId={detailId}
+        onClose={() => setDetailId(null)}
+        onChanged={() => void Promise.all([loadList(), loadMeta()])}
+        onTakeDown={(e) => {
+          setDetailId(null);
+          setCancelTarget(e);
+        }}
+        onToast={onToast}
+      />
+
       <ConfirmDialog
         open={cancelTarget !== null}
-        title={`Cancel “${cancelTarget?.title}”?`}
+        title={`Take down “${cancelTarget?.title}”?`}
         message={
           cancelTarget == null
             ? ""
-            : `The event is marked as cancelled and removed from the events board. ${cancelTarget.attendeeCount} attendee${cancelTarget.attendeeCount === 1 ? " is" : "s are"} registered; they are not notified automatically. This cannot be undone.`
+            : `The event comes off the board and every ticket (${cancelTarget.ticketsSold} sold, ${formatNaira(cancelTarget.ticketRevenue)}) is refunded, including gifts still waiting to be claimed. The organiser gets your reason. This cannot be undone.`
         }
-        confirmLabel="Cancel event"
+        confirmLabel="Take down and refund"
         tone="danger"
         loading={working}
-        onConfirm={() => {
-          if (!cancelTarget) return;
-          const target = cancelTarget;
-          void cancelEvent(target, `“${target.title}” was cancelled.`).then(() =>
-            setCancelTarget(null)
-          );
+        reasonLabel="Reason for the organiser (at least 5 characters)"
+        onConfirm={(reason) => {
+          if (cancelTarget) void takeDown(cancelTarget, reason);
         }}
         onCancel={() => setCancelTarget(null)}
       />
