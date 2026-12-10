@@ -17,9 +17,12 @@ function AttachmentChips({ attachments }: { attachments: SupportAttachment[] }) 
   return (
     <div className="mt-2 flex flex-wrap gap-1.5">
       {attachments.map((a) => (
-        <span
-          key={a.id}
-          className="inline-flex items-center gap-1.5 rounded-md bg-kampmax-muted px-2 py-1 text-[11px] text-kampmax-text-secondary"
+        <a
+          key={a.mediaId ?? a.id}
+          href={a.url}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="inline-flex items-center gap-1.5 rounded-md bg-kampmax-muted px-2 py-1 text-[11px] text-kampmax-text-secondary hover:text-kampmax-blue"
         >
           {a.kind === "image" ? (
             <ImageIcon className="h-3 w-3" />
@@ -29,7 +32,7 @@ function AttachmentChips({ attachments }: { attachments: SupportAttachment[] }) 
           {a.name}
           <span>&middot;</span>
           {formatBytes(a.sizeBytes)}
-        </span>
+        </a>
       ))}
     </div>
   );

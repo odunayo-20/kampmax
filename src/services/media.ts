@@ -20,7 +20,8 @@ export type MediaUploadCategory =
   | "kyc"
   | "portfolio"
   | "jobAttachment"
-  | "proposalAttachment";
+  | "proposalAttachment"
+  | "supportAttachment";
 
 export interface UploadedMedia {
   id: string;

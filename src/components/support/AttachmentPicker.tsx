@@ -32,15 +32,13 @@ function toAttachment(file: File): SupportAttachment {
     mimeType: file.type || "application/octet-stream",
     kind: kindOf(file.type || ""),
     uploadedBy: "customer",
+    file,
   };
 }
 
 /**
- * Attachment picker for support requests. In the mock tier this only
- * collects file metadata (the store keeps it for triage); uploads,
- * signed URLs and server-side re-validation are backend work — see
- * KAMPMAX_CUSTOMER_SUPPORT_BACKEND_GAPS.md. The UI still enforces the
- * shared policy (type + size + count) that the API would enforce anyway.
+ * Attachment picker for support requests. It checks type, size and count as files are chosen and keeps
+ * each File; the files are uploaded when the request or reply is sent (see services/support.ts).
  */
 export function AttachmentPicker({
   value,

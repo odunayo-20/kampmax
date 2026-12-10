@@ -8,9 +8,11 @@
  * own real endpoint rather than sharing an in-memory singleton.
  */
 import { apiClient, type ApiError } from "@/lib/api-client";
+import { uploadFileDirect } from "@/services/media";
 import type {
   SupportCustomerCreateInput,
   SupportCustomerReplyInput,
+  SupportAttachment,
   SupportCustomerService,
   SupportTicket,
   SupportTicketCategory,
@@ -33,12 +35,58 @@ function normalizeTicket<T extends SupportTicket>(ticket: T): T {
   };
 }
 
+/** The server stores name, media id, address, type and size; the screens also want an id and a kind. */
+function normalizeAttachment(a: SupportAttachment): SupportAttachment {
+  const mime = a.mimeType || "";
+  return {
+    ...a,
+    id: a.id ?? a.mediaId ?? a.name,
+    kind: a.kind ?? (mime.startsWith("image/") ? "image" : mime === "application/pdf" ? "pdf" : "other"),
+    uploadedBy: a.uploadedBy ?? "customer",
+  };
+}
+
 function normalizeDetail(detail: SupportTicketDetail | null): SupportTicketDetail | null {
   if (!detail || !detail.ticket) return detail;
   return {
     ...detail,
     ticket: normalizeTicket(detail.ticket),
+    messages: (detail.messages ?? []).map((m) => ({
+      ...m,
+      attachments: (m.attachments ?? []).map(normalizeAttachment),
+    })),
   };
+}
+
+/** What the backend's attachment DTO takes for one uploaded file. */
+interface AttachmentPayload {
+  name: string;
+  mediaId: string;
+  url: string;
+  mimeType: string;
+  sizeBytes: number;
+}
+
+/**
+ * Uploads the chosen files and returns what the ticket needs to refer to them. Files go up when the
+ * request is sent (so backing out leaves nothing behind); a file that fails to upload stops the send
+ * with a message, never sends the request without it.
+ */
+async function uploadAttachments(attachments: SupportAttachment[] | undefined): Promise<AttachmentPayload[]> {
+  const out: AttachmentPayload[] = [];
+  for (const a of attachments ?? []) {
+    if (a.mediaId && a.url) {
+      out.push({ name: a.name, mediaId: a.mediaId, url: a.url, mimeType: a.mimeType, sizeBytes: a.sizeBytes });
+      continue;
+    }
+    if (!a.file) continue;
+    const { data, error } = await uploadFileDirect(a.file, "supportAttachment");
+    if (error || !data?.url) {
+      throw new Error(error?.message || `Couldn't upload "${a.name}". Try again.`);
+    }
+    out.push({ name: a.name, mediaId: data.id, url: data.url, mimeType: a.mimeType, sizeBytes: a.sizeBytes });
+  }
+  return out;
 }
 
 export const supportService: SupportCustomerService = {
@@ -61,31 +109,25 @@ export const supportService: SupportCustomerService = {
     // 1. Ensure category is uppercase enum (ACCOUNT, MARKETPLACE, PAYMENTS, etc.)
     const categoryUpper = (input.category || "OTHER").toUpperCase();
 
-    // 2. Format description with related reference if provided
-    let description = input.description.trim();
-    if (input.related) {
-      const refLabel =
-        input.related.kind === "order"
-          ? `Order #${input.related.id}`
-          : `Transaction Ref: ${input.related.id}`;
-      description = `${description}\n\n[Related Reference: ${refLabel}]`;
-    }
-
-    // 3. Build strictly whitelisted payload matching backend DTO (no `related` field)
+    // 2. The related order or payment goes in the backend's own fields, not into the text.
+    const attachments = await uploadAttachments(input.attachments);
     const payload: {
       category: string;
       subject: string;
       description: string;
-      attachments?: typeof input.attachments;
+      relatedType?: "order" | "transaction";
+      relatedId?: string;
+      attachments?: AttachmentPayload[];
     } = {
       category: categoryUpper,
       subject: input.subject.trim(),
-      description,
+      description: input.description.trim(),
     };
-
-    if (input.attachments && input.attachments.length > 0) {
-      payload.attachments = input.attachments;
+    if (input.related) {
+      payload.relatedType = input.related.kind;
+      payload.relatedId = input.related.id;
     }
+    if (attachments.length > 0) payload.attachments = attachments;
 
     const { data, error } = await apiClient.post<typeof payload, SupportTicketDetail>(
       "/support/tickets",
@@ -98,9 +140,10 @@ export const supportService: SupportCustomerService = {
   },
 
   async replyForCustomer(_userId, id, input: SupportCustomerReplyInput) {
-    const { data, error } = await apiClient.post<SupportCustomerReplyInput, SupportTicketDetail>(
+    const attachments = await uploadAttachments(input.attachments);
+    const { data, error } = await apiClient.post<{ body: string; attachments?: AttachmentPayload[] }, SupportTicketDetail>(
       `/support/tickets/${encodeURIComponent(id)}/reply`,
-      input
+      attachments.length > 0 ? { body: input.body, attachments } : { body: input.body }
     );
     if (error?.status === 404) return null;
     if (error) fail(error, "Couldn't send your reply.");

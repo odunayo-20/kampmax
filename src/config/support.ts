@@ -110,8 +110,8 @@ export const SUPPORT_STATUS_EXPLAINERS: Record<SupportTicketStatus, string> = {
   closed: "The support case has been closed.",
 };
 
-/** A customer may reply while the case is live; resolved/closed cases are
- *  read-only (reopening is a support-team decision). */
+/** A customer may reply to any case except a closed one. A reply to a
+ *  resolved case reopens it (the backend does that). */
 export function canCustomerReply(status: SupportTicketStatus): boolean {
-  return status !== "resolved" && status !== "closed";
+  return status !== "closed";
 }

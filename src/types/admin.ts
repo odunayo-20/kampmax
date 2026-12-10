@@ -4732,6 +4732,12 @@ export interface SupportAttachment {
   mimeType: string;
   kind: SupportAttachmentKind;
   uploadedBy: SupportPostedBy;
+  /** Set once the file is uploaded (the server's media id); the server needs it to accept the file. */
+  mediaId?: string;
+  /** Where the uploaded file can be opened. */
+  url?: string;
+  /** The chosen file, kept in the browser until the request is sent. Never sent as it is. */
+  file?: File;
 }
 
 export interface SupportMessage {

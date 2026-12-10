@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo } from "react";
+import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
@@ -12,8 +13,8 @@ import {
 } from "@/components/support/NewSupportRequestForm";
 import { SUPPORT_CATEGORY_OPTIONS } from "@/config/support";
 import { useAuth } from "@/lib/auth-context";
-import { getOrdersByUser } from "@/services/orders";
-import { getWallet, getWalletTransactions } from "@/services/wallet";
+import { fetchOrders } from "@/services/orders";
+import { fetchMyWalletTransactions } from "@/services/wallet";
 import type { SupportTicketCategory } from "@/types/admin";
 
 /**
@@ -26,65 +27,61 @@ export default function NewSupportRequestPage() {
   const searchParams = useSearchParams();
   const { user } = useAuth();
 
+  // The signed-in user's real latest orders and payments: the backend needs their real ids.
+  const orders = useQuery({
+    queryKey: ["support", "related", "orders", user?.id ?? ""],
+    enabled: !!user,
+    queryFn: async () => (await fetchOrders({ page: 1, limit: 20 })).data,
+  });
+  const wallet = useQuery({
+    queryKey: ["support", "related", "transactions", user?.id ?? ""],
+    enabled: !!user,
+    queryFn: () => fetchMyWalletTransactions({ page: 1, limit: 20 }),
+  });
+
   const { relatedOptions, prefill, initialCategory, initialSubject } =
     useMemo(() => {
-      if (!user) {
-        return {
-          relatedOptions: [] as RelatedOption[],
-          prefill: null as {
-            kind: "order" | "transaction";
-            id: string;
-          } | null,
-          initialCategory: null as SupportTicketCategory | null,
-          initialSubject: null as string | null,
-        };
-      }
-
-      const orderId = searchParams.get("order");
-      const transactionId = searchParams.get("transaction");
-
-      const orders = getOrdersByUser(user.id).map((order) => ({
+      const orderOptions = (user ? (orders.data ?? []) : []).map((order) => ({
         kind: "order" as const,
-        id: order.id,
+        id: order.backendId ?? order.id,
+        number: order.id,
         label: `Order ${order.id}`,
       }));
+      const transactionOptions = (user ? (wallet.data ?? []) : []).map((tx) => ({
+        kind: "transaction" as const,
+        id: tx.id,
+        number: tx.id,
+        label: `${tx.description} — ${tx.reference ?? tx.id}`,
+      }));
 
-      const wallet = getWallet(user.id);
-      const transactions = wallet
-        ? getWalletTransactions(wallet.id).map((tx) => ({
-            kind: "transaction" as const,
-            id: tx.id,
-            label: `${tx.description} — ${tx.reference ?? tx.id}`,
-          }))
-        : ([] as RelatedOption[]);
-
-      const orderOwned = orderId
-        ? orders.some((o) => o.id === orderId)
-        : false;
-      const txOwned = transactionId
-        ? transactions.some((t) => t.id === transactionId)
-        : false;
+      // Deep links carry the order number (or a transaction id); the request needs the real id.
+      const orderParam = searchParams.get("order");
+      const transactionParam = searchParams.get("transaction");
+      const orderMatch = orderParam
+        ? orderOptions.find((o) => o.id === orderParam || o.number === orderParam)
+        : undefined;
+      const txMatch = transactionParam
+        ? transactionOptions.find((t) => t.id === transactionParam)
+        : undefined;
 
       const rawCategory = searchParams.get("category");
       const category = (
-        SUPPORT_CATEGORY_OPTIONS.some(
-          (c) => c.value === rawCategory
-        ) && rawCategory
+        SUPPORT_CATEGORY_OPTIONS.some((c) => c.value === rawCategory) && rawCategory
           ? rawCategory
           : null
       ) as SupportTicketCategory | null;
 
       return {
-        relatedOptions: [...orders, ...transactions],
-        prefill: orderOwned
-          ? { kind: "order" as const, id: orderId! }
-          : txOwned
-            ? { kind: "transaction" as const, id: transactionId! }
-            : null,
+        relatedOptions: [...orderOptions, ...transactionOptions] as RelatedOption[],
+        prefill: orderMatch
+          ? { kind: "order" as const, id: orderMatch.id }
+          : txMatch
+            ? { kind: "transaction" as const, id: txMatch.id }
+            : (null as { kind: "order" | "transaction"; id: string } | null),
         initialCategory: category,
         initialSubject: searchParams.get("subject"),
       };
-    }, [user, searchParams]);
+    }, [user, searchParams, orders.data, wallet.data]);
 
   return (
     <PageContainer className="space-y-4">
@@ -119,6 +116,8 @@ export default function NewSupportRequestPage() {
         </div>
       ) : (
         <NewSupportRequestForm
+          // The linked order arrives after the lists load; start the form again once it is known.
+          key={prefill ? `${prefill.kind}:${prefill.id}` : "none"}
           user={user}
           relatedOptions={relatedOptions}
           initialCategory={initialCategory}
