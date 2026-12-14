@@ -66,6 +66,7 @@ export interface BackendOrderListItem {
 }
 
 export interface BackendOrderDetail extends BackendOrderListItem {
+  purchaseId?: string | null;
   notes: string | null;
   items: BackendOrderItemResponse[];
   address: BackendOrderAddressResponse;
@@ -261,6 +262,7 @@ export function mapBackendOrderToFrontend(
   return {
     id: raw.orderNumber || raw.id,
     backendId: raw.id,
+    purchaseId: raw.purchaseId ?? null,
     buyerId: "", // authorized user
     vendorId: raw.vendorId,
     vendorName: raw.vendorName || undefined,
@@ -393,26 +395,27 @@ export async function fetchOrderById(
 
 /**
  * Checkout active cart and create orders.
- * POST /api/v1/orders/checkout
+ * POST /api/v1/purchases/checkout (same body as /orders/checkout)
  */
 export async function checkoutOrdersApi(
   payload: CheckoutPayload
-): Promise<{ data: Order[]; error: ApiError | null }> {
-  const { data, error } = await apiClient.post<CheckoutPayload, BackendOrderDetail[]>(
-    "/orders/checkout",
-    payload
-  );
+): Promise<{ data: Order[]; purchaseId: string | null; error: ApiError | null }> {
+  // Answers with {orders} while delivery pricing is off, and with the whole purchase when it is on.
+  const { data, error } = await apiClient.post<
+    CheckoutPayload,
+    { id?: string; orders?: BackendOrderDetail[] }
+  >("/purchases/checkout", payload);
 
-  if (error || !data || !Array.isArray(data)) {
-    return { data: [], error };
+  if (error || !data || !Array.isArray(data.orders)) {
+    return { data: [], purchaseId: null, error };
   }
 
-  const mapped = data.map(mapBackendOrderToFrontend);
+  const mapped = data.orders.map(mapBackendOrderToFrontend);
   mapped.forEach((order) => {
     cachedOrders.unshift(order);
   });
 
-  return { data: mapped, error: null };
+  return { data: mapped, purchaseId: data.id ?? null, error: null };
 }
 
 // ============================================================

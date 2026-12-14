@@ -518,6 +518,17 @@ export const adminKeys = {
     settings: ["admin", "accommodation", "settings"] as const,
     taxonomy: (kind: string) => ["admin", "accommodation", "taxonomy", kind] as const,
   } as const,
+  /** Delivery pricing, zones, shipments, split requests and the money check. */
+  delivery: {
+    all: ["admin", "delivery"] as const,
+    settings: ["admin", "delivery", "settings"] as const,
+    campusPricing: ["admin", "delivery", "campus-pricing"] as const,
+    zones: (campusId?: string) => ["admin", "delivery", "zones", campusId ?? "all"] as const,
+    reconciliation: (from?: string, to?: string) => ["admin", "delivery", "reconciliation", from ?? "", to ?? ""] as const,
+    list: (query: { status?: string; method?: string }) => ["admin", "delivery", "list", query] as const,
+    one: (id: string) => ["admin", "delivery", "one", id] as const,
+    splits: (status?: string) => ["admin", "delivery", "splits", status ?? "all"] as const,
+  } as const,
   /** Named places on campuses and the suggestions students send in. */
   campusPlaces: {
     all: ["admin", "campus-places"] as const,

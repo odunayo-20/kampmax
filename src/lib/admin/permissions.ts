@@ -26,6 +26,8 @@ export type AdminNavItemKey =
   | "marketplace"
   | "categories"
   | "orders"
+  | "deliveries"
+  | "deliveryPricing"
   | "transactions"
   | "payouts"
   | "finance"
@@ -106,6 +108,10 @@ const ACTION_ROLES: Record<string, AdminRole[]> = {
   "blog:manageTags": ["SUPER_ADMIN", "ADMIN"],
   // backend analytics.behavior.read (SUPER_ADMIN, ADMIN): what people do in the apps, incl. search words
   "behavior:read": ["SUPER_ADMIN", "ADMIN"],
+  // backend delivery.manage: pricing, zones and the switches
+  "delivery:manage": ["SUPER_ADMIN", "ADMIN"],
+  // backend orders.manage: move a delivery on, decide split requests
+  "delivery:moveOrders": ["SUPER_ADMIN", "ADMIN"],
 };
 
 /** UI action -> backend permission slug (see backend common/rbac/permissions.ts). */
@@ -122,6 +128,8 @@ const ACTION_SLUGS: Record<string, string> = {
   "blog:manageCategories": "blog.manage_categories",
   "blog:manageTags": "blog.manage_tags",
   "behavior:read": "analytics.behavior.read",
+  "delivery:manage": "delivery.manage",
+  "delivery:moveOrders": "orders.manage",
 };
 
 /**

@@ -40,6 +40,8 @@ const SEGMENT_TO_KEY: Record<string, AdminNavItemKey> = {
   products: "products",
   categories: "categories",
   orders: "orders",
+  deliveries: "deliveries",
+  delivery: "deliveryPricing",
   transactions: "transactions",
   payouts: "payouts",
   finance: "finance",

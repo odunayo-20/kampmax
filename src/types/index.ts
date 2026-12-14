@@ -306,6 +306,8 @@ export interface Order {
   id: string;
   /** Backend UUID; `id` holds the human-readable order number when available. */
   backendId?: string;
+  /** The checkout this order was placed in; absent for orders from before shipments existed. */
+  purchaseId?: string | null;
   buyerId: string;
   vendorId: string;
   /** Store name, supplied by the API. */
@@ -789,6 +791,9 @@ export interface SavedAddress {
   contactName: string;
   contactPhone: string;
   notes?: string;
+  /** The map pin; delivery fees are worked out from it. */
+  latitude?: number | null;
+  longitude?: number | null;
 }
 
 export interface SavedPaymentMethod {

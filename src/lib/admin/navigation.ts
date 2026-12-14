@@ -9,6 +9,8 @@ import {
   GraduationCap,
   LayoutDashboard,
   MapPin,
+  Route,
+  Truck,
   MousePointerClick,
   Megaphone,
   Package,
@@ -131,6 +133,8 @@ export const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
     label: "Commerce",
     items: [
       { key: "orders", href: "/admin/orders", label: "Orders", icon: ShoppingBag },
+      { key: "deliveries", href: "/admin/deliveries", label: "Deliveries", icon: Truck },
+      { key: "deliveryPricing", href: "/admin/delivery", label: "Delivery pricing", icon: Route },
       { key: "transactions", href: "/admin/transactions", label: "Transactions", icon: Receipt },
       { key: "promotions", href: "/admin/promotions", label: "Promotions", icon: Megaphone },
     ],

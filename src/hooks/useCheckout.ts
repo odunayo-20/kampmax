@@ -21,6 +21,7 @@ import {
   payOrdersWithWallet,
   startPaystackPayment,
 } from "@/services/checkout";
+import { priceChanged } from "@/lib/delivery";
 import { checkoutOrdersApi, cancelUnpaidOrders, fetchDeliveryOffers } from "@/services/orders";
 import type { AddressFormValues } from "@/components/checkout/AddressForm";
 import type {
@@ -294,6 +295,9 @@ export function useCheckout() {
           city: orderCity(selectedCampus.name),
           campus: selectedCampus.name || selectedAddress.campusId,
           locationNote: selectedAddress.notes,
+          ...(typeof selectedAddress.latitude === "number" && typeof selectedAddress.longitude === "number"
+            ? { latitude: selectedAddress.latitude, longitude: selectedAddress.longitude }
+            : {}),
         },
         // The server prices delivery from each seller's settings.
         deliveries: summary.vendorGroups.flatMap((g) =>
@@ -313,6 +317,15 @@ export function useCheckout() {
             ? `${message} Check My Orders before trying again.`
             : message
         );
+        return;
+      }
+
+      // The server worked out the delivery fee from the distance. If that is not what the buyer was shown, the
+      // orders stay unpaid and the buyer reviews the new price on the order page before anything is charged.
+      if (priceChanged(orderTotal, placed.data.map((o) => ({ totalAmount: o.total })))) {
+        setPhase("leaving");
+        clearCart();
+        router.replace(orderIds.length === 1 ? `/orders/${orderIds[0]}` : "/orders");
         return;
       }
 

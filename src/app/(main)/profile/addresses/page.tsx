@@ -11,6 +11,7 @@ import { SettingsGroup } from "@/components/profile/SettingsGroup";
 import { SavedAddress } from "@/types";
 import { useAddresses, useCreateAddress, useDeleteAddress, useUpdateAddress } from "@/hooks/use-addresses";
 import { useApp } from "@/lib/app-context";
+import { PinAddressButton } from "@/components/checkout/PinAddressButton";
 
 export default function AddressesPage() {
   const router = useRouter();
@@ -33,6 +34,7 @@ export default function AddressesPage() {
   const [formContactPhone, setFormContactPhone] = useState("");
   const [formNotes, setFormNotes] = useState("");
   const [formIsDefault, setFormIsDefault] = useState(false);
+  const [formPin, setFormPin] = useState<{ latitude: number; longitude: number } | null>(null);
 
   function resetForm() {
     setFormLabel("");
@@ -42,6 +44,7 @@ export default function AddressesPage() {
     setFormContactPhone("");
     setFormNotes("");
     setFormIsDefault(false);
+    setFormPin(null);
     setEditingId(null);
   }
 
@@ -58,6 +61,7 @@ export default function AddressesPage() {
     setFormContactPhone(addr.contactPhone);
     setFormNotes(addr.notes || "");
     setFormIsDefault(addr.isDefault);
+    setFormPin(typeof addr.latitude === "number" && typeof addr.longitude === "number" ? { latitude: addr.latitude, longitude: addr.longitude } : null);
     setEditingId(addr.id);
     setShowForm(true);
   }
@@ -73,6 +77,7 @@ export default function AddressesPage() {
       contactPhone: formContactPhone,
       notes: formNotes || undefined,
       isDefault: formIsDefault,
+      ...(formPin ?? {}),
     };
     try {
       if (editingId) await updateMutation.mutateAsync({ id: editingId, patch: values });
@@ -305,6 +310,7 @@ export default function AddressesPage() {
                   />
                 </div>
               </div>
+              <PinAddressButton pin={formPin} onPin={setFormPin} />
               <div>
                 <label className="block text-xs font-medium text-kampmax-text-secondary mb-1.5">
                   Delivery Notes (optional)

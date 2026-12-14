@@ -131,4 +131,15 @@ describe("useCheckout", () => {
     expect(mocks.replace).toHaveBeenCalledWith("/orders/order-1");
     expect(result.current.phase).toBe("leaving");
   });
+
+  it("sends the buyer to the order to review when the server priced it differently", async () => {
+    mocks.placeOrders.mockResolvedValue({ data: [{ backendId: "order-1", total: 1 }], error: null });
+    const result = await ready();
+
+    await submit(result);
+    expect(mocks.post).not.toHaveBeenCalled();
+    expect(assign).not.toHaveBeenCalled();
+    expect(mocks.clearCart).toHaveBeenCalled();
+    expect(mocks.replace).toHaveBeenCalledWith("/orders/order-1");
+  });
 });

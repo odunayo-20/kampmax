@@ -21,6 +21,7 @@ import {
   StoreLine,
 } from "@/components/vendor-orders/OrderDetailSections";
 import { DisputePanel, EscrowPanel } from "@/components/vendor-orders/OrderStatusPanels";
+import { SellerShipmentsPanel } from "@/components/vendor-orders/SellerShipmentsPanel";
 import { VendorReturnPanel } from "@/components/vendor-orders/VendorReturnPanel";
 import type { VendorOrderActionView, VendorOrderResult } from "@/types/vendor-orders";
 
@@ -160,6 +161,7 @@ export default function VendorOrderDetailPage({ params }: { params: Promise<{ id
           <ItemsSection order={order} />
           <TotalsSection order={order} />
           <DeliverySection order={order} />
+          <SellerShipmentsPanel orderId={order.id} paid={order.paymentStatus === "paid"} />
           <OrderTimeline events={order.timeline} />
         </div>
         <div className="space-y-4">

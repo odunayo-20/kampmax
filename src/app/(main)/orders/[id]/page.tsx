@@ -27,6 +27,9 @@ import { orderMoneyTimeline } from "@/components/trust/money-steps";
 import { OrderItems } from "@/components/orders/OrderItems";
 import { OrderFees } from "@/components/orders/OrderFees";
 import { OrderActions } from "@/components/orders/OrderActions";
+import { ShipmentsCard } from "@/components/orders/ShipmentsCard";
+import { PayNowCard } from "@/components/orders/PayNowCard";
+import { useOrderShipments } from "@/hooks/use-order-shipments";
 import { OrderReviewModal } from "@/components/orders/OrderReviewModal";
 import { BuyerReturnCard } from "@/components/orders/BuyerReturnCard";
 import { CampusPickupPinCard } from "@/components/orders/CampusPickupPinCard";
@@ -96,6 +99,9 @@ export default function OrderDetailPage({
       mounted = false;
     };
   }, [id]);
+
+  const shipmentOrderId = order ? order.backendId ?? order.id : undefined;
+  const shipments = useOrderShipments(shipmentOrderId, order?.purchaseId);
 
   const vendor = order ? getVendorById(order.vendorId) : undefined;
   // The order carries the store's name; the cached vendor list only adds a rating when it has the store.
@@ -418,6 +424,19 @@ export default function OrderDetailPage({
             Boolean(reviewedTargets?.has(reviewedKey("product", productId)))
           }
         />
+
+        {/* Shipments, and the questions that hold up payment */}
+        {shipmentOrderId && <ShipmentsCard orderId={shipmentOrderId} data={shipments} />}
+        {shipmentOrderId &&
+          currentStatus !== "cancelled" &&
+          displayOrder.paymentStatus === "pending" &&
+          !shipments.feeApproval &&
+          !shipments.split && (
+            <PayNowCard
+              orderId={shipmentOrderId}
+              onPaid={() => void fetchOrderById(id).then(({ data }) => data && setOrder(data))}
+            />
+          )}
 
         {/* Delivery / Pickup Info */}
         <div className="bg-white rounded-xl border border-kampmax-border p-4 space-y-3">

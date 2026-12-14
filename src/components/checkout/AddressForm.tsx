@@ -6,6 +6,7 @@ import { Input } from "@/components/ui/Input";
 import { getCampuses } from "@/services/campus";
 import type { SavedAddress } from "@/types";
 import { Button } from "@/components/atoms/Button";
+import { PinAddressButton } from "./PinAddressButton";
 
 export interface AddressFormValues {
   label: string;
@@ -15,6 +16,8 @@ export interface AddressFormValues {
   contactPhone: string;
   notes?: string;
   isDefault: boolean;
+  latitude?: number;
+  longitude?: number;
 }
 
 interface AddressFormProps {
@@ -123,6 +126,11 @@ export function AddressForm({
           required
         />
       </div>
+
+      <PinAddressButton
+        pin={values}
+        onPin={(p) => setValues((prev) => ({ ...prev, ...p }))}
+      />
 
       <div>
         <Input
