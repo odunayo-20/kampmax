@@ -1,6 +1,6 @@
 "use client";
 
-import { Bell, LocateFixed, MapPin, Trash2 } from "lucide-react";
+import { Bell, LocateFixed, MapPin, Trash2, UserX } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { SettingsPageShell } from "@/components/settings/SettingsPageShell";
 import { SettingsGroup, SettingsRow } from "@/components/profile/SettingsGroup";
@@ -31,6 +31,7 @@ export default function PrivacyPage() {
         <SettingsRow icon={<LocateFixed className="h-5 w-5" />} label="My Location" description="Set it, or remove it" onClick={go("/profile/location")} />
         <SettingsRow icon={<MapPin className="h-5 w-5" />} label="Saved Addresses" description="Delete the ones you no longer use" onClick={go("/profile/addresses")} />
         <SettingsRow icon={<Bell className="h-5 w-5" />} label="Notification Settings" description="Choose which alerts you get" onClick={go("/profile/settings/notifications")} />
+        <SettingsRow icon={<UserX className="h-5 w-5" />} label="Blocked people" description="See who you blocked in chat, or unblock them" onClick={go("/profile/settings/blocked")} />
         <SettingsRow icon={<Trash2 className="h-5 w-5" />} label="Close my account" description="Remove your access for good" danger onClick={go("/profile/settings/close-account")} />
       </SettingsGroup>
     </SettingsPageShell>

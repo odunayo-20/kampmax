@@ -37,3 +37,20 @@ export async function fetchClosureBlockers(): Promise<ClosureBlocker[]> {
 export function closeAccount(password: string): Promise<unknown> {
   return orThrow(apiClient.post("/users/me/closure", { password }));
 }
+
+export interface BlockedPerson {
+  id: string;
+  name: string;
+  username: string | null;
+  avatar: string | null;
+}
+
+/** People I blocked in chat. GET /users/me/blocks */
+export function fetchBlockedPeople(): Promise<BlockedPerson[]> {
+  return orThrow(apiClient.get<BlockedPerson[]>("/users/me/blocks"));
+}
+
+/** DELETE /users/:id/block */
+export function unblockPerson(userId: string): Promise<unknown> {
+  return orThrow(apiClient.delete(`/users/${encodeURIComponent(userId)}/block`));
+}
