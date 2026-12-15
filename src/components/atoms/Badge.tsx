@@ -67,11 +67,11 @@ const orderStatusStyles: Record<string, string> = {
 };
 
 const orderStatusLabels: Record<string, string> = {
-  placed: "Order Placed",
+  placed: "Awaiting payment",
   confirmed: "Confirmed",
   preparing: "Preparing",
   ready: "Ready for Pickup",
-  out_for_delivery: "Out for Delivery",
+  out_for_delivery: "On the way",
   delivered: "Delivered",
   cancelled: "Cancelled",
 };

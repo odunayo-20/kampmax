@@ -50,7 +50,7 @@ export function ServicePagination({ page, totalPages, onChange, className }: Ser
 
       {pages.map((p, i) =>
         p === "ellipsis" ? (
-          <span key={`e${i}`} className="px-1 text-neutral-400 text-sm">
+          <span key={`e${i}`} className="px-1 text-neutral-500 text-sm">
             …
           </span>
         ) : (

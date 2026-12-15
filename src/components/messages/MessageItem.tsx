@@ -1,4 +1,4 @@
-import { Package } from "lucide-react";
+import { Flag, Package } from "lucide-react";
 import { Message } from "@/types";
 import { cn, formatNaira } from "@/lib/utils";
 import { parseOfferId } from "@/services/offers-api";
@@ -14,6 +14,8 @@ interface MessageItemProps {
   isMine: boolean;
   /** Restarts rounded corners when the following message has a different sender. */
   showTail: boolean;
+  /** Reports this one message; offered only on the other person's messages. */
+  onReport?: (messageId: string) => void;
 }
 
 /**
@@ -24,7 +26,7 @@ interface MessageItemProps {
  * only for stored image URLs the backend actually serves; there is no
  * client-side upload path today.
  */
-export function MessageItem({ message, isMine, showTail }: MessageItemProps) {
+export function MessageItem({ message, isMine, showTail, onReport }: MessageItemProps) {
   const offerId = parseOfferId(message.text);
   // A message is an offer card OR text with a shared service, never both.
   const shared = offerId ? null : splitServiceMarker(message.text);
@@ -42,7 +44,7 @@ export function MessageItem({ message, isMine, showTail }: MessageItemProps) {
     : "bg-kampmax-blue text-white";
 
   return (
-    <div className={cn("flex", isMine ? "justify-end" : "justify-start")}>
+    <div className={cn("group flex items-center gap-1", isMine ? "justify-end" : "justify-start")}>
       <div className={cn(bubbleBase, bubbleShape, bubbleColor, hasCard && "max-w-[85%] sm:max-w-[70%]")}>
         {message.sharedProduct ? (
           <div className="flex items-center gap-3">
@@ -105,6 +107,16 @@ export function MessageItem({ message, isMine, showTail }: MessageItemProps) {
           <MessageStatus isMine={isMine && !offerId} />
         </div>
       </div>
+      {!isMine && onReport && (
+        <button
+          type="button"
+          onClick={() => onReport(message.id)}
+          aria-label="Report this message"
+          className="rounded p-1 text-kampmax-text-secondary opacity-0 hover:text-kampmax-error focus-visible:opacity-100 group-hover:opacity-100"
+        >
+          <Flag className="h-3.5 w-3.5" aria-hidden />
+        </button>
+      )}
     </div>
   );
 }

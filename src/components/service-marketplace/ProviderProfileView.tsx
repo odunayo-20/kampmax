@@ -98,7 +98,7 @@ export function ProviderProfileView({
                   {getServiceCategoryName(provider.primaryCategoryId)}
                 </span>
                 <span className="inline-flex items-center gap-1 text-xs text-neutral-500">
-                  <MapPin className="h-3.5 w-3.5 text-neutral-400" aria-hidden />
+                  <MapPin className="h-3.5 w-3.5 text-neutral-500" aria-hidden />
                   {provider.serviceCities?.join(", ") || "Kampmax"}
                 </span>
               </div>
@@ -177,13 +177,13 @@ export function ProviderProfileView({
         )}
         {provider.specialties.length > 0 && (
           <span className="inline-flex items-center gap-1.5 rounded-full bg-neutral-50 border border-neutral-100 px-3 py-1.5 text-xs font-medium text-neutral-600">
-            <CheckCircle2 className="h-3.5 w-3.5 text-neutral-400" aria-hidden />
+            <CheckCircle2 className="h-3.5 w-3.5 text-neutral-500" aria-hidden />
             {provider.specialties.slice(0, 3).join(" · ")}
           </span>
         )}
         {provider.languages && provider.languages.length > 0 && (
           <span className="inline-flex items-center gap-1.5 rounded-full bg-neutral-50 border border-neutral-100 px-3 py-1.5 text-xs font-medium text-neutral-600">
-            <Globe className="h-3.5 w-3.5 text-neutral-400" aria-hidden />
+            <Globe className="h-3.5 w-3.5 text-neutral-500" aria-hidden />
             {provider.languages.join(", ")}
           </span>
         )}
@@ -270,7 +270,7 @@ export function ProviderProfileView({
                     "text-center rounded-lg px-2 py-1.5 text-[11px] font-medium border",
                     d.isAvailable
                       ? "bg-primary-50 border-primary-100 text-primary-700"
-                      : "bg-neutral-50 border-neutral-100 text-neutral-400"
+                      : "bg-neutral-50 border-neutral-100 text-neutral-500"
                   )}
                   title={d.isAvailable ? `${d.openTime}–${d.closeTime}` : "Closed"}
                 >
@@ -344,7 +344,7 @@ export function ProviderProfileView({
                       style={{ width: `${(d.count / maxDist) * 100}%` }}
                     />
                   </div>
-                  <span className="w-6 text-right text-neutral-400">{d.count}</span>
+                  <span className="w-6 text-right text-neutral-500">{d.count}</span>
                 </div>
               ))}
             </div>
@@ -362,7 +362,7 @@ export function ProviderProfileView({
                 <div key={r.id} className="bg-white rounded-2xl border border-neutral-200 p-5">
                   <div className="flex items-center justify-between mb-1">
                     <span className="text-sm font-semibold text-neutral-900">{r.authorName}</span>
-                    <span className="text-[11px] text-neutral-400">
+                    <span className="text-[11px] text-neutral-500">
                       {new Date(r.createdAt).toLocaleDateString(undefined, {
                         day: "numeric",
                         month: "short",
@@ -372,7 +372,7 @@ export function ProviderProfileView({
                   </div>
                   <ServiceRatingStars rating={r.rating} className="mb-1.5" />
                   <p className="text-sm text-neutral-600 leading-relaxed">{r.comment}</p>
-                  <p className="mt-2 text-[11px] text-neutral-400 inline-flex items-center gap-1">
+                  <p className="mt-2 text-[11px] text-neutral-500 inline-flex items-center gap-1">
                     <Clock className="h-3 w-3" aria-hidden />
                     {getServiceCategoryName(provider.primaryCategoryId)} service
                   </p>

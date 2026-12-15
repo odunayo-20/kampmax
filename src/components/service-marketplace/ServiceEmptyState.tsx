@@ -33,7 +33,7 @@ export function ServiceEmptyState({ hasFilters, onClearFilters, activeCampusLabe
           : "There are no services listed yet. Check back later!"}
       </p>
       {activeCampusLabel && (
-        <p className="text-xs text-neutral-400 mb-4">
+        <p className="text-xs text-neutral-500 mb-4">
           Looking in {activeCampusLabel} — try switching your campus.
         </p>
       )}

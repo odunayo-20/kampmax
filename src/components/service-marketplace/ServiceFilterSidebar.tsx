@@ -42,7 +42,7 @@ export function ServiceFilterSidebar({
         <SlidersHorizontal className="h-4 w-4" aria-hidden />
         Filters
         {activeCount > 0 && (
-          <span className="min-w-4 h-4 px-1 rounded-full bg-primary-600 text-white text-[10px] font-bold flex items-center justify-center">
+          <span className="min-w-4 h-4 px-1 rounded-full bg-primary-600 text-white text-[11px] font-bold flex items-center justify-center">
             {activeCount}
           </span>
         )}
@@ -53,7 +53,7 @@ export function ServiceFilterSidebar({
         <div className="sticky top-[72px] bg-white rounded-[10px] border border-neutral-200 p-4">
           <div className="flex items-center justify-between mb-4">
             <h2 className="text-sm font-bold text-neutral-900 flex items-center gap-1.5">
-              <SlidersHorizontal className="h-4 w-4 text-neutral-400" aria-hidden />
+              <SlidersHorizontal className="h-4 w-4 text-neutral-500" aria-hidden />
               Filters
             </h2>
             {activeCount > 0 && (

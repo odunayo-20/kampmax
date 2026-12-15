@@ -27,7 +27,7 @@ export function ServiceSortDropdown({ value, onChange, className }: ServiceSortD
           </option>
         ))}
       </select>
-      <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 h-4 w-4 text-neutral-400" aria-hidden />
+      <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 h-4 w-4 text-neutral-500" aria-hidden />
     </div>
   );
 }

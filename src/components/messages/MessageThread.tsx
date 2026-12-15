@@ -12,6 +12,7 @@ import { formatConversationDate, THREAD_EMPTY, THREAD_ERROR_TITLE } from "./mess
 interface MessageThreadProps {
   conversation: Conversation;
   isParticipant: boolean;
+  onReportMessage?: (messageId: string) => void;
 }
 
 /**
@@ -20,7 +21,7 @@ interface MessageThreadProps {
  * newest message on first load and on new incoming/outgoing messages, but
  * preserves position when older messages are prepended.
  */
-export function MessageThread({ conversation, isParticipant }: MessageThreadProps) {
+export function MessageThread({ conversation, isParticipant, onReportMessage }: MessageThreadProps) {
   const { user } = useAuth();
   const scrollRef = useRef<HTMLDivElement>(null);
   const endRef = useRef<HTMLDivElement>(null);
@@ -108,6 +109,7 @@ export function MessageThread({ conversation, isParticipant }: MessageThreadProp
                         message={message}
                         isMine={isMine}
                         showTail={showTail}
+                        onReport={onReportMessage}
                       />
                     );
                   })}

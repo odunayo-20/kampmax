@@ -267,6 +267,7 @@ export function mapBackendOrderToFrontend(
     vendorId: raw.vendorId,
     vendorName: raw.vendorName || undefined,
     items: items,
+    itemCount: typeof raw.itemCount === "number" ? raw.itemCount : items.length,
     subtotal,
     platformFee,
     deliveryFee,

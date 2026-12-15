@@ -1,14 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import {
-  Package,
-  Truck,
-  Store,
-  MapPin,
-  Clock,
-  ChevronRight,
-} from "lucide-react";
+import { Package, ChevronRight } from "lucide-react";
 import { Order } from "@/types";
 import { formatNaira, formatDate, getOrderProgress, cn } from "@/lib/utils";
 import { OrderStatusBadge } from "@/components/atoms/Badge";
@@ -20,20 +13,15 @@ interface OrderCardProps {
   className?: string;
 }
 
-const DELIVERY_ICONS: Record<string, typeof Package> = {
-  campus_pickup: Store,
-  meetup: MapPin,
-  delivery: Truck,
-};
-
 export function OrderCard({ order, vendorName, className }: OrderCardProps) {
   const firstItem = order.items[0];
-  const itemCount = order.items.reduce((sum, i) => sum + i.quantity, 0);
+  // The order list sends how many items there are but not the items, so the count comes from the order itself.
+  const itemCount = order.items.length > 0 ? order.items.reduce((sum, i) => sum + i.quantity, 0) : (order.itemCount ?? 0);
+  const itemsText = `${itemCount} ${itemCount === 1 ? "item" : "items"}`;
   const moreCount = Math.max(order.items.length - 1, 0);
   const progress = getOrderProgress(order.status);
   const isCancelled = order.status === "cancelled";
   const isActive = !isCancelled && order.status !== "delivered";
-  const DeliveryIcon = DELIVERY_ICONS[order.deliveryMethod] || Package;
   const nextStep = nextStepText(order.status);
 
   return (
@@ -64,32 +52,21 @@ export function OrderCard({ order, vendorName, className }: OrderCardProps) {
         </div>
         <div className="min-w-0 flex-1">
           <p className="text-sm font-medium text-kampmax-text line-clamp-1">
-            {firstItem?.product.title ?? "Order items"}
+            {firstItem?.product.title ?? itemsText}
           </p>
           {firstItem && (
             <p className="text-xs text-kampmax-text-secondary">
-              {itemCount} {itemCount === 1 ? "item" : "items"}
+              {itemsText}
               {moreCount > 0 && ` (+${moreCount} more)`}
             </p>
           )}
         </div>
       </div>
 
-      {/* Vendor + delivery */}
-      <div className="flex items-center gap-3 mb-3 text-xs text-kampmax-text-secondary">
-        {vendorName && (
-          <span className="font-medium text-kampmax-text">{vendorName}</span>
-        )}
-        <span className="w-1 h-1 bg-kampmax-text-secondary/40 rounded-full" />
-        <span className="flex items-center gap-1">
-          <DeliveryIcon className="w-3 h-3" />
-          {order.deliveryMethod === "campus_pickup"
-            ? "Pickup"
-            : order.deliveryMethod === "delivery"
-              ? "Delivery"
-              : "Meetup"}
-        </span>
-      </div>
+      {/* Seller. How it is delivered is not in the list, so it is not guessed here. */}
+      {vendorName && (
+        <p className="mb-3 text-xs font-medium text-kampmax-text">{vendorName}</p>
+      )}
 
       {/* Progress bar and what happens next (active orders only) */}
       {isActive && (

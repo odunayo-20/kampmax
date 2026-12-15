@@ -55,7 +55,7 @@ export function ServiceCard({ service, provider: providerProp, className }: Serv
 
         {service.tags?.[0] && (
           <div className="absolute bottom-2.5 left-2.5">
-            <span className="px-2 py-0.5 rounded-md text-[9px] font-bold bg-neutral-900/80 backdrop-blur-xs text-white">
+            <span className="px-2 py-0.5 rounded-md text-[11px] font-bold bg-neutral-900/80 backdrop-blur-xs text-white">
               {service.tags[0]}
             </span>
           </div>
@@ -90,7 +90,7 @@ export function ServiceCard({ service, provider: providerProp, className }: Serv
             <Star className="h-3 w-3 fill-amber-400 text-amber-400 shrink-0" />
             <span className="font-bold text-neutral-900">{provider.rating}</span>
             {provider.ratingCount && (
-              <span className="text-neutral-400">({provider.ratingCount})</span>
+              <span className="text-neutral-500">({provider.ratingCount})</span>
             )}
           </div>
         )}
@@ -102,7 +102,7 @@ export function ServiceCard({ service, provider: providerProp, className }: Serv
             </span>
           </div>
 
-          <div className="flex items-center gap-2 mt-1 text-[10px] text-neutral-400">
+          <div className="flex items-center gap-2 mt-1 text-[11px] text-neutral-500">
             <span className="inline-flex items-center gap-0.5">
               <Clock className="w-3 h-3" aria-hidden />
               {getServiceDurationLabel(service.durationMinutes)}

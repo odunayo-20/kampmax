@@ -23,26 +23,26 @@ const STEPS: Step[] = [
   },
   {
     key: "confirmed",
-    label: "Confirmed",
-    description: "Seller accepted",
+    label: "Paid",
+    description: "Payment received",
     statuses: ["confirmed", "preparing", "ready", "out_for_delivery", "delivered"],
   },
   {
     key: "preparing",
     label: "Preparing",
-    description: "Item packaging",
+    description: "Seller getting it ready",
     statuses: ["preparing", "ready", "out_for_delivery", "delivered"],
   },
   {
     key: "ready",
-    label: "Ready / Transit",
-    description: "Pickup or delivery",
+    label: "On the way",
+    description: "Heading to you",
     statuses: ["ready", "out_for_delivery", "delivered"],
   },
   {
     key: "delivered",
     label: "Delivered",
-    description: "Escrow completed",
+    description: "In your hands",
     statuses: ["delivered"],
   },
 ];
@@ -60,7 +60,7 @@ export function OrderProgressStepper({ status }: OrderProgressStepperProps) {
   return (
     <div className="bg-white rounded-2xl border border-neutral-200 p-4 sm:p-5 shadow-xs space-y-4">
       <h3 className="text-xs font-bold text-neutral-400 uppercase tracking-wider">
-        Order Progress Tracker
+        Order progress
       </h3>
 
       <div className="relative flex items-center justify-between">

@@ -224,7 +224,7 @@ export function RequestQuoteModal({
                 to send a request.
               </p>
             )}
-            <p className="text-[11px] text-neutral-400 text-center">
+            <p className="text-[11px] text-neutral-500 text-center">
               The provider replies with a quote in your chat. No payment is taken here.
             </p>
           </div>

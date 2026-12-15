@@ -34,7 +34,7 @@ export function ServiceCategoryChips({ categories, showAll = true, className }: 
         >
           <span>{cat.name}</span>
           {cat.serviceCount > 0 && (
-            <span className="text-[11px] text-neutral-400">{cat.serviceCount}</span>
+            <span className="text-[11px] text-neutral-500">{cat.serviceCount}</span>
           )}
         </Link>
       ))}

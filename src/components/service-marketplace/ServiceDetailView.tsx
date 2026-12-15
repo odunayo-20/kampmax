@@ -143,11 +143,11 @@ export function ServiceDetailView({
             <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2">
               <ServiceRatingStars rating={rating} count={ratingCount} />
               <span className="inline-flex items-center gap-1 text-sm text-neutral-500">
-                <Clock className="h-4 w-4 text-neutral-400" aria-hidden />
+                <Clock className="h-4 w-4 text-neutral-500" aria-hidden />
                 {getServiceDurationLabel(service.durationMinutes)}
               </span>
               <span className="inline-flex items-center gap-1 text-sm text-neutral-500">
-                <MapPin className="h-4 w-4 text-neutral-400" aria-hidden />
+                <MapPin className="h-4 w-4 text-neutral-500" aria-hidden />
                 {getServiceLocationLabel(service.locationType)}
               </span>
             </div>
@@ -202,7 +202,7 @@ export function ServiceDetailView({
                     "text-center rounded-lg px-2.5 py-1.5 text-[11px] font-medium border",
                     d.isAvailable
                       ? "bg-primary-50 border-primary-100 text-primary-700"
-                      : "bg-neutral-50 border-neutral-100 text-neutral-400"
+                      : "bg-neutral-50 border-neutral-100 text-neutral-500"
                   )}
                   title={d.isAvailable ? `${d.openTime}–${d.closeTime}` : "Closed"}
                 >
@@ -254,7 +254,7 @@ export function ServiceDetailView({
                   <div key={r.id} className="border-b border-neutral-100 pb-4 last:border-0 last:pb-0">
                     <div className="flex items-center justify-between mb-1">
                       <span className="text-sm font-semibold text-neutral-900">{r.authorName}</span>
-                      <span className="text-[11px] text-neutral-400">
+                      <span className="text-[11px] text-neutral-500">
                         {new Date(r.createdAt).toLocaleDateString(undefined, {
                           day: "numeric",
                           month: "short",
@@ -294,7 +294,7 @@ export function ServiceDetailView({
                   <span className="text-neutral-700 font-medium inline-flex items-center gap-1">
                     {campusLabel}
                     {provider.additionalCampusIds.length > 0 && (
-                      <span className="text-neutral-400 font-normal">
+                      <span className="text-neutral-500 font-normal">
                         +{provider.additionalCampusIds.length} more
                       </span>
                     )}
@@ -355,7 +355,7 @@ export function ServiceDetailView({
             <button
               type="button"
               onClick={() => setReportOpen(true)}
-              className="mt-4 w-full inline-flex items-center justify-center gap-1 text-xs font-medium text-neutral-400 hover:text-error-600"
+              className="mt-4 w-full inline-flex items-center justify-center gap-1 text-xs font-medium text-neutral-500 hover:text-error-600"
             >
               <Flag className="h-3.5 w-3.5" aria-hidden />
               Report this service
@@ -393,7 +393,7 @@ export function ServiceDetailView({
                   {getServiceCategoryName(provider.primaryCategoryId)}
                 </p>
                 {provider.responseTime && (
-                  <p className="text-[11px] text-neutral-400">
+                  <p className="text-[11px] text-neutral-500">
                     Responds {provider.responseTime}
                   </p>
                 )}

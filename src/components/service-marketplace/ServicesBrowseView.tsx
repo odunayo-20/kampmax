@@ -46,18 +46,18 @@ function FilteredSearchField({
 
   return (
     <div className="relative w-full">
-      <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-neutral-400 pointer-events-none" />
+      <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-neutral-500 pointer-events-none" />
       <input
         type="text"
         value={input}
         onChange={(e) => setInput(e.target.value)}
         placeholder="Search services (e.g. screen fix, makeup, braids, maths tutoring)..."
-        className="w-full h-11 sm:h-12 pl-10 pr-4 rounded-2xl bg-white text-neutral-900 placeholder:text-neutral-400 text-sm border border-neutral-200/90 shadow-sm focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent transition-all"
+        className="w-full h-11 sm:h-12 pl-10 pr-4 rounded-2xl bg-white text-neutral-900 placeholder:text-neutral-500 text-sm border border-neutral-200/90 shadow-sm focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent transition-all"
       />
       {input && (
         <button
           onClick={() => setInput("")}
-          className="absolute right-3.5 top-1/2 -translate-y-1/2 text-xs font-bold text-neutral-400 hover:text-neutral-600"
+          className="absolute right-3.5 top-1/2 -translate-y-1/2 text-xs font-bold text-neutral-500 hover:text-neutral-600"
         >
           Clear
         </button>
@@ -175,7 +175,7 @@ export function ServicesBrowseView() {
       {/* 3. Category Filter Strip */}
       <section aria-label="Browse services by category" className="space-y-2">
         <div className="flex items-center justify-between">
-          <h2 className="text-xs font-bold text-neutral-400 uppercase tracking-wider">
+          <h2 className="text-xs font-bold text-neutral-500 uppercase tracking-wider">
             Departments
           </h2>
           <Link
@@ -296,7 +296,7 @@ export function ServicesBrowseView() {
           <h2 className="text-lg sm:text-xl font-black tracking-tight">
             Offer laundry, tech repairs, styling or tutoring?
           </h2>
-          <p className="text-xs sm:text-sm text-neutral-400 max-w-md">
+          <p className="text-xs sm:text-sm text-neutral-500 max-w-md">
             Register as a service provider on Kampmax. Get booked directly by fellow students and build a trusted campus reputation.
           </p>
         </div>

@@ -313,6 +313,8 @@ export interface Order {
   /** Store name, supplied by the API. */
   vendorName?: string;
   items: CartItem[];
+  /** How many lines the order has, from the list (which does not send the items themselves). */
+  itemCount?: number;
   subtotal: number;
   platformFee: number;
   deliveryFee: number;

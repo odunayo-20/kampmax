@@ -89,7 +89,7 @@ export default function OrdersPage() {
                   type="search"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Find an order by number, seller or product"
+                  placeholder="Find an order by number or seller"
                   aria-label="Find an order"
                   className="h-10 w-full rounded-lg border border-kampmax-border bg-white pl-9 pr-4 text-sm focus:border-kampmax-blue focus:outline-none focus:ring-1 focus:ring-kampmax-blue"
                 />

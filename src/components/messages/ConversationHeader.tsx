@@ -6,14 +6,17 @@ import { cn } from "@/lib/utils";
 import { useAuth } from "@/lib/auth-context";
 import { Conversation } from "@/types";
 import { getConversationPeer } from "./message-utils";
+import { ChatSafetyMenu } from "./ChatSafetyMenu";
 
 interface ConversationHeaderProps {
   conversation: Conversation;
   infoOpen: boolean;
   onToggleInfo: () => void;
+  onReport: () => void;
+  onNotice: (text: string) => void;
 }
 
-export function ConversationHeader({ conversation, infoOpen, onToggleInfo }: ConversationHeaderProps) {
+export function ConversationHeader({ conversation, infoOpen, onToggleInfo, onReport, onNotice }: ConversationHeaderProps) {
   const router = useRouter();
   const { user } = useAuth();
   const peer = getConversationPeer(user!.id, conversation);
@@ -57,6 +60,8 @@ export function ConversationHeader({ conversation, infoOpen, onToggleInfo }: Con
       >
         <Info className="h-5 w-5" aria-hidden />
       </button>
+
+      {peer.id && <ChatSafetyMenu peerId={peer.id} peerName={peer.name} onReport={onReport} onNotice={onNotice} />}
     </div>
   );
 }

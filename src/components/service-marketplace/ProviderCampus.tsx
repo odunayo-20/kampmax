@@ -13,7 +13,7 @@ export function ProviderCampus({ campusId }: { campusId?: string | null }) {
 
   return (
     <span className="inline-flex items-center gap-1">
-      <MapPin className="w-3 h-3 text-neutral-400" aria-hidden />
+      <MapPin className="w-3 h-3 text-neutral-500" aria-hidden />
       {label}
     </span>
   );

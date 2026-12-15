@@ -13,6 +13,8 @@ import { ConversationInfoPanel } from "@/components/messages/ConversationInfoPan
 import { ConversationList } from "@/components/messages/ConversationList";
 import { MessageComposer } from "@/components/messages/MessageComposer";
 import { MessageThread } from "@/components/messages/MessageThread";
+import { ReportChatDialog } from "@/components/messages/ReportChatDialog";
+import { CHAT_REVIEW_NOTICE } from "@/lib/chat-safety";
 import { OfferBar } from "@/components/messages/OfferBar";
 
 /**
@@ -35,6 +37,9 @@ export default function ChatScreenPage({
   const { service: serviceParam } = use(searchParams);
   const { user } = useAuth();
   const [infoOpen, setInfoOpen] = useState(false);
+  // Reporting the whole chat, or one message when messageId is set.
+  const [report, setReport] = useState<{ messageId?: string } | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
 
   const conversationQuery = useConversation(id);
   const markReadMutation = useMarkConversationAsRead();
@@ -98,8 +103,20 @@ export default function ChatScreenPage({
                 conversation={conversation}
                 infoOpen={infoOpen}
                 onToggleInfo={() => setInfoOpen((open) => !open)}
+                onReport={() => setReport({})}
+                onNotice={setNotice}
               />
-              <MessageThread conversation={conversation} isParticipant={isParticipant} />
+              {notice && (
+                <p role="status" className="flex-shrink-0 bg-kampmax-muted px-4 py-2 text-xs text-kampmax-text">
+                  {notice}
+                </p>
+              )}
+              <p className="flex-shrink-0 px-4 py-1.5 text-center text-[11px] text-kampmax-text-secondary">{CHAT_REVIEW_NOTICE}</p>
+              <MessageThread
+                conversation={conversation}
+                isParticipant={isParticipant}
+                onReportMessage={(messageId) => setReport({ messageId })}
+              />
               <OfferBar conversation={conversation} />
               <MessageComposer
                 conversationId={conversation.id}
@@ -108,6 +125,7 @@ export default function ChatScreenPage({
               />
             </div>
             {infoOpen && <ConversationInfoPanel conversation={conversation} />}
+            <ReportChatDialog open={!!report} conversationId={conversation.id} messageId={report?.messageId} onClose={() => setReport(null)} />
           </div>
         ) : null}
       </div>

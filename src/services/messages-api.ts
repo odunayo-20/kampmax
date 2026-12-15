@@ -1,5 +1,6 @@
 import { apiClient, type ApiError } from "@/lib/api-client";
 import type { Conversation, Message } from "@/types";
+import type { ChatReportReason } from "@/lib/chat-safety";
 import { chatPreview } from "@/services/service-share";
 
 // ============================================================
@@ -181,4 +182,24 @@ export async function openDirectConversation(peerUserId: string): Promise<string
     })
   );
   return c.id;
+}
+
+// ── Safety ───────────────────────────────────────────────────
+
+async function orThrow(request: Promise<{ data: unknown; error: ApiError | null }>): Promise<void> {
+  const { error } = await request;
+  if (error) throw error;
+}
+
+/** POST /users/:id/block. Blocking twice is fine. */
+export function blockUser(userId: string): Promise<void> {
+  return orThrow(apiClient.post(`/users/${encodeURIComponent(userId)}/block`, {}));
+}
+
+/** POST /conversations/:id/report: to Kampmax staff; the other person is not told. */
+export function reportConversation(
+  conversationId: string,
+  report: { reason: ChatReportReason; details?: string; messageId?: string }
+): Promise<void> {
+  return orThrow(apiClient.post(`/conversations/${encodeURIComponent(conversationId)}/report`, report));
 }
