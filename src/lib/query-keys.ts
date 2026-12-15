@@ -507,6 +507,16 @@ export const adminKeys = {
       list: (query: { status?: string; page?: number; pageSize?: number }) =>
         ["admin", "accommodation", "reports", "list", query] as const,
     } as const,
+    roommateReports: {
+      all: ["admin", "accommodation", "roommate-reports"] as const,
+      list: (query: { status?: string; page?: number; pageSize?: number }) =>
+        ["admin", "accommodation", "roommate-reports", "list", query] as const,
+    } as const,
+    market: ["admin", "accommodation", "market"] as const,
+    boosts: {
+      list: (query: { page?: number; pageSize?: number }) =>
+        ["admin", "accommodation", "boosts", "list", query] as const,
+    } as const,
     subscriptions: {
       all: ["admin", "accommodation", "subscriptions"] as const,
       list: (query: { status?: string; page?: number; pageSize?: number }) =>

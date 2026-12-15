@@ -15,6 +15,9 @@ import {
   requestProblem,
   ROOMMATE_EMPTY,
   ROOMMATE_INTRO,
+  ROOMMATE_REPORT_MAX,
+  ROOMMATE_REPORT_REASONS,
+  ROOMMATE_REPORT_THANKS,
   ROOMMATE_REQUEST_MAX,
   ROOMMATE_SAFETY_NOTE,
   shareRentText,
@@ -32,6 +35,7 @@ export function RoommateFinder() {
   const live = !!card && card.status !== "CLOSED";
   const list = useRoommates(listing, live);
   const [asking, setAsking] = useState<RoommateCard | null>(null);
+  const [reporting, setReporting] = useState<RoommateCard | null>(null);
   const cardLink = listing ? `/accommodation/roommates/card?listing=${listing}` : "/accommodation/roommates/card";
   const button = "rounded-lg border border-kampmax-border bg-white px-3 py-2 text-sm hover:bg-kampmax-muted/40";
 
@@ -102,6 +106,9 @@ export function RoommateFinder() {
                         Say hello
                       </button>
                     )}
+                    <button type="button" onClick={() => setReporting(c)} className="ml-3 text-sm text-kampmax-text-secondary underline">
+                      Report this card
+                    </button>
                   </div>
                 </li>
               ))}
@@ -111,7 +118,67 @@ export function RoommateFinder() {
       )}
 
       {asking && <HelloDialog key={asking.id} card={asking} onClose={() => setAsking(null)} />}
+      {reporting && <ReportDialog key={reporting.id} card={reporting} onClose={() => setReporting(null)} />}
     </main>
+  );
+}
+
+/** Telling the team a card is wrong. One report per person per card; the server says so if it was sent before. */
+function ReportDialog({ card, onClose }: { card: RoommateCard; onClose: () => void }) {
+  const actions = useRoommateActions();
+  const [reason, setReason] = useState<string>(ROOMMATE_REPORT_REASONS[0].id);
+  const [detail, setDetail] = useState("");
+  const [problem, setProblem] = useState<string | null>(null);
+  const [sent, setSent] = useState(false);
+
+  async function send(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setProblem(null);
+    try {
+      await actions.report.mutateAsync({ postId: card.id, reason, description: detail });
+      setSent(true);
+    } catch (error) {
+      setProblem(describeHousingError(error));
+    }
+  }
+
+  return (
+    <div role="dialog" aria-modal="true" aria-label="Report this card" className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 p-4 sm:items-center">
+      <form onSubmit={(e) => void send(e)} className="w-full max-w-md space-y-3 rounded-xl bg-white p-5 shadow-xl">
+        <h2 className="text-lg font-bold text-kampmax-text">Report this card</h2>
+        {sent ? (
+          <>
+            <p role="status" className="text-sm text-kampmax-text-secondary">{ROOMMATE_REPORT_THANKS}</p>
+            <div className="flex justify-end">
+              <button type="button" onClick={onClose} className="rounded-lg bg-kampmax-blue px-4 py-2 text-sm font-semibold text-white">Done</button>
+            </div>
+          </>
+        ) : (
+          <>
+            <fieldset className="space-y-1.5">
+              <legend className="text-sm text-kampmax-text-secondary">What is wrong</legend>
+              {ROOMMATE_REPORT_REASONS.map((r) => (
+                <label key={r.id} className="flex items-center gap-2 text-sm text-kampmax-text">
+                  <input type="radio" name="reason" checked={reason === r.id} onChange={() => setReason(r.id)} />
+                  {r.label}
+                </label>
+              ))}
+            </fieldset>
+            <label className="block text-sm text-kampmax-text-secondary">
+              Tell us more (optional)
+              <textarea value={detail} onChange={(e) => setDetail(e.target.value)} maxLength={ROOMMATE_REPORT_MAX} rows={3} className="mt-1 block w-full rounded-lg border border-kampmax-border px-3 py-2 text-sm text-kampmax-text" />
+            </label>
+            {problem && <p role="alert" className="text-sm text-red-700">{problem}</p>}
+            <div className="flex justify-end gap-2">
+              <button type="button" onClick={onClose} className="rounded-lg border border-kampmax-border px-4 py-2 text-sm">Cancel</button>
+              <button type="submit" disabled={actions.report.isPending} className="rounded-lg bg-kampmax-blue px-4 py-2 text-sm font-semibold text-white disabled:opacity-60">
+                {actions.report.isPending ? "Sending..." : "Send report"}
+              </button>
+            </div>
+          </>
+        )}
+      </form>
+    </div>
   );
 }
 

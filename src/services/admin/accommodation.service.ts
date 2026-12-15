@@ -31,8 +31,12 @@ import type {
   DownloadedFile,
   ListingPaymentStatus,
   ListingModerationStatus,
+  AdminBoost,
+  AdminRoommateReport,
   AdminReport,
+  CampusMarketRow,
   PaymentReconciliation,
+  ResolveRoommateReportInput,
   ReportStatus,
   ResolveReportInput,
 } from "@/types/accommodation";
@@ -159,6 +163,16 @@ export interface AdminAccommodationService {
    */
   resolveReport(id: string, input: ResolveReportInput): Promise<{ listingSuspended: boolean }>;
 
+  // ---- roommate cards, market, promotions ----
+  /** GET …/roommate-reports: open ones by default, oldest first. */
+  listRoommateReports(query?: ReportsQuery): Promise<Paginated<AdminRoommateReport>>;
+  /** PATCH …/roommate-reports/:id/resolve: closes it; `takeDown` also removes the card for good. */
+  resolveRoommateReport(id: string, input: ResolveRoommateReportInput): Promise<{ removed: boolean }>;
+  /** GET …/market: supply against demand per campus, scarcest first. */
+  market(): Promise<CampusMarketRow[]>;
+  /** GET …/boosts: promotions agents paid for, newest first. */
+  listBoosts(query?: { page?: number; pageSize?: number }): Promise<BoostsPage>;
+
   // ---- subscriptions (read-only) ----
   /** GET /accommodation/admin/subscriptions */
   listSubscriptions(query?: SubscriptionsQuery): Promise<SubscriptionsPage>;
@@ -185,6 +199,10 @@ export interface AdminAccommodationService {
   /** PATCH …/categories/:id or …/amenities/:id: renaming never changes the slug. */
   updateTaxonomy(kind: TaxonomyKind, id: string, input: TaxonomyUpdate): Promise<TaxonomyItem>;
 }
+
+export type BoostsPage = Paginated<AdminBoost> & {
+  totals: { paid: number; revenue: number; runningNow: number };
+};
 
 export interface SubscriptionsQuery {
   status?: SubscriptionStatus;

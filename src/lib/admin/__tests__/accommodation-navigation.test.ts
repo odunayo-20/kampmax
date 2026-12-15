@@ -16,6 +16,8 @@ describe("accommodation in the admin navigation", () => {
       "/admin/accommodation/subscriptions",
       "/admin/accommodation/payments",
       "/admin/accommodation/reports",
+      "/admin/accommodation/roommate-reports",
+      "/admin/accommodation/market",
       "/admin/accommodation/settings",
     ]);
   });

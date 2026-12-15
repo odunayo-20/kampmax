@@ -293,6 +293,78 @@ export interface AdminReport {
   createdAt: string;
 }
 
+/** A report on a roommate card, with the card as it reads now. */
+export interface AdminRoommateReport {
+  id: string;
+  postId: string;
+  reason: "CONTACT_DETAILS" | "SCAM" | "HARASSMENT" | "FAKE" | "OTHER";
+  description: string | null;
+  status: ReportStatus;
+  card: { name: string | null; about: string | null; campus: string | null; status: string; removed: boolean };
+  /** Open reports on this card: a pile-up is a signal. */
+  openReportsOnCard: number;
+  /** First name and last initial only. */
+  reporterName: string | null;
+  reviewedAt: string | null;
+  resolution: string | null;
+  createdAt: string;
+}
+
+export const ROOMMATE_REPORT_REASON_LABELS: Record<AdminRoommateReport["reason"], string> = {
+  CONTACT_DETAILS: "Phone, email or link in the card",
+  SCAM: "Scam or asking for money",
+  HARASSMENT: "Harassment",
+  FAKE: "Fake card",
+  OTHER: "Something else",
+};
+
+export interface ResolveRoommateReportInput {
+  decision: "RESOLVED" | "DISMISSED";
+  resolution: string;
+  /** Also remove the card for good. Only with RESOLVED. */
+  takeDown?: boolean;
+}
+
+export type MarketPressure = "NO_SUPPLY" | "SHORT" | "BALANCED" | "PLENTY" | "QUIET";
+
+/** One campus: what is on offer against what people ask for. */
+export interface CampusMarketRow {
+  campusId: string;
+  campus: string;
+  liveListings: number;
+  medianMonthlyRent: number | null;
+  enquiries30: number;
+  saves30: number;
+  enquiriesPerListing: number | null;
+  roommateSeekers: number;
+  promotedNow: number;
+  pressure: MarketPressure;
+}
+
+export const MARKET_PRESSURE_TEXT: Record<MarketPressure, string> = {
+  NO_SUPPLY: "People ask, nothing is listed",
+  SHORT: "Rooms are scarce",
+  BALANCED: "Balanced",
+  PLENTY: "Plenty of rooms",
+  QUIET: "Nothing happening",
+};
+
+export interface AdminBoost {
+  id: string;
+  listingId: string;
+  listingTitle: string | null;
+  agentName: string | null;
+  campus: string | null;
+  status: "PENDING" | "ACTIVE" | "FAILED";
+  amount: number;
+  days: number;
+  paidAt: string | null;
+  startsAt: string | null;
+  endsAt: string | null;
+  running: boolean;
+  createdAt: string;
+}
+
 export interface ResolveReportInput {
   decision: "RESOLVED" | "DISMISSED";
   /** What was found and done; the backend wants 5 to 500 characters. */

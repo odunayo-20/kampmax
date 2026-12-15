@@ -113,6 +113,17 @@ export const ROOMMATE_REQUEST_MIN = 5;
 export const ROOMMATE_REQUEST_MAX = 300;
 
 export const ROOMMATE_INTRO = "Make a card, see people on your campus who fit how you live, and say hello. You only share what is on the card. Phone numbers stay private until you both agree to chat.";
+/** What a person can tell the team about a card. The ids are the server's. */
+export const ROOMMATE_REPORT_REASONS: { id: "CONTACT_DETAILS" | "SCAM" | "HARASSMENT" | "FAKE" | "OTHER"; label: string }[] = [
+  { id: "CONTACT_DETAILS", label: "Phone, email or link" },
+  { id: "SCAM", label: "Asks for money" },
+  { id: "HARASSMENT", label: "Harassment" },
+  { id: "FAKE", label: "Fake card" },
+  { id: "OTHER", label: "Something else" },
+];
+export const ROOMMATE_REPORT_MAX = 500;
+export const ROOMMATE_REPORT_THANKS = "Thank you. The team will look at this card.";
+
 export const ROOMMATE_SAFETY_NOTE = "Meet in a public place first and bring a friend. Never send money to someone you have not met. You can block or report anyone from the chat.";
 export const ROOMMATE_EMPTY = { title: "No one yet", text: "Nobody on your campus matches right now. Check again later, or loosen your card." };
 

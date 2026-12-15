@@ -17,6 +17,7 @@ import type {
   AccommodationSettings,
   DashboardRange,
   ResolveReportInput,
+  ResolveRoommateReportInput,
   TaxonomyInput,
   TaxonomyKind,
   TaxonomyUpdate,
@@ -245,6 +246,40 @@ export function useAdminReports(query: ReportsQuery) {
   return useQuery({
     queryKey: adminKeys.accommodation.reports.list(query),
     queryFn: () => accommodationService.listReports(query),
+    placeholderData: keepPreviousData,
+  });
+}
+
+// ---------- roommate cards, market, promotions ----------
+
+export function useAdminRoommateReports(query: ReportsQuery) {
+  return useQuery({
+    queryKey: adminKeys.accommodation.roommateReports.list(query),
+    queryFn: () => accommodationService.listRoommateReports(query),
+    placeholderData: keepPreviousData,
+  });
+}
+
+export function useResolveRoommateReport() {
+  const refresh = useRefreshAccommodation();
+  return useMutation({
+    mutationFn: ({ id, input }: { id: string; input: ResolveRoommateReportInput }) =>
+      accommodationService.resolveRoommateReport(id, input),
+    onSuccess: () => void refresh(),
+  });
+}
+
+export function useAccommodationMarket() {
+  return useQuery({
+    queryKey: adminKeys.accommodation.market,
+    queryFn: () => accommodationService.market(),
+  });
+}
+
+export function useAdminBoosts(query: { page?: number; pageSize?: number }) {
+  return useQuery({
+    queryKey: adminKeys.accommodation.boosts.list(query),
+    queryFn: () => accommodationService.listBoosts(query),
     placeholderData: keepPreviousData,
   });
 }

@@ -7,6 +7,7 @@ const h = vi.hoisted(() => ({
   mine: { data: null as object | null, isPending: false, isError: false },
   list: { data: { items: [] as object[] }, isPending: false, isError: false },
   send: { mutateAsync: vi.fn(), isPending: false },
+  report: { mutateAsync: vi.fn(), isPending: false },
   enabled: [] as boolean[],
 }));
 
@@ -18,7 +19,7 @@ vi.mock("@/hooks/use-roommates", () => ({
     h.enabled.push(enabled);
     return h.list;
   },
-  useRoommateActions: () => ({ send: h.send }),
+  useRoommateActions: () => ({ send: h.send, report: h.report }),
 }));
 
 import { RoommateFinder } from "../RoommateFinder";
@@ -29,6 +30,7 @@ beforeEach(() => {
   h.mine.data = null;
   h.enabled.length = 0;
   h.send.mutateAsync.mockReset().mockResolvedValue({});
+  h.report.mutateAsync.mockReset().mockResolvedValue({});
 });
 
 const myCard = { id: "mine", status: "OPEN", pendingRequests: 2 };
@@ -71,5 +73,26 @@ describe("roommate finder", () => {
     render(<RoommateFinder />);
     expect(screen.queryByRole("button", { name: "Say hello" })).toBeNull();
     expect(screen.getByText(/Waiting for an answer/)).toBeTruthy();
+  });
+  it("reports a card with the reason and a note, then thanks the person", async () => {
+    h.mine.data = myCard;
+    h.list.data = { items: [person] };
+    render(<RoommateFinder />);
+    fireEvent.click(screen.getByRole("button", { name: "Report this card" }));
+    fireEvent.click(screen.getByLabelText("Asks for money"));
+    fireEvent.change(screen.getByLabelText(/Tell us more/), { target: { value: "wants a deposit first" } });
+    fireEvent.click(screen.getByRole("button", { name: "Send report" }));
+    await waitFor(() => expect(h.report.mutateAsync).toHaveBeenCalledWith({ postId: "p1", reason: "SCAM", description: "wants a deposit first" }));
+    expect((await screen.findByRole("status")).textContent).toMatch(/team will look at this card/);
+  });
+
+  it("shows the server's reason when a report is refused", async () => {
+    h.mine.data = myCard;
+    h.list.data = { items: [person] };
+    h.report.mutateAsync.mockRejectedValue({ status: 409, message: "You have already reported this card. We are looking into it." });
+    render(<RoommateFinder />);
+    fireEvent.click(screen.getByRole("button", { name: "Report this card" }));
+    fireEvent.click(screen.getByRole("button", { name: "Send report" }));
+    expect((await screen.findByRole("alert")).textContent).toMatch(/already reported/);
   });
 });

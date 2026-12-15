@@ -38,6 +38,10 @@ export function useRoommateActions() {
       mutationFn: ({ id, action }: { id: string; action: "ACCEPT" | "DECLINE" }) => accommodationApi.answerRoommateRequest(id, action),
       onSuccess: refresh,
     }),
+    report: useMutation({
+      mutationFn: ({ postId, reason, description }: { postId: string; reason: string; description?: string }) =>
+        accommodationApi.reportRoommateCard(postId, { reason, description }),
+    }),
     withdraw: useMutation({ mutationFn: (id: string) => accommodationApi.withdrawRoommateRequest(id), onSuccess: refresh }),
   };
 }

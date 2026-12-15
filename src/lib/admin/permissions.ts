@@ -21,6 +21,8 @@ export type AdminNavItemKey =
   | "accommodationListings"
   | "accommodationPayments"
   | "accommodationReports"
+  | "accommodationRoommateReports"
+  | "accommodationMarket"
   | "vendors"
   | "products"
   | "marketplace"

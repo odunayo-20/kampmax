@@ -45,6 +45,7 @@ import {
   Repeat,
   SlidersHorizontal,
   UserPlus,
+  TrendingUp,
 } from "lucide-react";
 import { AdminNavItemKey, canSeeSection } from "./permissions";
 import { AdminRole } from "@/types/admin";
@@ -101,6 +102,8 @@ export const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
       },
       { key: "accommodationPayments", href: "/admin/accommodation/payments", label: "Payments", icon: Receipt },
       { key: "accommodationReports", href: "/admin/accommodation/reports", label: "Reports", icon: Flag },
+      { key: "accommodationRoommateReports", href: "/admin/accommodation/roommate-reports", label: "Roommate reports", icon: Flag },
+      { key: "accommodationMarket", href: "/admin/accommodation/market", label: "Market", icon: TrendingUp },
       { key: "accommodationSettings", href: "/admin/accommodation/settings", label: "Settings", icon: SlidersHorizontal },
     ],
   },

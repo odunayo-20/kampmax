@@ -564,6 +564,15 @@ export const accommodationApi = {
     );
   },
 
+  async reportRoommateCard(postId: string, input: { reason: string; description?: string }) {
+    await unwrap(
+      apiClient.post<{ reason: string; description?: string }, unknown>(`/accommodation/roommates/${encodeURIComponent(postId)}/report`, {
+        reason: input.reason,
+        ...(input.description?.trim() ? { description: input.description.trim() } : {}),
+      })
+    );
+  },
+
   sendRoommateRequest(postId: string, message: string) {
     return unwrap(
       apiClient.post<{ message: string }, RoommateRequest>(`/accommodation/roommates/${encodeURIComponent(postId)}/requests`, {

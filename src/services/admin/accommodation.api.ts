@@ -11,7 +11,10 @@ import type {
   AdminListingDetail,
   AdminListingItem,
   AdminPayment,
+  AdminBoost,
+  AdminRoommateReport,
   AdminReport,
+  CampusMarketRow,
   PaymentReconciliation,
 } from "@/types/accommodation";
 import type {
@@ -23,6 +26,7 @@ import type {
   ListingsQuery,
   PaymentsPage,
   PaymentsQuery,
+  BoostsPage,
   ReportsPage,
   ReportsQuery,
   SubscriptionsPage,
@@ -263,6 +267,49 @@ export function createApiAccommodationService(): AdminAccommodationService {
         "Couldn't close the report."
       );
       return { listingSuspended: Boolean(result?.listingSuspended) };
+    },
+
+    // ---- roommate cards, market, promotions ----
+    async listRoommateReports(query = {}) {
+      const { data, error } = await apiClient.get<{ items: AdminRoommateReport[]; meta: BackendMeta }>(
+        `${base}/roommate-reports${reportQuery(query)}`
+      );
+      if (error) fail(error, "Couldn't load the roommate reports.");
+      return paged(data.items, data.meta);
+    },
+
+    async resolveRoommateReport(id, input) {
+      const result = await decide<{ removed: boolean }>(
+        `${base}/roommate-reports/${encodeURIComponent(id)}/resolve`,
+        {
+          decision: input.decision,
+          resolution: input.resolution.trim(),
+          // Dismissing never removes a card, whatever the box says.
+          ...(input.decision === "RESOLVED" && input.takeDown ? { takeDown: true } : {}),
+        },
+        "Couldn't close the report."
+      );
+      return { removed: Boolean(result?.removed) };
+    },
+
+    async market() {
+      const { data, error } = await apiClient.get<CampusMarketRow[]>(`${base}/market`);
+      if (error) fail(error, "Couldn't load the market view.");
+      return data;
+    },
+
+    async listBoosts(query = {}) {
+      const params = new URLSearchParams();
+      if (query.page) params.set("page", String(query.page));
+      if (query.pageSize) params.set("limit", String(query.pageSize));
+      const qs = params.toString();
+      const { data, error } = await apiClient.get<{
+        items: AdminBoost[];
+        meta: BackendMeta;
+        totals: BoostsPage["totals"];
+      }>(`${base}/boosts${qs ? `?${qs}` : ""}`);
+      if (error) fail(error, "Couldn't load the promotions.");
+      return { ...paged(data.items, data.meta), totals: data.totals };
     },
 
     // ---- subscriptions ----
