@@ -3,10 +3,11 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
-  ChevronRight, LogOut, Store, Package, Heart, MapPin,
+  ChevronRight, LogOut, Store, Package, Heart,
   CreditCard, Wallet, Bell, Shield, HelpCircle,
   Settings, Star, ChevronDown, Pencil, Clock, ShieldCheck,
   Ticket, CalendarPlus, FileText, Send, UserCog,
+  Gift, Building2, Receipt, Lock, MapPinned, LocateFixed,
 } from "lucide-react";
 import { Avatar } from "@/components/atoms/Avatar";
 import { PageContainer } from "@/components/layout/PageContainer";
@@ -96,6 +97,7 @@ export default function ProfilePage() {
   ).length;
 
   async function handleLogout() {
+    if (!window.confirm("Are you sure you want to log out of your account?")) return;
     setLoggingOut(true);
     await logout();
     router.replace("/login");
@@ -185,17 +187,17 @@ export default function ProfilePage() {
         <div className="flex-1">
           <p className="text-sm font-semibold text-kampmax-text">
             {loyalty
-              ? `${loyalty.pointsBalance.toLocaleString()} Kampmax points`
-              : loyaltyQuery.isError
-                ? "Kampmax points"
-                : "Loading points..."}
+              ? `${loyalty.pointsBalance.toLocaleString("en-NG")} ${loyalty.pointsBalance === 1 ? "point" : "points"} on Kampmax`
+              : "Kampmax points"}
           </p>
           <p className="text-xs text-kampmax-text-secondary">
             {loyaltyQuery.isError
               ? "We couldn't load your points right now."
-              : loyalty && loyalty.lifetimeEarned > 0
-                ? `${loyalty.lifetimeEarned.toLocaleString()} earned in total · earned on delivered orders`
-                : "Earn points on every delivered order"}
+              : !loyalty
+                ? "Loading your points…"
+                : loyalty.lifetimeEarned > 0
+                  ? `${loyalty.lifetimeEarned.toLocaleString("en-NG")} earned in total, on delivered orders`
+                  : "Earn points on every delivered order"}
           </p>
         </div>
       </div>
@@ -204,7 +206,7 @@ export default function ProfilePage() {
       {vendor && showVendorCard && (
         <div
           className="bg-kampmax-navy rounded-xl p-4 cursor-pointer"
-          onClick={() => router.push("/profile/vendor")}
+          onClick={() => router.push("/vendor")}
         >
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-lg bg-white/10 flex items-center justify-center">
@@ -251,16 +253,21 @@ export default function ProfilePage() {
             label: "Wallet",
             onClick: () => router.push("/profile/wallet"),
           },
-          {
-            icon: <MapPin className="h-5 w-5" />,
-            label: "Addresses",
-            onClick: () => router.push("/profile/addresses"),
-          },
-          {
-            icon: <CreditCard className="h-5 w-5" />,
-            label: "Payments",
-            onClick: () => router.push("/profile/payment-methods"),
-          },
+          // Seller-only screens, as on the mobile app.
+          ...(vendor
+            ? [
+                {
+                  icon: <Building2 className="h-5 w-5" />,
+                  label: "Bank Accounts",
+                  onClick: () => router.push("/vendor/financials/payouts"),
+                },
+                {
+                  icon: <Receipt className="h-5 w-5" />,
+                  label: "Statements",
+                  onClick: () => router.push("/vendor/financials/statements"),
+                },
+              ]
+            : []),
           {
             icon: <Bell className="h-5 w-5" />,
             label: "Notifications",
@@ -287,11 +294,18 @@ export default function ProfilePage() {
       {/* Account Menu */}
       <SettingsGroup title="Account">
         <SettingsRow
-          icon={<Star className="h-5 w-5 text-amber-500" />}
-          label="My Reviews & Ratings"
-          description="View and manage feedback you've left"
+          icon={<Pencil className="h-5 w-5" />}
+          label="Edit Profile"
+          description="Name, username, bio, campus info"
           action={<ChevronRight className="h-4 w-4 text-kampmax-text-secondary" />}
-          onClick={() => router.push("/profile/reviews")}
+          onClick={() => router.push("/profile/edit")}
+        />
+        <SettingsRow
+          icon={<Gift className="h-5 w-5" />}
+          label="Invite Friends"
+          description="Share your code, earn Kampmax credit"
+          action={<ChevronRight className="h-4 w-4 text-kampmax-text-secondary" />}
+          onClick={() => router.push("/profile/invite")}
         />
         <SettingsRow
           icon={<Store className="h-5 w-5" />}
@@ -301,16 +315,16 @@ export default function ProfilePage() {
           onClick={() => router.push("/profile/following")}
         />
         <SettingsRow
-          icon={<UserCog className="h-5 w-5" />}
-          label="Your Profiles"
-          description="Store, services, freelancing, hiring"
+          icon={<Star className="h-5 w-5 text-amber-500" />}
+          label="My Reviews & Ratings"
+          description="Feedback you've left, to edit or remove"
           action={<ChevronRight className="h-4 w-4 text-kampmax-text-secondary" />}
-          onClick={() => router.push("/account/profiles")}
+          onClick={() => router.push("/profile/reviews")}
         />
         <SettingsRow
           icon={<FileText className="h-5 w-5" />}
           label="My CVs"
-          description="The CVs you apply to internships and vacancies with"
+          description="The CVs you apply to jobs with"
           action={<ChevronRight className="h-4 w-4 text-kampmax-text-secondary" />}
           onClick={() => router.push("/profile/cvs")}
         />
@@ -322,32 +336,39 @@ export default function ProfilePage() {
           onClick={() => router.push("/profile/applications")}
         />
         <SettingsRow
-          icon={<Pencil className="h-5 w-5" />}
-          label="Edit Profile"
-          description="Name, photo, bio, campus info"
+          icon={<MapPinned className="h-5 w-5" />}
+          label="Saved Addresses"
+          description="Where you get things delivered"
           action={<ChevronRight className="h-4 w-4 text-kampmax-text-secondary" />}
-          onClick={() => router.push("/profile/edit")}
+          onClick={() => router.push("/profile/addresses")}
         />
         <SettingsRow
-          icon={<MapPin className="h-5 w-5" />}
+          icon={<LocateFixed className="h-5 w-5" />}
           label="My Location"
-          description="Set where you are based"
+          description="Used to show what's near you"
           action={<ChevronRight className="h-4 w-4 text-kampmax-text-secondary" />}
           onClick={() => router.push("/profile/location")}
         />
         <SettingsRow
           icon={<Ticket className="h-5 w-5" />}
           label="My Tickets"
-          description="Event tickets and QR codes"
+          description="Event passes, QR scan codes"
           action={<ChevronRight className="h-4 w-4 text-kampmax-text-secondary" />}
           onClick={() => router.push("/tickets")}
         />
         <SettingsRow
           icon={<CalendarPlus className="h-5 w-5" />}
-          label="Event organizer"
+          label="Event Organizer"
           description="Host events, sell tickets, scan entries"
           action={<ChevronRight className="h-4 w-4 text-kampmax-text-secondary" />}
           onClick={() => router.push("/organizer")}
+        />
+        <SettingsRow
+          icon={<UserCog className="h-5 w-5" />}
+          label="Your Profiles"
+          description="Store, services, freelancing, hiring"
+          action={<ChevronRight className="h-4 w-4 text-kampmax-text-secondary" />}
+          onClick={() => router.push("/account/profiles")}
         />
         <SettingsRow
           icon={<ShieldCheck className="h-5 w-5 text-kampmax-blue" />}
@@ -358,14 +379,39 @@ export default function ProfilePage() {
         />
       </SettingsGroup>
 
-      {/* Settings Menu */}
-      <SettingsGroup title="Settings">
+      {/* Preferences */}
+      <SettingsGroup title="Preferences">
         <SettingsRow
           icon={<Bell className="h-5 w-5" />}
           label="Notification Settings"
-          description="Manage alerts and preferences"
+          description="Manage alerts and push preferences"
           action={<ChevronRight className="h-4 w-4 text-kampmax-text-secondary" />}
           onClick={() => router.push("/profile/settings/notifications")}
+        />
+        <SettingsRow
+          icon={<Lock className="h-5 w-5" />}
+          label="Security & Password"
+          description="Change your account password"
+          action={<ChevronRight className="h-4 w-4 text-kampmax-text-secondary" />}
+          onClick={() => router.push("/profile/settings/security")}
+        />
+        <SettingsRow
+          icon={<CreditCard className="h-5 w-5" />}
+          label="Payment Methods"
+          description="How you pay on Kampmax"
+          action={<ChevronRight className="h-4 w-4 text-kampmax-text-secondary" />}
+          onClick={() => router.push("/profile/payment-methods")}
+        />
+      </SettingsGroup>
+
+      {/* Support */}
+      <SettingsGroup title="Support">
+        <SettingsRow
+          icon={<HelpCircle className="h-5 w-5" />}
+          label="Help & Support"
+          description="FAQs, the support desk and disputes"
+          action={<ChevronRight className="h-4 w-4 text-kampmax-text-secondary" />}
+          onClick={() => router.push("/profile/help")}
         />
       </SettingsGroup>
 
@@ -383,7 +429,7 @@ export default function ProfilePage() {
         ) : (
           <>
             <LogOut className="h-4 w-4" />
-            Log Out
+            Log out of Kampmax
           </>
         )}
       </button>

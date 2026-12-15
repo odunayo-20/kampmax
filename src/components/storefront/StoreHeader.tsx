@@ -82,7 +82,7 @@ export function StoreHeader({ store }: StoreHeaderProps) {
         )}
       </div>
 
-      <div className="px-4 pb-5 sm:px-8">
+      <div className="relative z-10 px-4 pb-5 sm:px-8">
         <div className="-mt-12 flex flex-col gap-4 sm:-mt-14 sm:flex-row sm:items-end">
           {/* Logo */}
           {store.logo ? (
