@@ -1066,6 +1066,7 @@ export const serviceProviderDashboardKeys = {
 export const publicAccommodationKeys = {
   all: ["accommodation"] as const,
   search: <T extends object>(filters: T) => ["accommodation", "search", filters] as const,
+  map: <T extends object>(filters: T) => ["accommodation", "map", filters] as const,
   listing: (id: string) => ["accommodation", "listing", id] as const,
   agentStatus: (userId: string | undefined) => ["accommodation", "agent-status", userId] as const,
   agentProfile: (userId: string | undefined) => ["accommodation", "agent-profile", userId] as const,
@@ -1080,4 +1081,6 @@ export const publicAccommodationKeys = {
   enquiry: (userId: string | undefined, id: string) =>
     ["accommodation", "enquiry", userId, id] as const,
   catalog: ["accommodation", "catalog"] as const,
+  viewingSlots: (listingId: string) => ["accommodation", "viewing-slots", listingId] as const,
+  myViewingTimes: (listingId: string) => ["accommodation", "my-viewing-times", listingId] as const,
 };

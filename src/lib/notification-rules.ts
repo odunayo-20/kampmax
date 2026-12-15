@@ -39,6 +39,7 @@ function housingUrl(data: Record<string, unknown>): string | undefined {
     const id = segment(data.enquiryId);
     return id ? `/accommodation/enquiry/${id}` : undefined;
   }
+  if (kind === "accommodation_roommate") return "/accommodation/roommates/requests";
   if (kind === "accommodation_agent") return "/agent";
   if (kind === "accommodation_subscription" || kind === "accommodation_package" || kind === "accommodation_payment") return "/agent/billing";
   if (kind === "accommodation_listing") return "/agent/listings";

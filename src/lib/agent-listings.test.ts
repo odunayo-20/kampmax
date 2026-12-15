@@ -20,7 +20,7 @@ describe("the listing form", () => {
     id: "l1", propertyId: "p", unitId: "u", title: "Room at Hill House", description: "Near the gate", rentAmount: 200000, currency: "NGN",
     paymentFrequency: "ANNUALLY", cautionFee: 0, agencyFee: 10000, agreementFee: 0, otherCharges: 0, totalUpfrontCost: 210000,
     moderationStatus: "APPROVED", publicationStatus: "ACTIVE", availabilityStatus: "AVAILABLE", rejectionReason: null, submittedAt: null,
-    approvedAt: null, expiresAt: null, lastAvailabilityConfirmedAt: null, unit: null, property: null,
+    approvedAt: null, expiresAt: null, lastAvailabilityConfirmedAt: null, verifiedAt: null, unit: null, property: null,
     media: [{ id: "m", mediaId: "a", url: "https://x/a.jpg", caption: null }], amenities: [{ id: "w", name: "Water" }], subscription: null,
     createdAt: "", updatedAt: "",
   };

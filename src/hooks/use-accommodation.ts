@@ -6,6 +6,7 @@ import { useAuth } from "@/lib/auth-context";
 import { getFriendlyErrorMessage } from "@/lib/error-messages";
 import { publicAccommodationKeys } from "@/lib/query-keys";
 import { isFinalEnquiry } from "@/lib/accommodation-enquiry";
+import type { SearchInput } from "@/lib/accommodation-text";
 import { afterPaymentText, CHECK_DELAYS, CHECKING_TEXT, paymentOutcome, STILL_WAITING_TEXT, TOO_MANY_CHECKS } from "@/lib/agent-billing";
 import {
   accommodationApi,
@@ -29,6 +30,15 @@ export function useAccommodationListings(query: AccommodationSearchQuery) {
   return useQuery({
     queryKey: publicAccommodationKeys.search(query),
     queryFn: ({ signal }) => accommodationApi.search(query, signal),
+  });
+}
+
+/** The map pins for a search. `enabled` keeps the list view from fetching pins it does not draw. */
+export function useAccommodationMapPins(query: AccommodationSearchQuery, enabled: boolean) {
+  return useQuery({
+    queryKey: publicAccommodationKeys.map(query),
+    queryFn: ({ signal }) => accommodationApi.mapPins(query, signal),
+    enabled,
   });
 }
 
@@ -382,6 +392,40 @@ export function useUnsaveAccommodationListing() {
   });
 }
 
+/** The signed-in student's saved searches. Nothing is requested for a guest. */
+export function useSavedAccommodationSearches() {
+  const { status, user } = useAuth();
+  return useQuery({
+    queryKey: [...publicAccommodationKeys.all, "saved-searches", user?.id] as const,
+    queryFn: () => accommodationApi.savedSearches(),
+    enabled: status === "authenticated" && Boolean(user?.id),
+  });
+}
+
+export function useSaveAccommodationSearch() {
+  const refresh = useRefreshAccommodation();
+  return useMutation({
+    mutationFn: ({ name, input }: { name: string; input: SearchInput }) => accommodationApi.saveSearch(name, input),
+    onSuccess: refresh,
+  });
+}
+
+export function useSetAccommodationSearchAlerts() {
+  const refresh = useRefreshAccommodation();
+  return useMutation({
+    mutationFn: ({ id, on }: { id: string; on: boolean }) => accommodationApi.setSearchAlerts(id, on),
+    onSuccess: refresh,
+  });
+}
+
+export function useDeleteAccommodationSearch() {
+  const refresh = useRefreshAccommodation();
+  return useMutation({
+    mutationFn: (id: string) => accommodationApi.deleteSavedSearch(id),
+    onSuccess: refresh,
+  });
+}
+
 export function useReplyToAccommodationEnquiry() {
   const refresh = useRefreshAccommodation();
   return useMutation({
@@ -405,6 +449,47 @@ export function useRequestAccommodationInspection() {
   return useMutation({
     mutationFn: ({ id, requestedDate, notes }: { id: string; requestedDate: string; notes?: string }) =>
       accommodationApi.requestInspection(id, requestedDate, notes),
+    onSuccess: refresh,
+  });
+}
+
+/** The times the agent offers on a listing that still have room. */
+export function useAccommodationViewingSlots(listingId: string) {
+  return useQuery({
+    queryKey: publicAccommodationKeys.viewingSlots(listingId),
+    queryFn: ({ signal }) => accommodationApi.viewingSlots(listingId, signal),
+  });
+}
+
+export function useBookAccommodationViewing() {
+  const refresh = useRefreshAccommodation();
+  return useMutation({
+    mutationFn: ({ enquiryId, slotId }: { enquiryId: string; slotId: string }) => accommodationApi.bookViewing(enquiryId, slotId),
+    // Refreshing also drops a time that was just taken from the list.
+    onSettled: refresh,
+  });
+}
+
+export function useMyAccommodationViewingTimes(listingId: string) {
+  return useQuery({
+    queryKey: publicAccommodationKeys.myViewingTimes(listingId),
+    queryFn: () => accommodationApi.myViewingTimes(listingId),
+  });
+}
+
+export function useOfferAccommodationViewingTime() {
+  const refresh = useRefreshAccommodation();
+  return useMutation({
+    mutationFn: ({ listingId, time, capacity }: { listingId: string; time: string; capacity: number }) =>
+      accommodationApi.offerViewingTime(listingId, { times: [time], capacity }),
+    onSuccess: refresh,
+  });
+}
+
+export function useWithdrawAccommodationViewingTime() {
+  const refresh = useRefreshAccommodation();
+  return useMutation({
+    mutationFn: (id: string) => accommodationApi.withdrawViewingTime(id),
     onSuccess: refresh,
   });
 }

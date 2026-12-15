@@ -199,6 +199,17 @@ export function useAsk(pending: boolean) {
 }
 
 /** Runs an action and turns a failure into plain words for the panel's error line. */
+/** A titled box with an optional hint: the building block of the listing and visit screens. */
+export function Section({ title, hint, children }: { title: string; hint?: string; children: React.ReactNode }) {
+  return (
+    <section className="space-y-2 rounded-lg border border-kampmax-border p-4">
+      <h3 className="text-sm font-semibold text-kampmax-text">{title}</h3>
+      {hint && <p className="text-xs text-kampmax-text-secondary">{hint}</p>}
+      {children}
+    </section>
+  );
+}
+
 export function useRun() {
   const [error, setError] = useState<string | null>(null);
   async function run(action: () => Promise<unknown>): Promise<boolean> {

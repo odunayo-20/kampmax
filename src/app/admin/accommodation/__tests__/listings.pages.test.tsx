@@ -16,6 +16,8 @@ const h = vi.hoisted(() => {
     reject: mutation(),
     suspend: mutation(),
     restore: mutation(),
+    verify: mutation(),
+    unverify: mutation(),
   };
 });
 
@@ -28,6 +30,8 @@ vi.mock("@/hooks/admin/use-admin-accommodation", () => ({
   useRejectListing: () => h.reject,
   useSuspendListing: () => h.suspend,
   useRestoreListing: () => h.restore,
+  useVerifyListing: () => h.verify,
+  useUnverifyListing: () => h.unverify,
 }));
 
 import ListingsPage from "../listings/page";
@@ -175,7 +179,7 @@ function show(over = {}) {
 describe("listing review page", () => {
   beforeEach(() => {
     h.admin = { role: "ADMIN", permissions: ["accommodation.listings.moderate"] };
-    for (const m of [h.approve, h.reject, h.suspend, h.restore]) {
+    for (const m of [h.approve, h.reject, h.suspend, h.restore, h.verify, h.unverify]) {
       m.mutateAsync.mockReset();
       m.mutateAsync.mockResolvedValue({});
     }
@@ -273,6 +277,26 @@ describe("listing review page", () => {
     fireEvent.change(dialog.getByLabelText("Reason shown to the agent"), { target: { value: "Reported as misleading" } });
     fireEvent.click(dialog.getByRole("button", { name: "Suspend listing" }));
     await waitFor(() => expect(h.suspend.mutateAsync).toHaveBeenCalledWith({ id: "l1", reason: "Reported as misleading" }));
+  });
+
+  it("lets the team mark an approved listing as verified", async () => {
+    show({ moderationStatus: "APPROVED", publicationStatus: "ACTIVE", verifiedAt: null });
+    render(<ListingPage />);
+    expect(screen.queryByRole("button", { name: /Remove Verified badge/ })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Mark as verified" }));
+    await waitFor(() => expect(h.verify.mutateAsync).toHaveBeenCalledWith("l1"));
+  });
+
+  it("shows the badge on a verified listing and removes it only with a reason", async () => {
+    show({ moderationStatus: "APPROVED", publicationStatus: "ACTIVE", verifiedAt: "2026-12-10T10:00:00Z" });
+    render(<ListingPage />);
+    expect(screen.getByText("Verified")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Mark as verified" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Remove Verified badge" }));
+    const dialog = within(screen.getByRole("alertdialog"));
+    fireEvent.change(dialog.getByLabelText("Reason"), { target: { value: "Photos no longer match" } });
+    fireEvent.click(dialog.getByRole("button", { name: "Remove badge" }));
+    await waitFor(() => expect(h.unverify.mutateAsync).toHaveBeenCalledWith({ id: "l1", reason: "Photos no longer match" }));
   });
 
   it("offers restore for a suspended listing, and shows why it was taken down", async () => {

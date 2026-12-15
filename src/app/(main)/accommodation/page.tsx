@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import { AccommodationBrowser } from "@/components/accommodation/AccommodationBrowser";
 
 export const metadata: Metadata = {
@@ -7,5 +8,10 @@ export const metadata: Metadata = {
 };
 
 export default function AccommodationPage() {
-  return <AccommodationBrowser />;
+  // The browser reads the saved-search link (?f=), which needs a boundary while the page is prepared.
+  return (
+    <Suspense fallback={null}>
+      <AccommodationBrowser />
+    </Suspense>
+  );
 }

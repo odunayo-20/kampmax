@@ -1,5 +1,6 @@
 import {
   BellRing,
+  CalendarHeart,
   BriefcaseBusiness,
   Coins,
   Gift,
@@ -66,6 +67,12 @@ export const SETTINGS_SECTIONS: SettingsSectionDef[] = [
     label: "Notifications",
     description: "Which platform events alert the admin team.",
     icon: BellRing,
+  },
+  {
+    key: "occasions",
+    label: "Occasion messages",
+    description: "Birthday, new month and Monday messages: on or off, and the wording.",
+    icon: CalendarHeart,
   },
   {
     key: "security",

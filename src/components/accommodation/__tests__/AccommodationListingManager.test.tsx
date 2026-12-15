@@ -13,6 +13,9 @@ vi.mock("@/hooks/use-accommodation", () => {
     useEnableAccommodationRenewal: mutation,
     useRenewAccommodationSubscription: mutation,
     useSubmitAccommodationListing: mutation,
+    useMyAccommodationViewingTimes: () => ({ data: [], isPending: false }),
+    useOfferAccommodationViewingTime: mutation,
+    useWithdrawAccommodationViewingTime: mutation,
     useSubscribeAccommodationListing: mutation,
     useUpdateAccommodationListing: mutation,
   };
@@ -44,6 +47,7 @@ const listing = (over: Partial<AccommodationListing> = {}): AccommodationListing
   approvedAt: null,
   expiresAt: null,
   lastAvailabilityConfirmedAt: null,
+  verifiedAt: null,
   unit: { id: "u1", unitName: "Room 1", unitType: "ROOM" },
   property: { id: "p1", title: "Hill House", city: "Ibadan", state: "Oyo" },
   media: [],

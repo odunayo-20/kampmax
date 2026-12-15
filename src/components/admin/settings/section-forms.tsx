@@ -17,6 +17,7 @@ import type {
   LoyaltySettings,
   MarketplaceSettings,
   NotificationPreferences,
+  OccasionSettings,
   OrdersSettings,
   OrderCancellationPolicy,
   PayoutSchedule,
@@ -1192,6 +1193,161 @@ export function NotificationsSectionForm({
           />
         ))}
       </div>
+    </SectionForm>
+  );
+}
+
+// ============================================================
+// OCCASION MESSAGES (birthday, new month, Monday)
+// ============================================================
+
+const COPY_RULE = /^(?:[^{}]|\{name\}|\{month\})*$/;
+
+/** What a message looks like once filled in, so a wording change can be judged before saving. */
+function previewCopy(template: string, month = "December"): string {
+  const withMonth = template.replace(/\{month\}/g, month);
+  return withMonth.replace(/\{name\}/g, "Ada");
+}
+
+export function OccasionsSectionForm({
+  value,
+  onSave,
+  onReset,
+  disabled,
+  onDirtyChange,
+}: {
+  value: OccasionSettings;
+  onSave: (v: OccasionSettings) => Promise<boolean>;
+  onReset: () => void;
+  disabled?: boolean;
+  onDirtyChange?: (dirty: boolean) => void;
+}) {
+  const [form, setForm] = useState(value);
+  const [errors, setErrors] = useState<Record<string, string>>({});
+  const [saving, setSaving] = useState(false);
+
+  useSectionDirty(value, form, onDirtyChange, disabled);
+
+  useEffect(() => setForm(value), [value]);
+
+  const set = <K extends keyof OccasionSettings>(
+    group: K,
+    patch: Partial<OccasionSettings[K]>
+  ) => setForm((f) => ({ ...f, [group]: { ...f[group], ...patch } }));
+
+  function validate(): boolean {
+    const e: Record<string, string> = {};
+    const texts: [string, string, number, number][] = [
+      ["birthday.title", form.birthday.title, 3, 80],
+      ["birthday.body", form.birthday.body, 3, 240],
+      ["monthStart.title", form.monthStart.title, 3, 80],
+      ["monthStart.newYearTitle", form.monthStart.newYearTitle, 3, 80],
+      ["monthStart.closingSeller", form.monthStart.closingSeller, 3, 160],
+      ["monthStart.closingQuiet", form.monthStart.closingQuiet, 3, 160],
+      ["weekStart.title", form.weekStart.title, 3, 80],
+    ];
+    for (const [key, text, min, max] of texts) {
+      const t = text.trim();
+      if (t.length < min || t.length > max) e[key] = `Use ${min}-${max} characters.`;
+      else if (!COPY_RULE.test(t)) e[key] = "Only {name} and {month} may appear in braces.";
+    }
+    setErrors(e);
+    return Object.keys(e).length === 0;
+  }
+
+  async function handleSave() {
+    if (!validate()) return;
+    setSaving(true);
+    await onSave(form);
+    setSaving(false);
+  }
+
+  return (
+    <SectionForm onSubmit={() => void handleSave()} saving={saving} errorCount={Object.keys(errors).length} disabled={disabled}>
+      <div className="flex items-start justify-between gap-3">
+        <h2 className="text-sm font-semibold text-kampmax-text">Occasion messages</h2>
+        <ResetButton onReset={onReset} disabled={disabled} />
+      </div>
+
+      <p className="-mt-2 text-[11px] leading-snug text-kampmax-text-secondary">
+        Use {"{name}"} for the person&apos;s first name and {"{month}"} for the month&apos;s
+        name. With no first name on the account, {"{name}"} and the comma before it are left
+        out. Changes apply from the next time the message is due. The figures in the new month
+        and Monday messages (orders, earnings, tickets) are added automatically.
+      </p>
+
+      <FieldGroup title="Birthday message" description="Sent once a year, in the morning, to people who added their birthday. In the app and as a push.">
+        <ToggleField
+          label="Send birthday messages"
+          checked={form.birthday.enabled}
+          onChange={(v) => set("birthday", { enabled: v })}
+        />
+        <TextField
+          label="Title"
+          value={form.birthday.title}
+          onChange={(v) => set("birthday", { title: v })}
+          error={errors["birthday.title"]}
+          hint={`Reads: ${previewCopy(form.birthday.title)}`}
+        />
+        <TextField
+          label="Message"
+          value={form.birthday.body}
+          onChange={(v) => set("birthday", { body: v })}
+          error={errors["birthday.body"]}
+          hint={`Reads: ${previewCopy(form.birthday.body)}`}
+        />
+      </FieldGroup>
+
+      <FieldGroup title="New month message" description="Sent on the 1st to every active account, in the app and as a push, with a look back at last month.">
+        <ToggleField
+          label="Send new month messages"
+          checked={form.monthStart.enabled}
+          onChange={(v) => set("monthStart", { enabled: v })}
+        />
+        <TextField
+          label="Title"
+          value={form.monthStart.title}
+          onChange={(v) => set("monthStart", { title: v })}
+          error={errors["monthStart.title"]}
+          hint={`Reads: ${previewCopy(form.monthStart.title)}`}
+        />
+        <TextField
+          label="Title in January"
+          value={form.monthStart.newYearTitle}
+          onChange={(v) => set("monthStart", { newYearTitle: v })}
+          error={errors["monthStart.newYearTitle"]}
+          hint={`Reads: ${previewCopy(form.monthStart.newYearTitle, "January")}`}
+        />
+        <TextField
+          label="Closing line for sellers"
+          value={form.monthStart.closingSeller}
+          onChange={(v) => set("monthStart", { closingSeller: v })}
+          error={errors["monthStart.closingSeller"]}
+          hint="Ends the message for people who sold something last month."
+        />
+        <TextField
+          label="Closing line for everyone else"
+          value={form.monthStart.closingQuiet}
+          onChange={(v) => set("monthStart", { closingQuiet: v })}
+          error={errors["monthStart.closingQuiet"]}
+          hint="Ends the message for people who did not sell last month."
+        />
+      </FieldGroup>
+
+      <FieldGroup title="Monday message" description="Sent on Mondays, in the app only, and only to people with something to hear: orders to ship or on the way, last week's earnings, tickets for the week.">
+        <ToggleField
+          label="Send Monday messages"
+          checked={form.weekStart.enabled}
+          onChange={(v) => set("weekStart", { enabled: v })}
+        />
+        <TextField
+          label="Title"
+          value={form.weekStart.title}
+          onChange={(v) => set("weekStart", { title: v })}
+          error={errors["weekStart.title"]}
+          hint={`Reads: ${previewCopy(form.weekStart.title)}`}
+        />
+      </FieldGroup>
     </SectionForm>
   );
 }

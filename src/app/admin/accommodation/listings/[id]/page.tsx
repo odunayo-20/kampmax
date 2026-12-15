@@ -16,6 +16,8 @@ import {
   useRejectListing,
   useRestoreListing,
   useSuspendListing,
+  useUnverifyListing,
+  useVerifyListing,
 } from "@/hooks/admin/use-admin-accommodation";
 import { useAdminSession } from "@/lib/admin/admin-auth-context";
 import { canAdminPerform } from "@/lib/admin/permissions";
@@ -54,9 +56,11 @@ export default function AdminAccommodationListingPage() {
   const reject = useRejectListing();
   const suspend = useSuspendListing();
   const restore = useRestoreListing();
-  const busy = approve.isPending || reject.isPending || suspend.isPending || restore.isPending;
+  const verify = useVerifyListing();
+  const unverify = useUnverifyListing();
+  const busy = approve.isPending || reject.isPending || suspend.isPending || restore.isPending || verify.isPending || unverify.isPending;
 
-  const [dialog, setDialog] = useState<"reject" | "suspend" | null>(null);
+  const [dialog, setDialog] = useState<"reject" | "suspend" | "unverify" | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
 
   async function run(action: () => Promise<unknown>) {
@@ -106,6 +110,7 @@ export default function AdminAccommodationListingPage() {
         description={`${listing.unit ? `${listing.unit.unitName} · ` : ""}${listing.property ? `${listing.property.title}, ${listing.property.city}, ${listing.property.state}` : ""}`}
         actions={
           <div className="flex items-center gap-1.5">
+            {listing.verifiedAt && <span className="rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-semibold text-emerald-800">Verified</span>}
             <ModerationBadge status={listing.moderationStatus} />
             <PublicationBadge status={listing.publicationStatus} />
           </div>
@@ -287,9 +292,20 @@ export default function AdminAccommodationListingPage() {
               </>
             )}
             {listing.moderationStatus === "APPROVED" && (
-              <button type="button" className={buttonClass} disabled={busy} onClick={() => setDialog("suspend")}>
-                Suspend (take down)
-              </button>
+              <>
+                {listing.verifiedAt ? (
+                  <button type="button" className={buttonClass} disabled={busy} onClick={() => setDialog("unverify")}>
+                    Remove Verified badge
+                  </button>
+                ) : (
+                  <button type="button" className={primaryClass} disabled={busy} onClick={() => void run(() => verify.mutateAsync(id))}>
+                    Mark as verified
+                  </button>
+                )}
+                <button type="button" className={buttonClass} disabled={busy} onClick={() => setDialog("suspend")}>
+                  Suspend (take down)
+                </button>
+              </>
             )}
             {listing.moderationStatus === "ADMIN_SUSPENDED" && (
               <button type="button" className={primaryClass} disabled={busy} onClick={() => void run(() => restore.mutateAsync(id))}>
@@ -323,6 +339,23 @@ export default function AdminAccommodationListingPage() {
         onConfirm={(reason) =>
           void run(async () => {
             await reject.mutateAsync({ id, reason });
+            setDialog(null);
+          })
+        }
+      />
+
+      <ConfirmDialog
+        open={dialog === "unverify"}
+        title="Remove the Verified badge?"
+        message="Students stop seeing the badge on this listing. The reason is kept on the audit log."
+        confirmLabel="Remove badge"
+        tone="warning"
+        reasonLabel="Reason"
+        loading={unverify.isPending}
+        onCancel={() => setDialog(null)}
+        onConfirm={(reason) =>
+          void run(async () => {
+            await unverify.mutateAsync({ id, reason });
             setDialog(null);
           })
         }

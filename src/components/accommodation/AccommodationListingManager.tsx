@@ -29,7 +29,8 @@ import {
 } from "@/lib/agent-listings";
 import { formatNaira } from "@/lib/utils";
 import type { AccommodationListing, AccommodationPackage } from "@/types/accommodation";
-import { Pill, useAsk, useRun } from "./enquiry-parts";
+import { Pill, Section, useAsk, useRun } from "./enquiry-parts";
+import { AgentViewingTimes } from "./AgentViewingTimes";
 import { ListingFormPanel } from "./ListingFormPanel";
 import { PublishDialog } from "./PublishDialog";
 
@@ -199,6 +200,8 @@ export function AccommodationListingManager({
         </Section>
       )}
 
+      {l.moderationStatus === "APPROVED" && <AgentViewingTimes listingId={l.id} />}
+
       {sub && subView && (
         <Section title="Subscription">
           <Pill label={subView.label} tone={subView.tone} />
@@ -240,16 +243,6 @@ export function AccommodationListingManager({
       />
       {dialog}
     </article>
-  );
-}
-
-function Section({ title, hint, children }: { title: string; hint?: string; children: React.ReactNode }) {
-  return (
-    <section className="space-y-2 rounded-lg border border-kampmax-border p-4">
-      <h3 className="text-sm font-semibold text-kampmax-text">{title}</h3>
-      {hint && <p className="text-xs text-kampmax-text-secondary">{hint}</p>}
-      {children}
-    </section>
   );
 }
 

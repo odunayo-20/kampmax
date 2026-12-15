@@ -21,6 +21,7 @@ import {
   FinancialSectionForm,
   GeneralSectionForm,
   LoyaltySectionForm,
+  OccasionsSectionForm,
   MarketplaceSectionForm,
   NotificationsSectionForm,
   OrdersSectionForm,
@@ -407,6 +408,15 @@ function SettingsConsole() {
               value={config.notifications}
               onSave={(v) => saveSection("notifications", v)}
               onReset={() => resetSection("notifications")}
+              disabled={readOnly}
+              onDirtyChange={setDirty}
+            />
+          )}
+          {section === "occasions" && (
+            <OccasionsSectionForm
+              value={config.occasions}
+              onSave={(v) => saveSection("occasions", v)}
+              onReset={() => resetSection("occasions")}
               disabled={readOnly}
               onDirtyChange={setDirty}
             />

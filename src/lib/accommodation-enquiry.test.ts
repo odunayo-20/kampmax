@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isFinalEnquiry, localInputValue, myEnquiryStatus, myVisitActions, myVisitView, visitTimeProblem, visitWindow } from "./accommodation-enquiry";
+import { isFinalEnquiry, localInputValue, myEnquiryStatus, myVisitActions, myVisitView, SLOT_CAPACITIES, slotBookedText, spotsText, visitTimeProblem, visitWindow } from "./accommodation-enquiry";
 
 describe("a student's housing enquiry", () => {
   it("names each status in plain words", () => {
@@ -28,5 +28,16 @@ describe("a student's housing enquiry", () => {
     expect(visitTimeProblem(new Date("x"), now)).toMatch(/Choose a date/);
     expect(localInputValue(new Date(2026, 11, 5, 14, 7))).toBe("2026-12-05T14:07");
     expect(visitWindow(new Date(2026, 10, 26, 10, 0)).min).toBe("2026-11-26T11:00");
+  });
+});
+
+describe("viewing times in words", () => {
+  it("counts places left and booked", () => {
+    expect(spotsText(1)).toBe("1 place left");
+    expect(spotsText(3)).toBe("3 places left");
+    expect(slotBookedText(0, 1)).toBe("Not booked yet");
+    expect(slotBookedText(0, 3)).toBe("Room for 3");
+    expect(slotBookedText(2, 3)).toBe("2 of 3 booked");
+    expect(SLOT_CAPACITIES.map((c) => c.id)).toEqual(["1", "2", "3", "5"]);
   });
 });

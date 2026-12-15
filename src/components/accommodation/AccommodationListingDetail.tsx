@@ -4,7 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { FormEvent, useState } from "react";
-import { BadgeCheck } from "lucide-react";
+import { BadgeCheck, MapPin, ShieldCheck } from "lucide-react";
 import {
   useAccommodationListing,
   useCreateAccommodationEnquiry,
@@ -13,8 +13,12 @@ import {
   useSaveAccommodationListing,
   useUnsaveAccommodationListing,
 } from "@/hooks/use-accommodation";
+import { MapView } from "@/components/maps/MapView";
+import { isMapConfigured } from "@/lib/maps/config";
 import { useAuth } from "@/lib/auth-context";
 import { FactChips } from "@/components/ui/FactChips";
+import { amenityIcon, factIcon } from "./HousingIcons";
+import { ListingGallery } from "./ListingGallery";
 import { replyChips } from "@/services/accommodation-overview";
 import { REPORT_REASON_LABELS, type ReportReason } from "@/types/accommodation";
 import {
@@ -24,18 +28,20 @@ import {
   CONTACT_CHOICES,
   contactProblem,
   describeHousingError,
+  detailFacts,
   DETAIL_SAFETY_NOTE,
+  areaMapLink,
   ENQUIRY_MAX,
   enquiryProblem,
   existingEnquiryId,
-  FURNISHING_TEXT,
   LISTING_GONE,
   memberSinceText,
   photosOf,
   placeText,
-  rentText,
+  rentParts,
   REPORT_MAX,
   reportProblem,
+  VERIFIED_LISTING_NOTE,
   type ContactMethod,
 } from "@/lib/accommodation-text";
 
@@ -89,6 +95,7 @@ export function AccommodationListingDetail({ id }: { id: string }) {
   const openEnquiryId = createEnquiry.isError ? existingEnquiryId((createEnquiry.error as { data?: unknown }).data) : null;
   const choice = CONTACT_CHOICES.find((c) => c.id === contactMethod);
   const confirmed = availabilityText(item.lastAvailabilityConfirmedAt);
+  const price = rentParts(item);
 
   function submitEnquiry(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -123,70 +130,120 @@ export function AccommodationListingDetail({ id }: { id: string }) {
   }
 
   return (
-    <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6 lg:px-8">
+    <main className="mx-auto max-w-6xl px-4 py-8 pb-28 sm:px-6 lg:px-8 lg:pb-8">
       <Link href="/accommodation" className="text-sm text-kampmax-blue hover:underline">← Back to accommodation</Link>
       <div className="mt-4 grid gap-8 lg:grid-cols-[minmax(0,1.5fr)_minmax(300px,0.8fr)]">
         <div>
-          <div className="grid gap-3 sm:grid-cols-2">
-            {photos.length > 0 ? photos.map((photo, index) => (
-              <div key={`${photo.url}-${index}`} className={`relative aspect-[4/3] overflow-hidden rounded-xl bg-kampmax-muted ${index === 0 ? "sm:col-span-2" : ""}`}>
-                <Image
-                  src={photo.url}
-                  alt={photo.caption || `${item.title}, photo ${index + 1} of ${photos.length}`}
-                  fill
-                  unoptimized
-                  sizes="(max-width: 640px) 100vw, 70vw"
-                  className="object-cover"
-                />
-              </div>
-            )) : (
-              <div className="flex aspect-[16/9] items-center justify-center rounded-xl bg-kampmax-muted text-sm text-kampmax-text-secondary sm:col-span-2">
-                The agent has not added photos yet.
-              </div>
-            )}
-          </div>
+          <ListingGallery photos={photos} title={item.title} />
           <div className="mt-6">
-            {item.category && <span className="rounded-full bg-kampmax-muted px-3 py-1 text-xs">{item.category.name}</span>}
-            <h1 className="mt-3 text-3xl font-bold text-kampmax-text">{item.title}</h1>
-            <p className="mt-2 text-sm text-kampmax-text-secondary">
+            {item.category && <span className="rounded-full bg-primary-50 px-3 py-1 text-xs font-bold text-primary-700">{item.category.name}</span>}
+            <h1 className="mt-3 text-3xl font-extrabold text-kampmax-text">{item.title}</h1>
+            <p className="mt-2 flex items-center gap-1.5 text-sm text-kampmax-text-secondary">
+              <MapPin className="h-4 w-4 shrink-0 text-neutral-500" aria-hidden />
               {placeText(item)}
               {item.campus ? ` · near ${item.campus.name}` : ""}
             </p>
-            {confirmed && <p className="mt-1 text-xs font-semibold text-success-700">{confirmed}</p>}
-            <p className="mt-5 whitespace-pre-wrap text-sm leading-6 text-kampmax-text">{item.description || "The agent has not added a description."}</p>
+            <p className="mt-3 flex items-baseline gap-2">
+              <span className="text-3xl font-extrabold text-primary-700">{price.amount}</span>
+              {price.per && <span className="text-sm text-kampmax-text-secondary">{price.per}</span>}
+            </p>
+            {confirmed && (
+              <p className="mt-3 inline-flex items-center gap-1 rounded-full bg-success-100 px-2.5 py-1 text-xs font-semibold text-success-700">
+                <BadgeCheck className="h-3.5 w-3.5" aria-hidden />
+                {confirmed}
+              </p>
+            )}
           </div>
 
-          <section className="mt-7 rounded-xl border border-kampmax-border bg-white p-5">
-            <h2 className="font-semibold text-kampmax-text">The room</h2>
-            <dl className="mt-3 grid grid-cols-2 gap-3 text-sm sm:grid-cols-3">
-              <Fact label="Bedrooms" value={item.bedrooms === 0 ? "Studio" : String(item.bedrooms)} />
-              <Fact label="Bathrooms" value={String(item.bathrooms)} />
-              <Fact label="Sleeps up to" value={String(item.occupancyCapacity)} />
-              <Fact label="Furnishing" value={FURNISHING_TEXT[item.furnishingStatus] ?? item.furnishingStatus} />
-              <Fact label="Rent" value={rentText(item)} />
-              {item.landmark && <Fact label="Landmark" value={item.landmark} />}
-            </dl>
-            {item.amenities.length > 0 && (
-              <div className="mt-5">
-                <h3 className="text-sm font-semibold">Facilities</h3>
-                <ul className="mt-2 flex flex-wrap gap-2">
-                  {item.amenities.map((amenity) => (
-                    <li key={amenity.slug} className="rounded-full border border-kampmax-border px-3 py-1 text-xs">{amenity.name}</li>
-                  ))}
-                </ul>
+          {item.verified && (
+            <div className="mt-5 flex gap-3 rounded-lg bg-success-100 p-4">
+              <ShieldCheck className="h-5 w-5 shrink-0 text-success-600" aria-hidden />
+              <div>
+                <p className="text-sm font-extrabold text-success-700">Verified listing</p>
+                <p className="mt-0.5 text-xs leading-5 text-neutral-800">{VERIFIED_LISTING_NOTE}</p>
               </div>
+            </div>
+          )}
+
+          <ul className="mt-5 grid grid-cols-2 gap-2 sm:grid-cols-4">
+            {detailFacts(item).map((fact) => {
+              const Icon = factIcon(fact.kind);
+              return (
+                <li key={fact.kind} className="flex flex-col items-center gap-0.5 rounded-lg bg-primary-50 px-2 py-3 text-center">
+                  <Icon className="h-5 w-5 text-primary-700" aria-hidden />
+                  <span className="font-extrabold text-kampmax-text">{fact.value}</span>
+                  <span className="text-[11px] text-kampmax-text-secondary">{fact.label}</span>
+                </li>
+              );
+            })}
+          </ul>
+
+          {item.description && (
+            <section className="mt-5 rounded-xl border border-kampmax-border bg-white p-5">
+              <h2 className="font-bold text-kampmax-text">About this place</h2>
+              <p className="mt-2 whitespace-pre-wrap text-sm leading-6 text-neutral-700">{item.description}</p>
+            </section>
+          )}
+
+          {item.amenities.length > 0 && (
+            <section className="mt-5 rounded-xl border border-kampmax-border bg-white p-5">
+              <h2 className="font-bold text-kampmax-text">Facilities</h2>
+              <ul className="mt-3 flex flex-wrap gap-2">
+                {item.amenities.map((amenity) => {
+                  const Icon = amenityIcon(amenity.slug);
+                  return (
+                    <li key={amenity.slug} className="flex items-center gap-1.5 rounded-full border border-kampmax-border px-3 py-2 text-sm text-neutral-700">
+                      <Icon className="h-4 w-4 text-primary-700" aria-hidden />
+                      {amenity.name}
+                    </li>
+                  );
+                })}
+              </ul>
+            </section>
+          )}
+
+          <section className="mt-5 rounded-xl border border-kampmax-border bg-white p-5">
+            <h2 className="font-bold text-kampmax-text">Where</h2>
+            {item.landmark && <Fact label="Landmark" value={item.landmark} />}
+            {item.mapPoint && isMapConfigured() && (
+              <MapView
+                className="mt-3 h-56 w-full overflow-hidden rounded-xl border border-kampmax-border"
+                ariaLabel="The area of this place"
+                marker={item.mapPoint}
+              />
             )}
-            <p className="mt-4 text-xs text-kampmax-text-secondary">{ADDRESS_NOTE}</p>
+            {item.mapPoint && !isMapConfigured() && areaMapLink(item.mapPoint) && (
+              <a
+                href={areaMapLink(item.mapPoint) as string}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="mt-3 inline-block text-sm font-semibold text-kampmax-blue hover:underline"
+              >
+                See the area on a map
+              </a>
+            )}
+            <p className="mt-2 text-xs text-kampmax-text-secondary">{ADDRESS_NOTE}</p>
           </section>
 
           <section className="mt-5 rounded-xl border border-kampmax-border bg-white p-5">
-            <h2 className="font-semibold text-kampmax-text">Cost up front</h2>
+            <h2 className="font-bold text-kampmax-text">Share this place</h2>
+            <p className="text-xs text-kampmax-text-secondary">Find a student on your campus to split the rent with.</p>
+            <Link
+              href={`/accommodation/roommates?listing=${item.id}`}
+              className="mt-3 inline-block rounded-lg border border-kampmax-border px-3 py-2 text-sm font-semibold hover:bg-kampmax-muted/40"
+            >
+              Find a roommate for this place
+            </Link>
+          </section>
+
+          <section className="mt-5 rounded-xl border border-kampmax-border bg-white p-5">
+            <h2 className="font-bold text-kampmax-text">Cost up front</h2>
             <p className="text-xs text-kampmax-text-secondary">Everything you must pay before moving in.</p>
             <dl className="mt-3 space-y-2 text-sm">
               {chargeRows(item.charges).map((row) => (
                 <div
                   key={row.label}
-                  className={row.bold ? "flex justify-between border-t border-kampmax-border pt-3 font-semibold text-kampmax-text" : "flex justify-between gap-4 text-kampmax-text-secondary"}
+                  className={row.bold ? "flex justify-between border-t border-kampmax-border pt-3 font-bold text-primary-700" : "flex justify-between gap-4 text-kampmax-text-secondary"}
                 >
                   <dt>{row.label}</dt>
                   <dd>{row.value}</dd>
@@ -197,9 +254,11 @@ export function AccommodationListingDetail({ id }: { id: string }) {
         </div>
 
         <aside className="space-y-4">
-          <section className="rounded-xl border border-kampmax-border bg-white p-5 shadow-sm">
+          <section id="enquire" className="scroll-mt-4 rounded-xl border border-kampmax-border bg-white p-5 shadow-sm">
             <p className="text-sm text-kampmax-text-secondary">Rent</p>
-            <p className="mt-1 text-2xl font-bold text-kampmax-blue">{rentText(item)}</p>
+            <p className="mt-1 text-2xl font-extrabold text-primary-700">
+              {price.amount} {price.per && <span className="text-sm font-normal text-kampmax-text-secondary">{price.per}</span>}
+            </p>
             {signedIn ? (
               <>
                 <button
@@ -345,15 +404,24 @@ export function AccommodationListingDetail({ id }: { id: string }) {
           </section>
         </aside>
       </div>
+      <div className="fixed inset-x-0 bottom-0 z-20 flex items-center gap-3 border-t border-kampmax-border bg-white px-4 py-3 lg:hidden">
+        <p className="min-w-0 shrink">
+          <span className="block text-lg font-extrabold text-primary-700">{price.amount}</span>
+          {price.per && <span className="block text-xs text-kampmax-text-secondary">{price.per}</span>}
+        </p>
+        <a href="#enquire" className="flex-1 rounded-lg bg-kampmax-blue px-4 py-2.5 text-center text-sm font-semibold text-white">
+          Ask about this place
+        </a>
+      </div>
     </main>
   );
 }
 
 function Fact({ label, value }: { label: string; value: string }) {
   return (
-    <div>
-      <dt className="text-xs text-kampmax-text-secondary">{label}</dt>
-      <dd className="font-medium text-kampmax-text">{value}</dd>
-    </div>
+    <dl className="mt-2 flex justify-between gap-4 text-sm">
+      <dt className="text-kampmax-text-secondary">{label}</dt>
+      <dd className="text-right text-kampmax-text">{value}</dd>
+    </dl>
   );
 }

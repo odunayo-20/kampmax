@@ -3477,6 +3477,7 @@ export type SettingsSectionKey =
   | "referrals"
   | "loyalty"
   | "notifications"
+  | "occasions"
   | "security";
 
 export interface GeneralSettings {
@@ -3599,6 +3600,22 @@ export interface ReferralSettings {
   maxCreditPercent: number;
 }
 
+/**
+ * The birthday, first-of-the-month and Monday messages: on or off, and the wording.
+ * Only {name} (first name) and {month} (month's name) may appear in braces.
+ */
+export interface OccasionSettings {
+  birthday: { enabled: boolean; title: string; body: string };
+  monthStart: {
+    enabled: boolean;
+    title: string;
+    newYearTitle: string;
+    closingSeller: string;
+    closingQuiet: string;
+  };
+  weekStart: { enabled: boolean; title: string };
+}
+
 export interface PlatformSettingsConfig {
   general: GeneralSettings;
   marketplace: MarketplaceSettings;
@@ -3608,6 +3625,7 @@ export interface PlatformSettingsConfig {
   referrals: ReferralSettings;
   loyalty: LoyaltySettings;
   notifications: NotificationPreferences;
+  occasions: OccasionSettings;
   security: SecuritySettings;
 }
 

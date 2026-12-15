@@ -2,12 +2,14 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import { useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft, Camera, Check } from "lucide-react";
 import { Avatar } from "@/components/atoms/Avatar";
 import { PageContainer } from "@/components/layout/PageContainer";
 import { Breadcrumbs } from "@/components/layout/Breadcrumbs";
 import { SettingsGroup } from "@/components/profile/SettingsGroup";
 import { useAuth } from "@/lib/auth-context";
+import { birthdayForInput } from "@/lib/occasions";
 import { fetchMyProfile, updateMyProfile } from "@/services/profile";
 import type { PrivateUserProfile } from "@/services/profile";
 
@@ -16,6 +18,7 @@ const LEVELS = ["ND1", "ND2", "HND1", "HND2", "Year 1", "Year 2", "Year 3", "Yea
 export default function EditProfilePage() {
   const router = useRouter();
   const { user: authUser } = useAuth();
+  const queryClient = useQueryClient();
 
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -27,6 +30,10 @@ export default function EditProfilePage() {
   const [bio, setBio] = useState("");
   const [department, setDepartment] = useState("");
   const [level, setLevel] = useState("");
+  const [birthday, setBirthday] = useState("");
+  // What the server holds, so a birthday is only sent when it changed (the server cannot clear one).
+  const [savedBirthday, setSavedBirthday] = useState("");
+  const today = new Date().toISOString().slice(0, 10);
 
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
@@ -55,6 +62,8 @@ export default function EditProfilePage() {
     setBio(data.bio ?? "");
     setDepartment(data.department ?? "");
     setLevel(data.level ?? "");
+    setBirthday(birthdayForInput(data.dateOfBirth));
+    setSavedBirthday(birthdayForInput(data.dateOfBirth));
   }
 
   async function handleSave() {
@@ -66,6 +75,7 @@ export default function EditProfilePage() {
       bio: bio.trim() || undefined,
       department: department.trim() || undefined,
       level: level.trim() || undefined,
+      dateOfBirth: birthday && birthday !== savedBirthday ? birthday : undefined,
     });
     setSaving(false);
 
@@ -74,6 +84,7 @@ export default function EditProfilePage() {
       return;
     }
     applyProfile(data);
+    void queryClient.invalidateQueries({ queryKey: ["profile"] });
     setSaved(true);
     setTimeout(() => setSaved(false), 2000);
   }
@@ -207,6 +218,26 @@ export default function EditProfilePage() {
               {bio.length}/500
             </p>
           </div>
+        </div>
+      </SettingsGroup>
+
+      {/* Birthday */}
+      <SettingsGroup title="Birthday">
+        <div className="p-4">
+          <label htmlFor="birthday" className="block text-xs font-medium text-kampmax-text-secondary mb-1.5">
+            Birthday (optional)
+          </label>
+          <input
+            id="birthday"
+            type="date"
+            value={birthday}
+            max={today}
+            onChange={(e) => setBirthday(e.target.value)}
+            className="w-full px-3 py-2.5 rounded-lg border border-kampmax-border text-sm text-kampmax-text focus:outline-none focus:border-kampmax-blue focus:ring-1 focus:ring-kampmax-blue/20"
+          />
+          <p className="mt-1 text-[11px] text-kampmax-text-secondary">
+            We will wish you a happy birthday on the day. Only you and Kampmax see it.
+          </p>
         </div>
       </SettingsGroup>
 

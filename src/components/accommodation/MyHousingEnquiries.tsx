@@ -25,6 +25,7 @@ import {
 import { describeHousingError } from "@/lib/accommodation-text";
 import { timeAgo } from "@/lib/utils";
 import { Composer, LoadError, Pill, Thread, useAsk, useRun, VisitTimeForm } from "./enquiry-parts";
+import { ViewingTimes } from "./ViewingTimes";
 
 /**
  * The places the student has asked about, and one of them open beside the list: the conversation, the visit and a
@@ -121,6 +122,12 @@ function EnquiryPanel({ id }: { id: string }) {
         <Composer placeholder="Write a message" disabled={busy} onSend={(body) => run(() => reply.mutateAsync({ id, body }))} />
       ) : (
         <p className="mt-3 rounded-md bg-kampmax-muted/60 p-3 text-sm text-kampmax-text-secondary">{ENQUIRY_CLOSED_NOTE}</p>
+      )}
+
+      {open && actions.request && (
+        <div className="mt-5">
+          <ViewingTimes listingId={e.listingId} enquiryId={e.id} disabled={busy} />
+        </div>
       )}
 
       {(visit || actions.request) && (

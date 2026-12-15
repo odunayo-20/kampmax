@@ -1,3 +1,6 @@
+import type { AgentViewingSlot, ViewingSlot } from "@/lib/accommodation-enquiry";
+import type { MyRoommateCard, RoommateCard, RoommateRequest, RoommateStatus } from "@/lib/roommates";
+import { savedSearchFilters, type MapPins, type SavedSearch, type SearchInput } from "@/lib/accommodation-text";
 import { apiClient, type ApiError } from "@/lib/api-client";
 import { getApiBaseUrl } from "@/lib/api-config";
 import { getAccessToken } from "@/lib/auth-storage";
@@ -59,6 +62,8 @@ export interface AccommodationSearchQuery {
   paymentFrequency?: string;
   bedrooms?: number;
   bathrooms?: number;
+  /** Only listings the Kampmax team has verified. */
+  verifiedOnly?: boolean;
   furnishing?: string;
   amenities?: string[];
   latitude?: number;
@@ -132,6 +137,19 @@ export interface CreateAccommodationEnquiry {
   message: string;
   preferredContactMethod?: "IN_APP" | "PHONE" | "EMAIL";
   preferredInspectionDate?: string;
+}
+
+/** The query string for the public search and map: only what was set, facilities as one comma list. */
+function searchString(query: AccommodationSearchQuery): string {
+  const { amenities, ...filters } = query;
+  const search = new URLSearchParams();
+  for (const [key, value] of Object.entries(filters)) {
+    if (value !== undefined && String(value).trim() !== "") {
+      search.set(key, String(value));
+    }
+  }
+  if (amenities?.length) search.set("amenities", amenities.join(","));
+  return search.size ? `?${search.toString()}` : "";
 }
 
 export const accommodationApi = {
@@ -376,20 +394,19 @@ export const accommodationApi = {
   },
 
   search(query: AccommodationSearchQuery, signal?: AbortSignal) {
-    const { amenities, ...filters } = query;
-    const search = new URLSearchParams();
-    for (const [key, value] of Object.entries(filters)) {
-      if (value !== undefined && String(value).trim() !== "") {
-        search.set(key, String(value));
-      }
-    }
-    if (amenities?.length) search.set("amenities", amenities.join(","));
     return unwrap(
-      apiClient.get<AccommodationPage<PublicAccommodationListing>>(
-        `/accommodation/listings${search.size ? `?${search.toString()}` : ""}`,
-        { signal }
-      )
+      apiClient.get<AccommodationPage<PublicAccommodationListing>>(`/accommodation/listings${searchString(query)}`, { signal })
     );
+  },
+
+  /** The pins for the same filters as `search`: the newest 300 matches that have a position. */
+  mapPins(query: AccommodationSearchQuery, signal?: AbortSignal) {
+    // Paging and sorting mean nothing to a map.
+    const { page: _page, limit: _limit, sort: _sort, ...filters } = query;
+    void _page;
+    void _limit;
+    void _sort;
+    return unwrap(apiClient.get<MapPins>(`/accommodation/listings/map${searchString(filters)}`, { signal }));
   },
 
   featured(campusId?: string) {
@@ -430,6 +447,31 @@ export const accommodationApi = {
         `/accommodation/saved${queryString({ page, limit })}`
       )
     );
+  },
+
+  savedSearches() {
+    return unwrap(apiClient.get<SavedSearch[]>("/accommodation/saved-searches"));
+  },
+
+  /** The server keeps the filters only, and refuses an empty set or an 11th search. */
+  saveSearch(name: string, input: SearchInput, alertsEnabled = true) {
+    return unwrap(
+      apiClient.post<object, SavedSearch>("/accommodation/saved-searches", {
+        name: name.trim(),
+        filters: savedSearchFilters(input),
+        alertsEnabled,
+      })
+    );
+  },
+
+  setSearchAlerts(id: string, alertsEnabled: boolean) {
+    return unwrap(
+      apiClient.patch<object, SavedSearch>(`/accommodation/saved-searches/${encodeURIComponent(id)}/alerts`, { alertsEnabled })
+    );
+  },
+
+  deleteSavedSearch(id: string) {
+    return unwrap(apiClient.delete<{ removed: true }>(`/accommodation/saved-searches/${encodeURIComponent(id)}`));
   },
 
   reportListing(id: string, input: { reason: ReportReason; description?: string }) {
@@ -499,6 +541,78 @@ export const accommodationApi = {
         { status }
       )
     );
+  },
+
+  myRoommateCard() {
+    return unwrap(apiClient.get<MyRoommateCard | null>("/accommodation/roommates/me"));
+  },
+
+  saveRoommateCard(body: Record<string, unknown>) {
+    return unwrap(apiClient.put<Record<string, unknown>, MyRoommateCard>("/accommodation/roommates/me", body));
+  },
+
+  setRoommateStatus(status: RoommateStatus) {
+    return unwrap(apiClient.patch<{ status: RoommateStatus }, MyRoommateCard>("/accommodation/roommates/me/status", { status }));
+  },
+
+  roommates(listingId?: string) {
+    return unwrap(
+      apiClient.get<AccommodationPage<RoommateCard>>(
+        `/accommodation/roommates?page=1&limit=50${listingId ? `&listingId=${encodeURIComponent(listingId)}` : ""}`
+      )
+    );
+  },
+
+  sendRoommateRequest(postId: string, message: string) {
+    return unwrap(
+      apiClient.post<{ message: string }, RoommateRequest>(`/accommodation/roommates/${encodeURIComponent(postId)}/requests`, {
+        message: message.trim(),
+      })
+    );
+  },
+
+  roommateRequests() {
+    return unwrap(apiClient.get<{ incoming: RoommateRequest[]; outgoing: RoommateRequest[] }>("/accommodation/roommates/requests"));
+  },
+
+  answerRoommateRequest(id: string, action: "ACCEPT" | "DECLINE") {
+    return unwrap(
+      apiClient.patch<{ action: string }, RoommateRequest>(`/accommodation/roommates/requests/${encodeURIComponent(id)}/answer`, { action })
+    );
+  },
+
+  withdrawRoommateRequest(id: string) {
+    return unwrap(apiClient.delete<void>(`/accommodation/roommates/requests/${encodeURIComponent(id)}`));
+  },
+
+  viewingSlots(listingId: string, signal?: AbortSignal) {
+    return unwrap(apiClient.get<ViewingSlot[]>(`/accommodation/listings/${encodeURIComponent(listingId)}/viewing-slots`, { signal }));
+  },
+
+  bookViewing(enquiryId: string, slotId: string) {
+    return unwrap(
+      apiClient.post<{ slotId: string }, AccommodationInspection>(
+        `/accommodation/enquiries/${encodeURIComponent(enquiryId)}/book-viewing`,
+        { slotId }
+      )
+    );
+  },
+
+  myViewingTimes(listingId: string) {
+    return unwrap(apiClient.get<AgentViewingSlot[]>(`/accommodation/agent/listings/${encodeURIComponent(listingId)}/viewing-slots`));
+  },
+
+  offerViewingTime(listingId: string, input: { times: string[]; capacity: number }) {
+    return unwrap(
+      apiClient.post<typeof input, AgentViewingSlot[]>(
+        `/accommodation/agent/listings/${encodeURIComponent(listingId)}/viewing-slots`,
+        input
+      )
+    );
+  },
+
+  withdrawViewingTime(id: string) {
+    return unwrap(apiClient.delete<void>(`/accommodation/agent/viewing-slots/${encodeURIComponent(id)}`));
   },
 
   requestInspection(id: string, requestedDate: string, notes?: string) {

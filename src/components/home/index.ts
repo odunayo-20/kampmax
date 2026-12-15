@@ -14,6 +14,8 @@ export { HomeSearch } from "./HomeSearch";
 export { GuestSignupPrompt } from "./GuestSignupPrompt";
 export { ProductShowcase } from "./ProductShowcase";
 export { YourProfilesStrip } from "./YourProfilesStrip";
+export { OccasionCard } from "./OccasionCard";
+export { BirthdayPrompt } from "./BirthdayPrompt";
 export {
   Skeleton,
   ProductCardSkeleton,

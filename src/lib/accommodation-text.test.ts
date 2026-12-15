@@ -1,17 +1,32 @@
 import { describe, expect, it } from "vitest";
 import {
+  activeFilterCount,
+  areaMapLink,
+  cleanRadius,
+  distanceLine,
+  mapCoverageNote,
   availabilityText,
+  cardFacts,
   chargeRows,
   contactProblem,
   describeHousingError,
+  defaultSearchName,
+  describeSearch,
+  detailFacts,
+  distanceText,
+  inputFromLinkParam,
+  inputFromSavedFilters,
   enquiryProblem,
   existingEnquiryId,
   factsText,
+  freshnessText,
   memberSinceText,
   photosOf,
   placeText,
+  rentParts,
   rentText,
   reportProblem,
+  savedSearchFilters,
 } from "./accommodation-text";
 
 describe("listing page rules", () => {
@@ -63,5 +78,101 @@ describe("accommodation text", () => {
     expect(placeText({ neighbourhood: null, city: "Yaba", state: " " })).toBe("Yaba");
     expect(factsText({ bedrooms: 1, bathrooms: 1, furnishingStatus: "SEMI_FURNISHED" })).toBe("1 bed · 1 bath · Partly furnished");
     expect(factsText({ bedrooms: 0, bathrooms: 1, furnishingStatus: "UNKNOWN" })).toBe("Studio · 1 bath");
+  });
+});
+
+describe("how a card and a listing page read (the app says the same)", () => {
+  it("splits the price into a big amount and a small label", () => {
+    expect(rentParts({ rentAmount: 250000, paymentFrequency: "ANNUALLY" }).per).toBe("a year");
+    expect(rentParts({ rentAmount: 90000, paymentFrequency: "SOMETHING_NEW" }).per).toBeNull();
+  });
+
+  it("shows beds, baths and furnishing on a card, and Studio for no bedroom", () => {
+    expect(cardFacts({ bedrooms: 2, bathrooms: 1, furnishingStatus: "FURNISHED" }).map((f) => f.text)).toEqual(["2 beds", "1 bath", "Furnished"]);
+    expect(cardFacts({ bedrooms: 0, bathrooms: 2, furnishingStatus: "UNKNOWN" }).map((f) => f.text)).toEqual(["Studio", "2 baths"]);
+    expect(cardFacts({ bedrooms: 1, bathrooms: 1, furnishingStatus: "UNFURNISHED" })[0].text).toBe("1 bed");
+  });
+
+  it("gives a listing page four fact tiles in a fixed order", () => {
+    const tiles = detailFacts({ bedrooms: 0, bathrooms: 1, occupancyCapacity: 3, furnishingStatus: "SEMI_FURNISHED" });
+    expect(tiles.map((t) => t.kind)).toEqual(["bed", "bath", "sleeps", "furnishing"]);
+    expect(tiles.map((t) => t.value)).toEqual(["Studio", "1", "3", "Partly furnished"]);
+  });
+
+  it("says how far away a place is only when the server measured it", () => {
+    expect(distanceText(null)).toBeNull();
+    expect(distanceText(0.2)).toBe("200 m away");
+    expect(distanceText(1.23)).toBe("1.2 km away");
+    expect(distanceText(14.6)).toBe("15 km away");
+  });
+});
+
+describe("trust on a card and a page", () => {
+  const now = Date.parse("2026-12-15T12:00:00Z");
+
+  it("says how fresh the agent's confirmation is, short on a card and in full on a page", () => {
+    expect(freshnessText(null, now)).toBeNull();
+    expect(freshnessText("2026-12-15T08:00:00Z", now)).toBe("Confirmed today");
+    expect(freshnessText("2026-12-10T08:00:00Z", now)).toBe("Confirmed 5 days ago");
+    expect(availabilityText("2026-12-14T08:00:00Z", now)).toBe("Agent confirmed it is available yesterday");
+    expect(availabilityText("nonsense", now)).toBeNull();
+  });
+});
+
+describe("saved searches (the app says the same)", () => {
+  it("keeps only what was chosen, and a link restores it", () => {
+    const filters = savedSearchFilters({ text: " near   gate ", maxRent: "250000", bedrooms: "2", amenities: ["security"], verifiedOnly: true, sort: "price_asc" });
+    expect(filters).toEqual({ q: "near gate", maxRent: 250000, bedrooms: 2, amenities: ["security"], verifiedOnly: true });
+    expect(savedSearchFilters({ sort: "newest" })).toEqual({});
+    const back = inputFromSavedFilters(filters);
+    expect(back).toMatchObject({ maxRent: "250000", bedrooms: "2", amenities: ["security"], verifiedOnly: true });
+    expect(inputFromLinkParam(JSON.stringify(filters)).amenities).toEqual(["security"]);
+  });
+
+  it("opens an empty search from a broken or hostile link", () => {
+    expect(inputFromLinkParam("{not json")).toEqual({});
+    expect(inputFromLinkParam(null)).toEqual({});
+    const odd = inputFromSavedFilters({ maxRent: -5, bedrooms: "two", amenities: [1, "../x", "ok"], verifiedOnly: "yes" });
+    expect(odd).toMatchObject({ maxRent: "", bedrooms: "", amenities: ["ok"], verifiedOnly: false });
+  });
+
+  it("reads a search as one line and gives it a usable name", () => {
+    const line = describeSearch(
+      { category: "student-hostel", maxRent: "250000", bedrooms: "2", amenities: ["security", "wifi"], campusId: "c1", verifiedOnly: true },
+      { categories: [{ slug: "student-hostel", name: "Student Hostel" }], amenities: [{ slug: "security", name: "Security" }], campusName: "UNILAG" }
+    );
+    expect(line).toBe("Student Hostel · Under ₦250k · 2+ beds · Security · wifi · Near UNILAG · Verified only");
+    expect(defaultSearchName("")).toBe("My search");
+    expect(defaultSearchName("x".repeat(200)).length).toBeLessThanOrEqual(80);
+  });
+
+  it("counts each facility on the Filters button and ignores the default sort", () => {
+    expect(activeFilterCount({})).toBe(0);
+    expect(activeFilterCount({ sort: "newest" })).toBe(0);
+    expect(activeFilterCount({ maxRent: "100000", amenities: ["a", "b"], verifiedOnly: true, sort: "price_asc" })).toBe(5);
+  });
+
+  it("keeps a walking distance only when a campus is chosen", () => {
+    expect(cleanRadius({ campusId: "c1", radiusKm: "0.8" })).toBe("0.8");
+    expect(cleanRadius({ campusId: undefined, radiusKm: "0.8" })).toBe("");
+    expect(cleanRadius({ campusId: "c1", radiusKm: "99" })).toBe("");
+    expect(describeSearch({ campusId: "c1", radiusKm: "0.8" }, { campusName: "UNILAG" })).toContain("10 min walk of UNILAG");
+  });
+
+  it("says how far a place is, as a walk when it is close", () => {
+    expect(distanceLine(0.65)).toBe("650 m \u00b7 about 8 min walk");
+    expect(distanceLine(3.2)).toBe("3.2 km away");
+    expect(distanceLine(null)).toBeNull();
+  });
+
+  it("links to the area, never an address, and only with a position", () => {
+    expect(areaMapLink({ latitude: 6.52, longitude: 3.37 })).toContain("query=6.52,3.37");
+    expect(areaMapLink(null)).toBeNull();
+  });
+
+  it("says when the map is not showing everything", () => {
+    expect(mapCoverageNote({ total: 5, mapped: 5, shown: 5 })).toBeNull();
+    expect(mapCoverageNote({ total: 400, mapped: 400, shown: 300 })).toContain("newest 300 of 400");
+    expect(mapCoverageNote({ total: 6, mapped: 5, shown: 5 })).toContain("1 place has no map position");
   });
 });

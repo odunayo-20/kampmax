@@ -162,6 +162,8 @@ export interface AdminListingDetail {
   approvedAt: string | null;
   expiresAt: string | null;
   lastAvailabilityConfirmedAt: string | null;
+  /** When the team verified the listing; null when it has no badge. */
+  verifiedAt: string | null;
   unit: { id: string; unitName: string; unitType: string } | null;
   property: { id: string; title: string; city: string; state: string } | null;
   media: { id: string; mediaId: string; url: string; caption: string | null }[];
@@ -526,6 +528,8 @@ export interface AccommodationListing {
   approvedAt: string | null;
   expiresAt: string | null;
   lastAvailabilityConfirmedAt: string | null;
+  /** When the team verified the listing; null when it has no badge. */
+  verifiedAt: string | null;
   unit: { id: string; unitName: string; unitType: string } | null;
   property: { id: string; title: string; city: string; state: string } | null;
   media: { id: string; mediaId: string; url: string; caption: string | null }[];
@@ -561,6 +565,10 @@ export interface PublicAccommodationListing {
   coverImage: string | null;
   distanceKm: number | null;
   agent: { id: string; name: string; verified: true };
+  /** The Kampmax team checked this listing is real. Not the same as the agent being verified. */
+  verified: boolean;
+  /** When the agent last said it is still available; null if never. */
+  lastAvailabilityConfirmedAt: string | null;
 }
 
 export type SavedAccommodationListing =
@@ -607,7 +615,6 @@ export interface PublicAccommodationListingDetail extends PublicAccommodationLis
       typicalReplyHours: number | null;
     };
   };
-  lastAvailabilityConfirmedAt: string | null;
 }
 
 export type AccommodationContactMethod = "IN_APP" | "PHONE" | "EMAIL";

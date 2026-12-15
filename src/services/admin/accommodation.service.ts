@@ -133,6 +133,10 @@ export interface AdminAccommodationService {
   suspendListing(id: string, reason: string): Promise<AdminListingDetail>;
   /** PATCH …/restore */
   restoreListing(id: string): Promise<AdminListingDetail>;
+  /** PATCH …/verify: puts the Verified badge on an approved listing. */
+  verifyListing(id: string): Promise<AdminListingDetail>;
+  /** PATCH …/unverify: removes the badge; the reason is kept on the audit log. */
+  unverifyListing(id: string, reason: string): Promise<AdminListingDetail>;
 
   // ---- payments ----
   /** GET /accommodation/admin/payments */

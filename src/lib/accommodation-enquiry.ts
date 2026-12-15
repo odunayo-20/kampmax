@@ -41,6 +41,41 @@ export const STUDENT_CLOSERS: { id: "NOT_INTERESTED" | "CANCELLED"; label: strin
   { id: "CANCELLED", label: "Close enquiry" },
 ];
 
+/** A time the agent offers for viewing a place, as a visitor sees it. */
+export interface ViewingSlot {
+  id: string;
+  startsAt: string;
+  spotsLeft: number;
+}
+
+/** The same time as its agent sees it. */
+export interface AgentViewingSlot {
+  id: string;
+  startsAt: string;
+  capacity: number;
+  booked: number;
+}
+
+/** "1 place left", "3 places left". */
+export const spotsText = (n: number): string => `${n} ${n === 1 ? "place" : "places"} left`;
+
+/** What an agent reads under an offered time: "Not booked yet", "Room for 3", "2 of 3 booked". */
+export function slotBookedText(booked: number, capacity: number): string {
+  if (booked <= 0) return capacity === 1 ? "Not booked yet" : `Room for ${capacity}`;
+  return `${booked} of ${capacity} booked`;
+}
+
+/** How many people one offered time can hold. */
+export const SLOT_CAPACITIES: { id: string; label: string }[] = [
+  { id: "1", label: "1 person" },
+  { id: "2", label: "2 people" },
+  { id: "3", label: "3 people" },
+  { id: "5", label: "5 people" },
+];
+
+export const VIEWING_PICK_HINT = "The agent offers these times. Tap one to book it. It is confirmed at once.";
+export const VIEWING_OFFER_HINT = "Offer times students can book in one tap. Anyone booked is told if you take a time back.";
+
 /** "Sat 5 Dec, 2:00 PM". */
 export function describeWhen(iso: string | null | undefined): string {
   if (!iso) return "";

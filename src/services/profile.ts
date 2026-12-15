@@ -53,6 +53,8 @@ export interface UpdateProfilePayload {
   faculty?: string;
   level?: string;
   matricNumber?: string;
+  /** "1999-05-15". The server cannot clear a birthday, so never send an empty one. */
+  dateOfBirth?: string;
 }
 
 /**

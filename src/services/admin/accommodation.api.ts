@@ -204,6 +204,8 @@ export function createApiAccommodationService(): AdminAccommodationService {
     rejectListing: (id, reason) => decide(`${listing(id)}/reject`, { reason }, "Couldn't reject the listing."),
     suspendListing: (id, reason) => decide(`${listing(id)}/suspend`, { reason }, "Couldn't suspend the listing."),
     restoreListing: (id) => decide(`${listing(id)}/restore`, {}, "Couldn't restore the listing."),
+    verifyListing: (id) => decide(`${listing(id)}/verify`, {}, "Couldn't verify the listing."),
+    unverifyListing: (id, reason) => decide(`${listing(id)}/unverify`, { reason }, "Couldn't remove the badge."),
 
     // ---- payments ----
     async listPayments(query = {}) {

@@ -25,6 +25,8 @@ import {
   GuestSignupPrompt,
   ProductShowcase,
   YourProfilesStrip,
+  OccasionCard,
+  BirthdayPrompt,
 } from "@/components/home";
 import {
   CardGridSkeleton,
@@ -123,6 +125,10 @@ export function HomeContent() {
 
       {/* 3. 8-Icon Quick Access Grid (Marketplace, Services, Jobs, Events, Courses, Communities, Nearby, Pay) */}
       <QuickAccessGrid />
+
+      {/* 3a. Signed-in users: today's birthday, new-month or Monday message, and a nudge to add a birthday */}
+      <OccasionCard />
+      <BirthdayPrompt />
 
       {/* 3b. Signed-in users: the profiles they hold, and a way to add one */}
       <YourProfilesStrip />

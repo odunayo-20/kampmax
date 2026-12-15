@@ -185,6 +185,23 @@ export function useRestoreListing() {
   });
 }
 
+export function useVerifyListing() {
+  const refresh = useRefreshAccommodation();
+  return useMutation({
+    mutationFn: (id: string) => accommodationService.verifyListing(id),
+    onSuccess: () => void refresh(),
+  });
+}
+
+export function useUnverifyListing() {
+  const refresh = useRefreshAccommodation();
+  return useMutation({
+    mutationFn: ({ id, reason }: { id: string; reason: string }) =>
+      accommodationService.unverifyListing(id, reason),
+    onSuccess: () => void refresh(),
+  });
+}
+
 // ---------- payments ----------
 
 /** `enabled` lets a page skip the request for an admin who may not see payments. */
