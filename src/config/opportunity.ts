@@ -194,8 +194,6 @@ export const OPPORTUNITY_SORT_OPTIONS: {
 }[] = [
   { value: "newest", label: "Newest first" },
   { value: "oldest", label: "Oldest first" },
-  { value: "budget_high", label: "Budget: High to low" },
-  { value: "budget_low", label: "Budget: Low to high" },
   { value: "deadline", label: "Closest deadline" },
 ];
 

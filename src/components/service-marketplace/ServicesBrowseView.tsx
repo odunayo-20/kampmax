@@ -133,9 +133,9 @@ export function ServicesBrowseView() {
   } = useServiceMarketplace();
 
   const [drawerOpen, setDrawerOpen] = useState(false);
-  const campusAbbr =
-    campusOptions.find((c) => c.id === effectiveCampusId)?.abbreviation ??
-    selectedCampus.abbreviation;
+  const campusAbbr = effectiveCampusId
+    ? (campusOptions.find((c) => c.id === effectiveCampusId)?.abbreviation ?? selectedCampus.abbreviation)
+    : "all campuses";
 
   return (
     <div className="space-y-6 pb-16">
@@ -251,7 +251,6 @@ export function ServicesBrowseView() {
               <ServiceEmptyState
                 hasFilters={Boolean(
                   filters.q ||
-                    filters.campusId ||
                     filters.ratingMin ||
                     filters.priceBucket ||
                     filters.locationType
@@ -431,7 +430,6 @@ export function ServicesCategoryView({
               <ServiceEmptyState
                 hasFilters={Boolean(
                   filters.q ||
-                    filters.campusId ||
                     filters.ratingMin ||
                     filters.priceBucket ||
                     filters.locationType

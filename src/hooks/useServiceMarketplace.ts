@@ -35,6 +35,8 @@ export function useServiceCategories() {
 }
 
 const PAGE_SIZE = 12;
+/** Kept in the address when someone picks "All campuses", so it is told apart from having picked nothing. */
+const ALL_CAMPUSES = "all";
 const RATING_CHOICES = [2, 3, 4];
 
 export interface UseServiceMarketplaceOptions {
@@ -112,7 +114,7 @@ export function useServiceMarketplace(options?: UseServiceMarketplaceOptions) {
   const basePath = options?.basePath ?? "/services";
   const lockedCategoryId = options?.lockedCategoryId;
 
-  const [filters, setFilters] = useState<ServiceMarketplaceFilters>(defaultServiceFilters);
+  const [rawFilters, setFilters] = useState<ServiceMarketplaceFilters>(defaultServiceFilters);
   const [page, setPage] = useState(1);
   const [isLoading, setIsLoading] = useState(true);
   const [services, setServices] = useState<MarketplaceService[]>([]);
@@ -121,6 +123,13 @@ export function useServiceMarketplace(options?: UseServiceMarketplaceOptions) {
   const [resultCount, setResultCount] = useState(0);
   const [totalPages, setTotalPages] = useState(1);
   const [currentPage, setCurrentPage] = useState(1);
+
+  // No campus in the address means "my campus"; "all" means every campus. The filters the page sees
+  // always say which one is meant: an empty campus here is every campus.
+  const filters = useMemo<ServiceMarketplaceFilters>(
+    () => ({ ...rawFilters, campusId: rawFilters.campusId === ALL_CAMPUSES ? "" : rawFilters.campusId || selectedCampus.id }),
+    [rawFilters, selectedCampus.id]
+  );
 
   const { data: categoryTree } = useCategoryTree("SERVICE");
   const categories = useServiceCategories();
@@ -151,7 +160,7 @@ export function useServiceMarketplace(options?: UseServiceMarketplaceOptions) {
         q: debouncedQ,
         categoryId: filters.categoryId || undefined,
         categoryIds: node ? categoryIdsFor(node) : undefined,
-        campusId: filters.campusId || selectedCampus.id,
+        campusId: filters.campusId || undefined,
         ratingMin: filters.ratingMin || undefined,
         priceBucket: filters.priceBucket || undefined,
         locationType: filters.locationType || undefined,
@@ -181,26 +190,28 @@ export function useServiceMarketplace(options?: UseServiceMarketplaceOptions) {
       cancelled = true;
       clearTimeout(timeout);
     };
-  }, [categoryTree, debouncedQ, filters.categoryId, filters.campusId, filters.ratingMin, filters.priceBucket, filters.locationType, filters.sort, page, selectedCampus.id, attempt]);
+  }, [categoryTree, debouncedQ, filters.categoryId, filters.campusId, filters.ratingMin, filters.priceBucket, filters.locationType, filters.sort, page, attempt]);
 
   const setFilter = useCallback(
     <K extends keyof ServiceMarketplaceFilters>(key: K, value: ServiceMarketplaceFilters[K]) => {
       if (key === "categoryId" && lockedCategoryId) return;
-      const next = { ...filters, [key]: value };
+      // Choosing "All campuses" (an empty value) is remembered as "all", not as "no choice".
+      const stored = key === "campusId" && !value ? ALL_CAMPUSES : value;
+      const next = { ...rawFilters, [key]: stored };
       setFilters(next);
       const nextPage = key === "sort" ? page : 1;
       setPage(nextPage);
       router.replace(buildSearchUrl(next, nextPage, basePath, lockedCategoryId), { scroll: false });
     },
-    [filters, page, router, basePath, lockedCategoryId]
+    [rawFilters, page, router, basePath, lockedCategoryId]
   );
 
   const setPageAndSync = useCallback(
     (p: number) => {
       setPage(p);
-      router.replace(buildSearchUrl(filters, p, basePath, lockedCategoryId), { scroll: false });
+      router.replace(buildSearchUrl(rawFilters, p, basePath, lockedCategoryId), { scroll: false });
     },
-    [filters, router, basePath, lockedCategoryId]
+    [rawFilters, router, basePath, lockedCategoryId]
   );
 
   const clearFilters = useCallback(() => {
@@ -211,7 +222,7 @@ export function useServiceMarketplace(options?: UseServiceMarketplaceOptions) {
     router.replace(buildSearchUrl(reset, 1, basePath, lockedCategoryId), { scroll: false });
   }, [router, basePath, lockedCategoryId]);
 
-  const effectiveCampusId = filters.campusId || selectedCampus.id;
+  const effectiveCampusId = filters.campusId;
 
   return {
     filters,

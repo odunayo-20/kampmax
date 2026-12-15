@@ -119,7 +119,8 @@ function FilterFields({
           onChange={(e) => onArrangementChange(e.target.value)}
           placeholder="Any"
         >
-          {JOB_WORK_ARRANGEMENT_OPTIONS.map((w) => (
+          {/* The server has no "on campus" place (it files it under on-site), so it is not a filter. */}
+          {JOB_WORK_ARRANGEMENT_OPTIONS.filter((w) => w.value !== "on_campus").map((w) => (
             <option key={w.value} value={w.value}>
               {w.label}
             </option>

@@ -51,15 +51,12 @@ export const LOCATION_OPTIONS: { value: ServiceProviderLocationType | ""; label:
   { value: "", label: "Any location" },
   { value: "provider_location", label: SERVICE_LOCATION_LABELS.provider_location },
   { value: "customer_location", label: SERVICE_LOCATION_LABELS.customer_location },
-  { value: "both", label: SERVICE_LOCATION_LABELS.both },
   { value: "online", label: SERVICE_LOCATION_LABELS.online },
-  { value: "flexible", label: SERVICE_LOCATION_LABELS.flexible },
 ];
 
 export const SORT_OPTIONS: { value: ServiceSortOption; label: string }[] = [
   { value: "recommended", label: "Recommended" },
   { value: "top_rated", label: "Top rated" },
-  { value: "most_popular", label: "Most popular" },
   { value: "price_low", label: "Price: low to high" },
   { value: "price_high", label: "Price: high to low" },
   { value: "newest", label: "Newest" },
@@ -72,7 +69,6 @@ export function serviceSortLabel(sort: ServiceSortOption): string {
 export function activeServiceFilterCount(filters: ServiceMarketplaceFilters): number {
   let count = 0;
   if (filters.categoryId) count++;
-  if (filters.campusId) count++;
   if (filters.ratingMin) count++;
   if (filters.priceBucket) count++;
   if (filters.locationType) count++;
