@@ -64,7 +64,9 @@ beforeEach(() => {
   h.packages.mockReset();
   h.packages.mockReturnValue(loaded([PACKAGE]));
   h.settings.mockReset();
-  h.settings.mockReturnValue(loaded({ availabilityIntervalDays: 7, availabilityGraceDays: 3 }));
+  h.settings.mockReturnValue(
+    loaded({ availabilityIntervalDays: 7, availabilityGraceDays: 3, boostEnabled: false, boostPrice: 0, boostDays: 7, boostSlotsPerCampus: 5 })
+  );
   h.taxonomy.mockReset();
   h.taxonomy.mockImplementation((kind: string) => loaded(kind === "categories" ? CATEGORIES : AMENITIES));
   for (const m of [h.updatePackage, h.updateSettings, h.createTaxonomy, h.updateTaxonomy]) {
@@ -183,6 +185,39 @@ describe("settings: availability", () => {
     fireEvent.change(screen.getByLabelText(/Hide the listing after/), { target: { value: "31" } });
     expect(save.disabled).toBe(true);
     fireEvent.change(screen.getByLabelText(/Hide the listing after/), { target: { value: "2.5" } });
+    expect(save.disabled).toBe(true);
+  });
+});
+
+describe("settings: promoted listings", () => {
+  it("is off until the team turns it on", () => {
+    render(<SettingsPage />);
+    expect((screen.getByLabelText("Let agents pay to promote a listing") as HTMLInputElement).checked).toBe(false);
+  });
+
+  it("saves the switch, the price, the days and the places per campus", async () => {
+    render(<SettingsPage />);
+    fireEvent.click(screen.getByLabelText("Let agents pay to promote a listing"));
+    fireEvent.change(screen.getByLabelText(/Price for one period/), { target: { value: "2000" } });
+    fireEvent.change(screen.getByLabelText(/Days a promotion runs/), { target: { value: "14" } });
+    fireEvent.change(screen.getByLabelText(/Promoted places per campus/), { target: { value: "3" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save promotion settings" }));
+    await waitFor(() =>
+      expect(h.updateSettings.mutateAsync).toHaveBeenCalledWith({ boostEnabled: true, boostPrice: 2000, boostDays: 14, boostSlotsPerCampus: 3 })
+    );
+  });
+
+  it("keeps within the backend's limits: 1 to 30 days, 1 to 50 places, no negative price", () => {
+    render(<SettingsPage />);
+    const save = screen.getByRole("button", { name: "Save promotion settings" }) as HTMLButtonElement;
+    fireEvent.change(screen.getByLabelText(/Days a promotion runs/), { target: { value: "31" } });
+    expect(save.disabled).toBe(true);
+    fireEvent.change(screen.getByLabelText(/Days a promotion runs/), { target: { value: "30" } });
+    expect(save.disabled).toBe(false);
+    fireEvent.change(screen.getByLabelText(/Promoted places per campus/), { target: { value: "51" } });
+    expect(save.disabled).toBe(true);
+    fireEvent.change(screen.getByLabelText(/Promoted places per campus/), { target: { value: "5" } });
+    fireEvent.change(screen.getByLabelText(/Price for one period/), { target: { value: "-1" } });
     expect(save.disabled).toBe(true);
   });
 });

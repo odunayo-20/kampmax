@@ -1083,4 +1083,6 @@ export const publicAccommodationKeys = {
   catalog: ["accommodation", "catalog"] as const,
   viewingSlots: (listingId: string) => ["accommodation", "viewing-slots", listingId] as const,
   myViewingTimes: (listingId: string) => ["accommodation", "my-viewing-times", listingId] as const,
+  performance: (listingId: string) => ["accommodation", "performance", listingId] as const,
+  boostQuote: (listingId: string) => ["accommodation", "boost", listingId] as const,
 };

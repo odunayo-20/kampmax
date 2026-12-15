@@ -3,6 +3,7 @@ import Link from "next/link";
 import { BadgeCheck, Heart, MapPin, ShieldCheck } from "lucide-react";
 import type { PublicAccommodationListing } from "@/types/accommodation";
 import { cn } from "@/lib/utils";
+import { PROMOTED_LABEL } from "@/lib/agent-growth";
 import { cardFacts, distanceLine, freshnessText, placeText, rentParts } from "@/lib/accommodation-text";
 import { factIcon } from "./HousingIcons";
 
@@ -45,11 +46,18 @@ export function AccommodationListingCard({
               Photos coming soon
             </div>
           )}
-          {listing.verified && (
-            <span className="absolute left-2 top-2 flex items-center gap-1 rounded-full bg-success-600 px-2.5 py-1 text-[11px] font-bold text-white">
-              <ShieldCheck className="h-3 w-3" aria-hidden />
-              Verified listing
-            </span>
+          {(listing.verified || listing.promoted) && (
+            <div className="absolute left-2 top-2 flex flex-col items-start gap-1">
+              {listing.promoted && (
+                <span className="rounded-full bg-primary-700 px-2.5 py-1 text-[11px] font-bold text-white">{PROMOTED_LABEL}</span>
+              )}
+              {listing.verified && (
+                <span className="flex items-center gap-1 rounded-full bg-success-600 px-2.5 py-1 text-[11px] font-bold text-white">
+                  <ShieldCheck className="h-3 w-3" aria-hidden />
+                  Verified listing
+                </span>
+              )}
+            </div>
           )}
           {listing.category && (
             <span className="absolute bottom-2 left-2 rounded-full bg-black/60 px-2.5 py-1 text-[11px] font-bold text-white">

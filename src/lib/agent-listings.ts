@@ -113,20 +113,6 @@ export function missingOnListing(l: Pick<AccommodationListing, "title" | "descri
 /** "a, b and c". */
 export const joinAnd = (parts: string[]): string => parts.join(", ").replace(/, ([^,]*)$/, " and $1");
 
-export const GOOD_PHOTO_COUNT = 5;
-const GOOD_DESCRIPTION_LENGTH = 80;
-const OPENED_BUT_IGNORED = 20;
-
-/** One practical thing that would help a live listing, or null. A tip, never a rule. */
-export function listingTip(l: Pick<AccommodationListing, "media" | "description" | "stats">): string | null {
-  const photos = l.media.length;
-  if (photos < GOOD_PHOTO_COUNT) return `More photos usually mean more enquiries. This one has ${photos}; try ${GOOD_PHOTO_COUNT} or more.`;
-  if ((l.description ?? "").trim().length < GOOD_DESCRIPTION_LENGTH) return "Add a few lines about the room and the area. Students read them before they write.";
-  const s = l.stats ?? { views: 0, saves: 0, enquiries: 0 };
-  if (s.views >= OPENED_BUT_IGNORED && s.enquiries === 0) return "People open this but nobody writes. Check the rent against similar rooms, and make the first photo the best one.";
-  return null;
-}
-
 export type Availability = "AVAILABLE" | "RESERVED" | "OCCUPIED" | "UNAVAILABLE";
 
 export const AVAILABILITY_OPTIONS: { id: Availability; label: string }[] = [

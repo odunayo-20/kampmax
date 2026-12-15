@@ -282,6 +282,92 @@ function AvailabilityForm({ settings, canEdit }: { settings: AccommodationSettin
   );
 }
 
+// ---------- promotion ----------
+
+function PromotionForm({ settings, canEdit }: { settings: AccommodationSettings; canEdit: boolean }) {
+  const update = useUpdateAccommodationSettings();
+  const [enabled, setEnabled] = useState(settings.boostEnabled);
+  const [price, setPrice] = useState(String(settings.boostPrice));
+  const [days, setDays] = useState(String(settings.boostDays));
+  const [slots, setSlots] = useState(String(settings.boostSlotsPerCampus));
+  const [error, setError] = useState<string | null>(null);
+  const [saved, setSaved] = useState(false);
+
+  const p = Number(price);
+  const d = Number(days);
+  const s = Number(slots);
+  const valid =
+    Number.isInteger(p) && p >= 0 && p <= 1_000_000 && Number.isInteger(d) && d >= 1 && d <= 30 && Number.isInteger(s) && s >= 1 && s <= 50;
+  const changed =
+    enabled !== settings.boostEnabled || p !== settings.boostPrice || d !== settings.boostDays || s !== settings.boostSlotsPerCampus;
+
+  async function save(e: React.FormEvent) {
+    e.preventDefault();
+    setError(null);
+    setSaved(false);
+    try {
+      await update.mutateAsync({ boostEnabled: enabled, boostPrice: p, boostDays: d, boostSlotsPerCampus: s });
+      setSaved(true);
+    } catch (err) {
+      setError(message(err));
+    }
+  }
+
+  const field = (id: string, label: string, value: string, set: (v: string) => void, min: number, max: number, hint: string) => (
+    <div>
+      <label htmlFor={id} className="mb-1 block text-xs font-medium text-kampmax-text">
+        {label}
+      </label>
+      <input id={id} type="number" min={min} max={max} step={1} value={value} disabled={!canEdit} onChange={(e) => set(e.target.value)} className={inputClass} />
+      <p className="mt-1 text-[11px] text-kampmax-text-secondary">{hint}</p>
+    </div>
+  );
+
+  return (
+    <form onSubmit={save} aria-label="Promoted listings" className="space-y-3">
+      <label className="flex items-center gap-2 text-xs font-medium text-kampmax-text">
+        <input type="checkbox" checked={enabled} disabled={!canEdit} onChange={(e) => setEnabled(e.target.checked)} />
+        Let agents pay to promote a listing
+      </label>
+      <div className="grid gap-3 sm:grid-cols-3">
+        {field("boost-price", "Price for one period (₦)", price, setPrice, 0, 1_000_000, "0 makes it free.")}
+        {field("boost-days", "Days a promotion runs", days, setDays, 1, 30, "From 1 to 30 days.")}
+        {field("boost-slots", "Promoted places per campus", slots, setSlots, 1, 50, "At one campus at a time, so Promoted stays meaningful.")}
+      </div>
+      {canEdit && (
+        <div className="flex items-center gap-3">
+          <button type="submit" disabled={!valid || !changed || update.isPending} className={primaryClass}>
+            {update.isPending ? "Saving…" : "Save promotion settings"}
+          </button>
+          <Feedback error={error} saved={saved && !changed} />
+        </div>
+      )}
+    </form>
+  );
+}
+
+function PromotionSection({ canEdit }: { canEdit: boolean }) {
+  const settings = useAccommodationSettings();
+  return (
+    <Section
+      title="Promoted listings"
+      description="An agent can pay to have a listing shown first in search for a few days. It is always marked Promoted. Off until you turn it on. Search order the person chose (price, distance) is never changed."
+    >
+      {settings.isPending ? (
+        <LoadingSkeleton variant="table" rows={2} />
+      ) : settings.isError ? (
+        <ErrorState onRetry={() => void settings.refetch()} />
+      ) : (
+        <PromotionForm
+          key={`${settings.data.boostEnabled}:${settings.data.boostPrice}:${settings.data.boostDays}:${settings.data.boostSlotsPerCampus}`}
+          settings={settings.data}
+          canEdit={canEdit}
+        />
+      )}
+    </Section>
+  );
+}
+
 function AvailabilitySection({ canEdit }: { canEdit: boolean }) {
   const settings = useAccommodationSettings();
   return (
@@ -513,6 +599,7 @@ export default function AdminAccommodationSettingsPage() {
       )}
       <PackageSection canEdit={canEdit} />
       <AvailabilitySection canEdit={canEdit} />
+      <PromotionSection canEdit={canEdit} />
       <TaxonomySection
         kind="categories"
         title="Property types"

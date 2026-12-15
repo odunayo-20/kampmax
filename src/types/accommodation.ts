@@ -415,6 +415,13 @@ export interface UpdatePackageInput {
 export interface AccommodationSettings {
   availabilityIntervalDays: number;
   availabilityGraceDays: number;
+  /** Agents may pay to have a listing shown first, marked "Promoted". Off until the team turns it on. */
+  boostEnabled: boolean;
+  /** Naira for one promoted period. 0 means free. */
+  boostPrice: number;
+  boostDays: number;
+  /** Promoted places at one campus at a time. */
+  boostSlotsPerCampus: number;
 }
 
 /** A property type or a facility. The slug is fixed at creation so saved links keep working. */
@@ -567,6 +574,8 @@ export interface PublicAccommodationListing {
   agent: { id: string; name: string; verified: true };
   /** The Kampmax team checked this listing is real. Not the same as the agent being verified. */
   verified: boolean;
+  /** The agent paid to have this shown first. Always marked "Promoted". */
+  promoted: boolean;
   /** When the agent last said it is still available; null if never. */
   lastAvailabilityConfirmedAt: string | null;
 }

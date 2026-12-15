@@ -477,6 +477,41 @@ export function useMyAccommodationViewingTimes(listingId: string) {
   });
 }
 
+/** How one of the agent's listings is doing: page opens by day, saves, enquiries, rent against the area, tips. */
+export function useAccommodationPerformance(listingId: string) {
+  return useQuery({
+    queryKey: publicAccommodationKeys.performance(listingId),
+    queryFn: () => accommodationApi.performance(listingId),
+  });
+}
+
+export function useAccommodationBoostQuote(listingId: string) {
+  return useQuery({
+    queryKey: publicAccommodationKeys.boostQuote(listingId),
+    queryFn: () => accommodationApi.boostQuote(listingId),
+  });
+}
+
+export function useStartAccommodationBoost() {
+  const refresh = useRefreshAccommodation();
+  return useMutation({
+    mutationFn: (listingId: string) =>
+      accommodationApi.startBoost(
+        listingId,
+        typeof window === "undefined" ? undefined : `${window.location.origin}/agent/listings?open=${encodeURIComponent(listingId)}`
+      ),
+    onSuccess: refresh,
+  });
+}
+
+export function useVerifyAccommodationBoost() {
+  const refresh = useRefreshAccommodation();
+  return useMutation({
+    mutationFn: (reference: string) => accommodationApi.verifyBoost(reference),
+    onSuccess: refresh,
+  });
+}
+
 export function useOfferAccommodationViewingTime() {
   const refresh = useRefreshAccommodation();
   return useMutation({

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { afterPaymentText, canRenewNow, choosablePackages, packageLabel, paymentLine, paymentOutcome, renewalAction, safeCheckoutUrl, subscriptionLine, subscriptionView } from "./agent-billing";
-import { canArchiveListing, canResubmit, joinAnd, listingTip, missingOnListing } from "./agent-listings";
+import { canArchiveListing, canResubmit, joinAnd, missingOnListing } from "./agent-listings";
 
 const naira = (n: number) => `₦${n.toLocaleString("en-NG")}`;
 
@@ -53,8 +53,7 @@ describe("what a listing allows", () => {
     expect(canArchiveListing({ subscription: sub("ACTIVE") })).toBe(false);
   });
 
-  it("says what a draft lacks and gives one tip", () => {
+  it("says what a draft lacks", () => {
     expect(joinAnd(missingOnListing({ title: "Room", description: "", rentAmount: 0, media: [] }))).toBe("a description, the rent and at least one photo");
-    expect(listingTip({ media: [], description: "", stats: undefined })).toMatch(/This one has 0/);
   });
 });

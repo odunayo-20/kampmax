@@ -1,4 +1,5 @@
 import type { AgentViewingSlot, ViewingSlot } from "@/lib/accommodation-enquiry";
+import type { BoostQuote, BoostStart, BoostView, ListingPerformance } from "@/lib/agent-growth";
 import type { MyRoommateCard, RoommateCard, RoommateRequest, RoommateStatus } from "@/lib/roommates";
 import { savedSearchFilters, type MapPins, type SavedSearch, type SearchInput } from "@/lib/accommodation-text";
 import { apiClient, type ApiError } from "@/lib/api-client";
@@ -609,6 +610,26 @@ export const accommodationApi = {
         input
       )
     );
+  },
+
+  performance(listingId: string) {
+    return unwrap(apiClient.get<ListingPerformance>(`/accommodation/agent/listings/${encodeURIComponent(listingId)}/performance`));
+  },
+
+  boostQuote(listingId: string) {
+    return unwrap(apiClient.get<BoostQuote>(`/accommodation/agent/listings/${encodeURIComponent(listingId)}/boost`));
+  },
+
+  /** Paystack sends the agent back to `callbackUrl` with ?reference=ACB-…, which the page then verifies. */
+  async startBoost(listingId: string, callbackUrl?: string): Promise<BoostStart> {
+    const start = await unwrap(
+      apiClient.post<{ callbackUrl?: string }, BoostStart>(`/accommodation/agent/listings/${encodeURIComponent(listingId)}/boost`, { callbackUrl })
+    );
+    return { ...start, authorizationUrl: start.authorizationUrl || undefined };
+  },
+
+  verifyBoost(reference: string) {
+    return unwrap(apiClient.post<Record<string, never>, BoostView>(`/accommodation/agent/boosts/${encodeURIComponent(reference)}/verify`, {}));
   },
 
   withdrawViewingTime(id: string) {

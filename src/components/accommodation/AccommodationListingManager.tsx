@@ -20,7 +20,6 @@ import {
   canResubmit,
   joinAnd,
   listingStatus,
-  listingTip,
   missingOnListing,
   placeLine,
   rentLine,
@@ -30,6 +29,7 @@ import {
 import { formatNaira } from "@/lib/utils";
 import type { AccommodationListing, AccommodationPackage } from "@/types/accommodation";
 import { Pill, Section, useAsk, useRun } from "./enquiry-parts";
+import { AgentListingPerformance } from "./AgentListingPerformance";
 import { AgentViewingTimes } from "./AgentViewingTimes";
 import { ListingFormPanel } from "./ListingFormPanel";
 import { PublishDialog } from "./PublishDialog";
@@ -72,8 +72,6 @@ export function AccommodationListingManager({
   const missing = missingOnListing(l);
   const sub = l.subscription;
   const subView = sub ? subscriptionView(sub) : null;
-  const stats = l.stats ?? { views: 0, saves: 0, enquiries: 0 };
-  const tip = listingTip(l);
   const photo = l.media[0]?.url;
   const toggle = sub ? renewalAction(sub) : null;
 
@@ -159,14 +157,7 @@ export function AccommodationListingManager({
         </Section>
       )}
 
-      {l.moderationStatus === "APPROVED" && (
-        <Section title="How it is doing" hint="Views are page opens, not people.">
-          <Line label="Views" value={String(stats.views)} />
-          <Line label="Saved by students" value={String(stats.saves)} />
-          <Line label="Enquiries" value={String(stats.enquiries)} />
-          {tip && <p className="text-sm text-kampmax-text-secondary">{tip}</p>}
-        </Section>
-      )}
+      {l.moderationStatus === "APPROVED" && <AgentListingPerformance listingId={l.id} />}
 
       {l.moderationStatus === "APPROVED" && (
         <Section title="Availability" hint="Keep this up to date. Students lose trust in rooms that are already taken.">

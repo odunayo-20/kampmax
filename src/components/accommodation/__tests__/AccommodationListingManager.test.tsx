@@ -21,6 +21,9 @@ vi.mock("@/hooks/use-accommodation", () => {
   };
 });
 
+// How a listing is doing has its own tests; here only whether it is shown.
+vi.mock("../AgentListingPerformance", () => ({ AgentListingPerformance: () => <p>performance</p> }));
+
 import { AccommodationListingManager } from "../AccommodationListingManager";
 
 afterEach(cleanup);
@@ -63,18 +66,17 @@ const render_ = (l: AccommodationListing) =>
   render(<AccommodationListingManager listing={l} packages={[]} />);
 
 describe("one listing", () => {
-  it("shows views, saves and enquiries for a live listing, and what students pay", () => {
+  it("shows how a live listing is doing, and what students pay", () => {
     render_(listing());
 
-    expect(screen.getByText("Views").nextSibling?.textContent).toBe("40");
-    expect(screen.getByText("Enquiries").nextSibling?.textContent).toBe("3");
+    expect(screen.getByText("performance")).toBeTruthy();
     expect(screen.getByText("Students pay up front").nextSibling?.textContent).toBe("₦450,000");
   });
 
   it("shows no numbers for a draft nobody can see yet, and asks to finish it first", () => {
     render_(listing({ moderationStatus: "DRAFT", publicationStatus: "INACTIVE" as never, stats: { views: 0, saves: 0, enquiries: 0 } }));
 
-    expect(screen.queryByText("Views")).toBeNull();
+    expect(screen.queryByText("performance")).toBeNull();
     expect(screen.getByRole("button", { name: "Finish your listing" })).toBeTruthy();
     expect(screen.getByText("Add a description and at least one photo.")).toBeTruthy();
   });
