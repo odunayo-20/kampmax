@@ -4,6 +4,25 @@ export const NAME_MIN = 2;
 export const NAME_MAX = 150;
 export const BIO_MAX = 5000;
 export const CITY_MAX = 100;
+export const TAGLINE_MAX = 160;
+export const SPECIALTIES_MAX = 8;
+export const SPECIALTY_MAX = 40;
+
+/** "Braids, wigs , Braids" to ["Braids", "wigs"]: trimmed, no blanks, no repeats, each cut to 40 characters. Null past 8. */
+export function parseSpecialties(input: string): string[] | null {
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const raw of input.split(",")) {
+    const item = raw.replace(/\s+/g, " ").trim().slice(0, SPECIALTY_MAX);
+    const key = item.toLowerCase();
+    if (!item || seen.has(key)) continue;
+    seen.add(key);
+    out.push(item);
+  }
+  return out.length > SPECIALTIES_MAX ? null : out;
+}
+
+export const SPECIALTIES_PROBLEM = `Up to ${SPECIALTIES_MAX} specialties, separated by commas.`;
 export const MAX_YEARS = 60;
 
 export function nameProblem(name: string): string | null {
@@ -24,6 +43,7 @@ export function yearsProblem(raw: string): string | null {
 export interface ProfileFormErrors {
   displayName?: string;
   years?: string;
+  specialties?: string;
 }
 
 export function validateProfile(f: { displayName: string; years: string }): ProfileFormErrors {

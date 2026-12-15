@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { getMapStyleUrl, isMapConfigured } from "../config";
+import { getMapStyleUrl, getStaticMapUrl, isMapConfigured } from "../config";
 import { getDevicePosition } from "../geolocation";
 import { parseFeature, reverseGeocode, searchPlaces } from "../maptiler/geocoding";
 import { DeviceLocationError, GeocodingError } from "../types";
@@ -151,5 +151,13 @@ describe("location API body", () => {
     } as never);
     expect(body).not.toHaveProperty("userId");
     expect(body).toMatchObject({ city: "Owo", campusId: null, accuracyMeters: null });
+  });
+});
+
+describe("static map picture", () => {
+  it("builds a picture centred on the point, and has none without a key", () => {
+    const url = getStaticMapUrl(6.5244, 3.3792, { width: 288, height: 144, zoom: 16 }, "k e y");
+    expect(url).toBe("https://api.maptiler.com/maps/streets-v2/static/3.3792,6.5244,16/288x144@2x.png?key=k%20e%20y");
+    expect(getStaticMapUrl(6.5244, 3.3792, {}, "")).toBeNull();
   });
 });

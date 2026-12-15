@@ -2,6 +2,8 @@
 
 import { useEffect, useRef, useState, use } from "react";
 import { MessageCircle } from "lucide-react";
+import { useStagedProduct } from "@/hooks/use-staged-product";
+import { useKeyboardViewport } from "@/hooks/use-keyboard-viewport";
 import { useAuth } from "@/lib/auth-context";
 import { useStagedService } from "@/hooks/use-staged-service";
 import {
@@ -11,6 +13,7 @@ import {
 import { ConversationHeader } from "@/components/messages/ConversationHeader";
 import { ConversationInfoPanel } from "@/components/messages/ConversationInfoPanel";
 import { ConversationList } from "@/components/messages/ConversationList";
+import { chatSide } from "@/components/messages/chat-side";
 import { MessageComposer } from "@/components/messages/MessageComposer";
 import { MessageThread } from "@/components/messages/MessageThread";
 import { ReportChatDialog } from "@/components/messages/ReportChatDialog";
@@ -34,7 +37,8 @@ export default function ChatScreenPage({
   searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
 }) {
   const { id } = use(params);
-  const { service: serviceParam } = use(searchParams);
+  useKeyboardViewport();
+  const { service: serviceParam, product: productParam } = use(searchParams);
   const { user } = useAuth();
   const [infoOpen, setInfoOpen] = useState(false);
   // Reporting the whole chat, or one message when messageId is set.
@@ -51,6 +55,7 @@ export default function ChatScreenPage({
   // The address is untrusted: a service is staged only if it is live and its
   // owner is in this chat (see useStagedService).
   const staged = useStagedService(conversation?.participants ?? [], serviceParam);
+  const stagedProduct = useStagedProduct(productParam, conversation?.type === "vendor_chat" ? conversation.vendorId : null);
 
   // Mark-as-read: effect, once per conversation open (never per render), and
   // only after membership is confirmed. The store flips incoming read flags
@@ -63,7 +68,7 @@ export default function ChatScreenPage({
   }, [conversation, user, markReadMutation]);
 
   return (
-    <div className="flex h-[calc(100dvh-56px)] lg:h-[calc(100vh-60px)] pb-[64px] lg:pb-0">
+    <div data-keyboard-fit className="flex h-[calc(100dvh-56px)] lg:h-[calc(100vh-60px)] pb-[64px] lg:pb-0">
       {/* Left: conversation list (desktop) */}
       <div className="hidden lg:block w-[340px] xl:w-[380px] lg:flex-shrink-0 border-r border-kampmax-border bg-white">
         <ConversationList activeConversationId={id} />
@@ -119,7 +124,11 @@ export default function ChatScreenPage({
               />
               <OfferBar conversation={conversation} />
               <MessageComposer
+                key={conversation.id}
                 conversationId={conversation.id}
+                share={user ? chatSide(conversation, user.id) : undefined}
+                stagedProductId={stagedProduct.productId}
+                onClearProduct={stagedProduct.clear}
                 stagedService={staged.service}
                 onClearService={staged.clear}
               />

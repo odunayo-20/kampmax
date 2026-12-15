@@ -41,6 +41,8 @@ export interface BackendSpProfile {
   displayName: string;
   slug: string;
   bio?: string | null;
+  tagline?: string | null;
+  specialties?: string[] | null;
   profileImageId?: string | null;
   logoUrl?: string | null;
   coverImageUrl?: string | null;
@@ -260,7 +262,7 @@ export function buildDashboardRecordFromLive(
     updatedAt: profile.updatedAt || profile.createdAt || new Date().toISOString(),
     profile: {
       displayName: profile.displayName,
-      tagline: profile.bio ?? undefined,
+      tagline: profile.tagline ?? undefined,
       description: profile.bio ?? "",
       logo: profile.logoUrl ?? null,
       coverImage: profile.coverImageUrl ?? null,
@@ -342,6 +344,8 @@ export async function updateSpProfileLive(
   patch: Partial<{
     displayName: string;
     bio: string;
+    tagline: string;
+    specialties: string[];
     description: string;
     yearsExperience: number;
     profileImageId: string;
@@ -360,6 +364,8 @@ export async function updateSpProfileLive(
   const payload: Record<string, unknown> = {};
   if (patch.displayName !== undefined) payload.displayName = patch.displayName.trim();
   if (patch.bio !== undefined) payload.bio = patch.bio.trim();
+  if (patch.tagline !== undefined) payload.tagline = patch.tagline.trim();
+  if (patch.specialties !== undefined) payload.specialties = patch.specialties;
   if (patch.description !== undefined && !payload.bio) payload.bio = patch.description.trim();
   if (patch.yearsExperience !== undefined) payload.yearsOfExperience = patch.yearsExperience;
   if (patch.profileImageId !== undefined) payload.profileImageId = patch.profileImageId;
@@ -648,6 +654,8 @@ export interface SpProfileDetails {
   slug: string;
   displayName: string;
   bio: string;
+  tagline: string;
+  specialties: string[];
   yearsOfExperience: number | null;
   locationCity: string;
   logoUrl: string | null;
@@ -667,6 +675,8 @@ export async function fetchSpProfileDetails(): Promise<SpProfileDetails> {
     slug: data.slug,
     displayName: data.displayName,
     bio: data.bio ?? "",
+    tagline: data.tagline ?? "",
+    specialties: data.specialties ?? [],
     yearsOfExperience: data.yearsOfExperience ?? null,
     locationCity: data.locationCity ?? "",
     logoUrl: data.logoUrl ?? null,

@@ -7,6 +7,9 @@ import { MessageText } from "./MessageText";
 import { MessageStatus } from "./MessageStatus";
 import { OfferCard } from "./OfferCard";
 import { ServiceCard } from "./ServiceCard";
+import { ChatRefCard } from "./ChatRefCard";
+import { isCardRef, splitRef, timeStatus } from "@/lib/chat-refs";
+import { TimeCard, timeText } from "./TimeCard";
 import { formatMessageTime, getOrderStatusLabel } from "./message-utils";
 
 interface MessageItemProps {
@@ -16,6 +19,14 @@ interface MessageItemProps {
   showTail: boolean;
   /** Reports this one message; offered only on the other person's messages. */
   onReport?: (messageId: string) => void;
+  /** Set on a message the server has not confirmed yet. */
+  delivery?: "sending" | "failed";
+  /** The signed-in person is the store's side of this chat (for the order cards). */
+  asSeller?: boolean;
+  /** The thread, for where a proposed time stands, and what answering one does. */
+  thread?: readonly Message[];
+  peerName?: string;
+  onTimeAnswer?: (answer: "accepted" | "declined", at: string) => void;
 }
 
 /**
@@ -26,15 +37,19 @@ interface MessageItemProps {
  * only for stored image URLs the backend actually serves; there is no
  * client-side upload path today.
  */
-export function MessageItem({ message, isMine, showTail, onReport }: MessageItemProps) {
+export function MessageItem({ message, isMine, showTail, onReport, delivery, asSeller, thread, peerName, onTimeAnswer }: MessageItemProps) {
   const offerId = parseOfferId(message.text);
   // A message is an offer card OR text with a shared service, never both.
   const shared = offerId ? null : splitServiceMarker(message.text);
   const serviceId = shared?.serviceId ?? null;
-  const bodyText = shared ? shared.body : message.text;
-  const hasCard = !!message.sharedProduct || !!message.sharedOrder || !!offerId || !!serviceId;
+  // A shared product, order or place is a card of its own, loaded from the viewer's side.
+  const sharedRef = offerId || shared?.serviceId ? null : splitRef(message.text);
+  const card = sharedRef && isCardRef(sharedRef.ref) && sharedRef.ref.kind !== "service" ? { body: sharedRef.body, ref: sharedRef.ref } : null;
+  const timeRef = sharedRef?.ref?.kind === "time" || sharedRef?.ref?.kind === "time-reply" ? sharedRef.ref : null;
+  const bodyText = card ? card.body : timeRef ? (sharedRef?.body ?? "") : shared ? shared.body : message.text;
+  const hasCard = !!message.sharedProduct || !!message.sharedOrder || !!offerId || !!serviceId || !!card || timeRef?.kind === "time";
   // Offer cards keep their own light panel on both sides of the thread.
-  const onLight = !isMine || !!offerId;
+  const onLight = !isMine || !!offerId || timeRef?.kind === "time";
   const bubbleBase = "relative max-w-[78%] px-3.5 py-2 text-sm shadow-sm";
   const bubbleShape = isMine
     ? cn("rounded-2xl", showTail ? "rounded-br-md" : "rounded-br-sm")
@@ -45,7 +60,7 @@ export function MessageItem({ message, isMine, showTail, onReport }: MessageItem
 
   return (
     <div className={cn("group flex items-center gap-1", isMine ? "justify-end" : "justify-start")}>
-      <div className={cn(bubbleBase, bubbleShape, bubbleColor, hasCard && "max-w-[85%] sm:max-w-[70%]")}>
+      <div className={cn(bubbleBase, bubbleShape, bubbleColor, hasCard && "max-w-[85%] sm:max-w-[70%]", delivery === "sending" && "opacity-70", delivery === "failed" && "ring-2 ring-kampmax-error/60")}>
         {message.sharedProduct ? (
           <div className="flex items-center gap-3">
             <div className="w-11 h-11 rounded-lg bg-kampmax-muted flex items-center justify-center flex-shrink-0">
@@ -81,6 +96,27 @@ export function MessageItem({ message, isMine, showTail, onReport }: MessageItem
         ) : (
           <>
             {bodyText && <MessageText text={bodyText} />}
+            {timeRef?.kind === "time" && (
+              <div className={bodyText ? "mt-2" : undefined}>
+                <TimeCard
+                  at={timeRef.at}
+                  mine={isMine}
+                  peerName={peerName ?? ""}
+                  status={timeStatus(thread ?? [], { senderId: message.senderId, at: timeRef.at })}
+                  onAnswer={onTimeAnswer ? (answer) => onTimeAnswer(answer, timeRef.at) : undefined}
+                />
+              </div>
+            )}
+            {timeRef?.kind === "time-reply" && (
+              <p className="font-medium">
+                {timeRef.answer === "accepted" ? "Accepted" : "Can't make it"}: {timeText(timeRef.at)}
+              </p>
+            )}
+            {card?.ref && (
+              <div className={bodyText ? "mt-2" : undefined}>
+                <ChatRefCard chatRef={card.ref} asSeller={!!asSeller} />
+              </div>
+            )}
             {serviceId && (
               <div className={bodyText ? "mt-2" : undefined}>
                 <ServiceCard serviceId={serviceId} />
@@ -104,7 +140,7 @@ export function MessageItem({ message, isMine, showTail, onReport }: MessageItem
           )}
         >
           <time dateTime={message.createdAt}>{formatMessageTime(message.createdAt)}</time>
-          <MessageStatus isMine={isMine && !offerId} />
+          <MessageStatus isMine={isMine && !offerId} delivery={delivery} />
         </div>
       </div>
       {!isMine && onReport && (

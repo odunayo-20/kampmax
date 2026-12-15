@@ -353,6 +353,8 @@ export type VendorOrderSortField = ValuesOf<typeof VENDOR_ORDER_SORT>;
 
 export interface VendorOrderQuery {
   search?: string;
+  /** Only this customer's orders (the chat's "send an order" list). */
+  customerId?: string;
   fulfillmentStatus?: VendorFulfillmentStatus | "all";
   paymentStatus?: VendorPaymentStatus | "all";
   deliveryMethod?: VendorDeliveryMethod | "all";

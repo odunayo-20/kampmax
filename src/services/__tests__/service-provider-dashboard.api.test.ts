@@ -395,7 +395,7 @@ describe("service-provider-dashboard.api (live API implementation)", () => {
         error: null,
       });
       expect(await fetchSpProfileDetails()).toEqual({
-        slug: "fixit", displayName: "FixIt", bio: "", yearsOfExperience: 5, locationCity: "Lagos", logoUrl: null, coverImageUrl: "c.jpg",
+        slug: "fixit", displayName: "FixIt", bio: "", tagline: "", specialties: [], yearsOfExperience: 5, locationCity: "Lagos", logoUrl: null, coverImageUrl: "c.jpg",
         verification: "approved", verificationStatus: "VERIFIED", primaryCampusId: "", additionalCampusIds: [],
       });
       expect(getMock).toHaveBeenCalledTimes(1);

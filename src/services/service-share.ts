@@ -13,6 +13,8 @@
 // the card is loaded with a normal public request, so a forged marker can show
 // nothing beyond what the public service page already shows.
 
+import { refLabel, splitRef } from "@/lib/chat-refs";
+
 const UUID_SOURCE = "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}";
 const UUID = new RegExp(`^${UUID_SOURCE}$`, "i");
 const MARKER_LINE = new RegExp(`^Service: /freelancers/services/(${UUID_SOURCE})[ \\t\\r]*$`, "im");
@@ -50,6 +52,9 @@ export function splitServiceMarker(text: string): { body: string; serviceId: str
 
 /** What the inbox shows for a message: the text, or a short label when it is only a service. */
 export function chatPreview(text: string): string {
+  // A shared product, order or place reads as a label when there are no words with it.
+  const shared = splitRef(text);
+  if (shared.ref && shared.ref.kind !== "service") return shared.body || refLabel(shared.ref);
   const { body, serviceId } = splitServiceMarker(text);
   return serviceId && !body ? "Shared a service" : serviceId ? body : text;
 }

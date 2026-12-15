@@ -48,14 +48,8 @@ export function VendorCard({
 
     try {
       const conversationId = await openVendorConversation(vendor!.id);
-      // Build a query string so the chat page can auto-populate the product context
-      const params = new URLSearchParams();
-      if (productId) params.set("productId", productId);
-      if (productTitle) params.set("productTitle", productTitle);
-      if (productPrice !== undefined) params.set("productPrice", String(productPrice));
-      if (productImage) params.set("productImage", productImage);
-      const qs = params.toString();
-      router.push(`/chat/${conversationId}${qs ? `?${qs}` : ""}`);
+      // The chat opens with this product ready to send (see useStagedProduct).
+      router.push(`/chat/${conversationId}${productId ? `?product=${encodeURIComponent(productId)}` : ""}`);
     } catch {
       router.push("/chat");
     }

@@ -1,43 +1,60 @@
 "use client";
 
 import { ChangeEvent, FormEvent, KeyboardEvent, useEffect, useRef, useState } from "react";
-import { AlertCircle, SendHorizontal } from "lucide-react";
+import { SendHorizontal } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { useSendMessage } from "@/hooks/use-messages";
-import { getFriendlyErrorMessage } from "@/lib/error-messages";
+import { useChatOutbox } from "@/hooks/use-chat-outbox";
 import { MESSAGE_MAX_LENGTH } from "@/config/messaging";
 import { SERVICE_MARKER_RESERVE, withServiceMarker } from "@/services/service-share";
 import type { FreelancerService } from "@/types/freelancer-services";
 import { ServiceSummary } from "./ServiceCard";
+import { ShareMenu, type ShareTarget } from "./ShareMenu";
+import { PRODUCT_QUESTIONS, REF_LINE_RESERVE, withRef, type ChatRef } from "@/lib/chat-refs";
+import { ChatRefCard } from "./ChatRefCard";
+import { X } from "lucide-react";
+
+const DRAFT_SAVE_MS = 400;
 
 interface MessageComposerProps {
   conversationId: string;
   /** A service riding along with the next message (see useStagedService). */
   stagedService?: FreelancerService | null;
   onClearService?: () => void;
+  /** Who the chat is with, for the "+" menu (products, orders). Left out, the menu offers only a location. */
+  share?: ShareTarget;
+  /** The product this chat was opened from, riding along with the next message. */
+  stagedProductId?: string | null;
+  onClearProduct?: () => void;
 }
 
 /**
  * Compose and send a plain-text message.
  *
  * - Enter sends; Shift+Enter inserts a newline. The Send button also submits.
- * - The draft is trimmed, validated and capped at MESSAGE_MAX_LENGTH; the send
- *   button is disabled while the mutation is pending so a message can never be
- *   double-sent.
- * - The input is only cleared AFTER the store/backend confirms success. On
- *   failure the draft is kept, the error maps to a friendly message, and the
- *   same Send action retries exactly once per tap.
+ * - The draft is trimmed and capped at MESSAGE_MAX_LENGTH.
+ * - Sending clears the box at once: the message shows in the thread as "Sending…" and, if it fails, stays there
+ *   with a "Try again" (see useChatOutbox), so nothing typed is ever lost.
+ * - What is typed is kept in this browser per chat, so leaving the chat or closing the tab keeps the draft.
  */
-export function MessageComposer({ conversationId, stagedService, onClearService }: MessageComposerProps) {
-  const sendMutation = useSendMessage();
-  const [draft, setDraft] = useState("");
-  const [error, setError] = useState<string | null>(null);
-  const sendingRef = useRef(false);
+export function MessageComposer({ conversationId, stagedService, onClearService, share, stagedProductId, onClearProduct }: MessageComposerProps) {
+  const outbox = useChatOutbox(conversationId);
+  const [draft, setDraft] = useState(outbox.draft);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const latest = useRef({ draft, save: outbox.setDraft });
 
   // The service marker travels inside the message, so the text leaves room for it.
-  const maxLength = MESSAGE_MAX_LENGTH - (stagedService ? SERVICE_MARKER_RESERVE : 0);
+  const maxLength = MESSAGE_MAX_LENGTH - (stagedService ? SERVICE_MARKER_RESERVE : 0) - (stagedProductId ? REF_LINE_RESERVE : 0);
   const text = draft.slice(0, maxLength);
+
+  useEffect(() => {
+    latest.current = { draft, save: outbox.setDraft };
+    const timer = setTimeout(() => outbox.setDraft(draft), DRAFT_SAVE_MS);
+    return () => clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [draft]);
+
+  // Leaving the chat saves what is in the box right away.
+  useEffect(() => () => latest.current.save(latest.current.draft), []);
 
   useEffect(() => {
     const el = textareaRef.current;
@@ -47,25 +64,21 @@ export function MessageComposer({ conversationId, stagedService, onClearService 
   }, [text]);
 
   function handleSend() {
-    if (sendingRef.current || sendMutation.isPending) return;
     const trimmed = text.trim();
-    if (!trimmed && !stagedService) return;
-    setError(null);
-    sendingRef.current = true;
+    if (!trimmed && !stagedService && !stagedProductId) return;
+    if (stagedService) outbox.send(withServiceMarker(trimmed, stagedService.id));
+    else if (stagedProductId) outbox.send(withRef(trimmed, { kind: "product", id: stagedProductId }));
+    else outbox.send(trimmed);
+    setDraft("");
+    if (stagedService) onClearService?.();
+    if (stagedProductId) onClearProduct?.();
+  }
 
-    sendMutation.mutate(
-      { conversationId, text: stagedService ? withServiceMarker(trimmed, stagedService.id) : trimmed },
-      {
-        onSuccess: () => {
-          setDraft("");
-          if (stagedService) onClearService?.();
-        },
-        onError: (err) => setError(getFriendlyErrorMessage(err)),
-        onSettled: () => {
-          sendingRef.current = false;
-        },
-      }
-    );
+  /** A ready-made question goes out at once, together with the product. */
+  function askAbout(question: string) {
+    if (!stagedProductId) return;
+    outbox.send(withRef(question, { kind: "product", id: stagedProductId }));
+    onClearProduct?.();
   }
 
   function handleChange(event: ChangeEvent<HTMLTextAreaElement>) {
@@ -84,7 +97,6 @@ export function MessageComposer({ conversationId, stagedService, onClearService 
     handleSend();
   }
 
-  const pending = sendingRef.current || sendMutation.isPending;
   const overLimit = text.length >= maxLength;
 
   return (
@@ -94,16 +106,41 @@ export function MessageComposer({ conversationId, stagedService, onClearService 
           <ServiceSummary service={stagedService} onRemove={onClearService} />
         </div>
       )}
-      {error && (
-        <p role="alert" className="mb-2 flex items-start gap-1.5 text-xs font-medium text-kampmax-error">
-          <AlertCircle className="h-3.5 w-3.5 mt-0.5 flex-shrink-0" aria-hidden />
-          <span>
-            {error} Your draft is still here — press Send to try again.
-          </span>
-        </p>
+      {stagedProductId && !stagedService && (
+        <div className="mb-2">
+          <div className="flex items-center gap-2">
+            <div className="min-w-0 flex-1">
+              <ChatRefCard chatRef={{ kind: "product", id: stagedProductId }} asSeller={false} compact />
+            </div>
+            <button
+              type="button"
+              onClick={onClearProduct}
+              aria-label="Remove the product from this message"
+              className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-kampmax-text-secondary hover:bg-kampmax-muted"
+            >
+              <X className="h-4 w-4" aria-hidden />
+            </button>
+          </div>
+          <div className="mt-2 flex flex-wrap gap-2">
+            {PRODUCT_QUESTIONS.map((q) => (
+              <button
+                key={q}
+                type="button"
+                onClick={() => askAbout(q)}
+                className="rounded-full border border-primary-100 bg-primary-50 px-3 py-1.5 text-xs font-semibold text-primary-700 hover:bg-primary-100"
+              >
+                {q}
+              </button>
+            ))}
+          </div>
+        </div>
       )}
 
       <div className="flex items-end gap-2">
+        <ShareMenu
+          target={share ?? { vendorId: null, asSeller: false, peerUserId: "", peerName: "" }}
+          onShare={(ref: ChatRef) => outbox.send(withRef("", ref))}
+        />
         <label htmlFor="message-input" className="sr-only">
           Message
         </label>
@@ -125,19 +162,15 @@ export function MessageComposer({ conversationId, stagedService, onClearService 
         />
         <button
           type="submit"
-          disabled={pending || (!text.trim() && !stagedService)}
-          aria-label={pending ? "Sending message" : "Send message"}
+          disabled={!text.trim() && !stagedService && !stagedProductId}
+          aria-label="Send message"
           className={cn(
             "h-10 w-10 rounded-xl flex items-center justify-center flex-shrink-0 transition-colors",
             "bg-kampmax-blue text-white hover:bg-kampmax-blue/90",
             "disabled:opacity-50 disabled:hover:bg-kampmax-blue disabled:cursor-not-allowed"
           )}
         >
-          {pending ? (
-            <span className="h-4 w-4 border-2 border-white/40 border-t-white rounded-full animate-spin" aria-hidden />
-          ) : (
-            <SendHorizontal className="h-5 w-5" aria-hidden />
-          )}
+          <SendHorizontal className="h-5 w-5" aria-hidden />
         </button>
       </div>
 

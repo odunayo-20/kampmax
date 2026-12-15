@@ -354,7 +354,7 @@ export function ProviderProfileView({
             {reviews.length === 0 ? (
               <div className="bg-white rounded-2xl border border-neutral-200 p-8 text-center">
                 <p className="text-sm text-neutral-500">
-                  No reviews yet. Be the first to recommend {provider.displayName}.
+                  No reviews yet. Reviews come from people who finished a booking.
                 </p>
               </div>
             ) : (

@@ -377,3 +377,17 @@ body {
 
 /* Contain floated images so they never spill past the article or editor. */
 .blog-prose, .rte .ProseMirror { display: flow-root; }
+
+/* A chat screen fills the visible area above the phone keyboard, over the site header and tab bar. */
+@media (max-width: 1023px) {
+  html.kb-open [data-keyboard-fit] {
+    position: fixed;
+    top: var(--vv-top, 0);
+    left: 0;
+    right: 0;
+    height: var(--vv-h, 100dvh);
+    padding-bottom: 0;
+    z-index: 60;
+    background: #fff;
+  }
+}

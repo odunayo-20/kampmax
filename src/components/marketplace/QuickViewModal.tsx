@@ -96,12 +96,7 @@ export function QuickViewModal({ product, onClose }: QuickViewModalProps) {
     }
     try {
       const conversationId = await openVendorConversation(product!.vendorId);
-      const params = new URLSearchParams();
-      params.set("productId", product!.id);
-      params.set("productTitle", product!.title);
-      params.set("productPrice", String(product!.price));
-      if (images[0]) params.set("productImage", images[0]);
-      router.push(`/chat/${conversationId}?${params.toString()}`);
+      router.push(`/chat/${conversationId}?product=${encodeURIComponent(product!.id)}`);
     } catch {
       router.push("/chat");
     }

@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { CheckCheck, Search, Store, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/lib/auth-context";
+import { draftPreview, useChatOutboxState } from "@/lib/chat-outbox";
 import {
   useConversations,
   useDebouncedValue,
@@ -44,6 +45,7 @@ export function ConversationList({
 }: ConversationListProps) {
   const router = useRouter();
   const { user } = useAuth();
+  const { drafts } = useChatOutboxState(user?.id ?? null);
   const [searchInput, setSearchInput] = useState("");
   const search = useDebouncedValue(searchInput.trim(), MESSAGE_SEARCH_DEBOUNCE_MS);
   const searchInputRef = useRef<HTMLInputElement>(null);
@@ -195,7 +197,14 @@ export function ConversationList({
                         unread > 0 ? "text-kampmax-text font-medium" : "text-kampmax-text-secondary"
                       )}
                     >
-                      {snippet}
+                      {draftPreview(drafts[conversation.id]) ? (
+                        <>
+                          <span className="font-semibold text-kampmax-error">Draft: </span>
+                          {draftPreview(drafts[conversation.id])}
+                        </>
+                      ) : (
+                        snippet
+                      )}
                     </p>
                   </div>
 

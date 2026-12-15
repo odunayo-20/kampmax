@@ -9,6 +9,9 @@ import {
   CITY_MAX,
   describeProfileSaveError,
   NAME_MAX,
+  parseSpecialties,
+  SPECIALTIES_PROBLEM,
+  TAGLINE_MAX,
   validateProfile,
   type ProfileFormErrors,
 } from "@/lib/provider-profile";
@@ -26,6 +29,8 @@ export function ProfessionalDetailsEditor({ initial }: { initial: SpProfileDetai
   const [city, setCity] = useState(initial.locationCity);
   const [years, setYears] = useState(initial.yearsOfExperience === null ? "" : String(initial.yearsOfExperience));
   const [bio, setBio] = useState(initial.bio);
+  const [tagline, setTagline] = useState(initial.tagline);
+  const [specialties, setSpecialties] = useState(initial.specialties.join(", "));
   const [errors, setErrors] = useState<ProfileFormErrors>({});
 
   const save = useMutation({
@@ -33,6 +38,8 @@ export function ProfessionalDetailsEditor({ initial }: { initial: SpProfileDetai
       const res = await updateSpProfileLive({
         displayName,
         bio,
+        tagline,
+        specialties: parseSpecialties(specialties) ?? [],
         locationCity: city.trim(),
         // Left blank, the saved number stays as it is.
         ...(years.trim() ? { yearsExperience: Number(years) } : {}),
@@ -47,6 +54,7 @@ export function ProfessionalDetailsEditor({ initial }: { initial: SpProfileDetai
 
   function submit() {
     const found = validateProfile({ displayName, years });
+    if (parseSpecialties(specialties) === null) found.specialties = SPECIALTIES_PROBLEM;
     setErrors(found);
     if (Object.keys(found).length === 0) save.mutate();
   }
@@ -62,6 +70,18 @@ export function ProfessionalDetailsEditor({ initial }: { initial: SpProfileDetai
         onChange={(e) => {
           setDisplayName(e.target.value);
           setErrors((x) => ({ ...x, displayName: undefined }));
+        }}
+      />
+
+      <Input label="Tagline" value={tagline} maxLength={TAGLINE_MAX} placeholder="Fast, neat repairs on campus" onChange={(e) => setTagline(e.target.value)} />
+      <Input
+        label="Specialties"
+        value={specialties}
+        error={errors.specialties}
+        placeholder="Braids, wigs, silk press"
+        onChange={(e) => {
+          setSpecialties(e.target.value);
+          setErrors((x) => ({ ...x, specialties: undefined }));
         }}
       />
 

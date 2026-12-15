@@ -4,7 +4,11 @@ import { useEffect, useRef } from "react";
 import { ChevronUp } from "lucide-react";
 import { useAuth } from "@/lib/auth-context";
 import { useMessages } from "@/hooks/use-messages";
+import { useChatOutbox } from "@/hooks/use-chat-outbox";
 import { Conversation, Message } from "@/types";
+import { withRef } from "@/lib/chat-refs";
+import { ChatContextBar } from "./ChatContextBar";
+import { chatSide } from "./chat-side";
 import { MessageItem } from "./MessageItem";
 import { MessageThreadSkeleton } from "./skeletons";
 import { formatConversationDate, THREAD_EMPTY, THREAD_ERROR_TITLE } from "./message-utils";
@@ -29,9 +33,33 @@ export function MessageThread({ conversation, isParticipant, onReportMessage }: 
 
   const messagesQuery = useMessages(conversation.id, isParticipant);
   const flattened = messagesQuery.data?.flattened ?? [];
+  const outbox = useChatOutbox(conversation.id);
+  const side = chatSide(conversation, user!.id);
+  const asSeller = side.asSeller;
+  const queuedCount = outbox.items.length;
 
   // Safely derive a tail marker only for rendering (data may still be loading).
   const lastMessageId = flattened.length > 0 ? flattened[flattened.length - 1].id : null;
+
+  // When the phone keyboard opens the thread gets shorter: keep the newest message in view if the reader was at the bottom.
+  useEffect(() => {
+    const vv = window.visualViewport;
+    const container = scrollRef.current;
+    if (!vv || !container) return;
+    let wasAtBottom = true;
+    const track = () => {
+      wasAtBottom = container.scrollHeight - container.scrollTop - container.clientHeight < 80;
+    };
+    const follow = () => {
+      if (wasAtBottom) container.scrollTo({ top: container.scrollHeight });
+    };
+    container.addEventListener("scroll", track, { passive: true });
+    vv.addEventListener("resize", follow);
+    return () => {
+      container.removeEventListener("scroll", track);
+      vv.removeEventListener("resize", follow);
+    };
+  }, []);
 
   useEffect(() => {
     if (!lastMessageId) return;
@@ -47,6 +75,11 @@ export function MessageThread({ conversation, isParticipant, onReportMessage }: 
     seenLastIdRef.current = lastMessageId;
   }, [lastMessageId]);
 
+  // A message just sent shows below the last one: bring it into view.
+  useEffect(() => {
+    if (queuedCount > 0) endRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
+  }, [queuedCount]);
+
   const groups: Array<{ date: string; items: Message[] }> = [];
   for (const message of flattened) {
     const date = formatConversationDate(message.createdAt);
@@ -57,6 +90,7 @@ export function MessageThread({ conversation, isParticipant, onReportMessage }: 
 
   return (
     <div className="flex flex-col min-h-0 flex-1">
+      <ChatContextBar messages={flattened} asSeller={asSeller} />
       <div ref={scrollRef} className="flex-1 overflow-y-auto scroll-smooth">
         <div className="px-4 py-4 space-y-1.5">
           {messagesQuery.isPending ? (
@@ -110,11 +144,50 @@ export function MessageThread({ conversation, isParticipant, onReportMessage }: 
                         isMine={isMine}
                         showTail={showTail}
                         onReport={onReportMessage}
+                        asSeller={asSeller}
+                        thread={flattened}
+                        peerName={side.peerName}
+                        onTimeAnswer={(answer, at) => outbox.send(withRef("", { kind: "time-reply", answer, at }))}
                       />
                     );
                   })}
                 </div>
               ))}
+              {outbox.items.map((item) => {
+                const failed = item.status === "failed";
+                const pendingMessage: Message = {
+                  id: item.localId,
+                  conversationId: item.conversationId,
+                  senderId: user!.id,
+                  text: item.text,
+                  createdAt: item.createdAt,
+                  read: false,
+                };
+                return (
+                  <div key={item.localId}>
+                    <MessageItem message={pendingMessage} isMine showTail delivery={item.status} asSeller={asSeller} />
+                    {failed && (
+                      <div role="alert" className="mt-1 flex flex-wrap items-center justify-end gap-x-3 gap-y-1 text-xs">
+                        <span className="text-kampmax-error">{item.error ?? "Couldn't send."}</span>
+                        <button
+                          type="button"
+                          onClick={() => void outbox.retry(item)}
+                          className="font-semibold text-kampmax-blue hover:underline"
+                        >
+                          Try again
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => outbox.discard(item)}
+                          className="font-semibold text-kampmax-text-secondary hover:underline"
+                        >
+                          Delete
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
             </>
           )}
         </div>

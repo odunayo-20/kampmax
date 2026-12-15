@@ -28,3 +28,17 @@ export function isMapConfigured(key: string = MAPTILER_API_KEY): boolean {
 export function getMapStyleUrl(key: string = MAPTILER_API_KEY): string {
   return `${MAPTILER_BASE_URL}/maps/${MAP_STYLE_ID}/style.json?key=${encodeURIComponent(key)}`;
 }
+
+/**
+ * A still picture of the map centred on a point, for a small preview (no map engine, so a chat full of them
+ * stays light). The point sits at the centre of the picture. Null when no map key is set.
+ */
+export function getStaticMapUrl(
+  latitude: number,
+  longitude: number,
+  { width = 288, height = 144, zoom = 16 }: { width?: number; height?: number; zoom?: number } = {},
+  key: string = MAPTILER_API_KEY
+): string | null {
+  if (!isMapConfigured(key)) return null;
+  return `${MAPTILER_BASE_URL}/maps/${MAP_STYLE_ID}/static/${longitude},${latitude},${zoom}/${width}x${height}@2x.png?key=${encodeURIComponent(key)}`;
+}

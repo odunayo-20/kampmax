@@ -293,6 +293,7 @@ export async function fetchVendorOrders(
 ): Promise<VendorOrderPage<VendorOrder>> {
   const params = new URLSearchParams();
   if (query.search?.trim()) params.set("search", query.search.trim());
+  if (query.customerId) params.set("customerId", query.customerId);
   const status = query.fulfillmentStatus && query.fulfillmentStatus !== "all"
     ? TO_BACKEND[query.fulfillmentStatus]
     : undefined;

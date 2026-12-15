@@ -2,9 +2,9 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent } from "@testing-library/react";
 
-const mutate = vi.fn();
-vi.mock("@/hooks/use-messages", () => ({
-  useSendMessage: () => ({ mutate, isPending: false }),
+const send = vi.fn();
+vi.mock("@/hooks/use-chat-outbox", () => ({
+  useChatOutbox: () => ({ draft: "", setDraft: vi.fn(), send, items: [] }),
 }));
 
 import { MessageComposer } from "../MessageComposer";
@@ -14,39 +14,41 @@ const type = (text: string) => fireEvent.change(box(), { target: { value: text }
 
 describe("MessageComposer keyboard", () => {
   beforeEach(() => {
-    mutate.mockClear();
+    send.mockClear();
     render(<MessageComposer conversationId="c1" />);
   });
 
   it("sends on Enter", () => {
     type("hello");
     fireEvent.keyDown(box(), { key: "Enter" });
-    expect(mutate).toHaveBeenCalledTimes(1);
-    expect(mutate.mock.calls[0][0]).toEqual({ conversationId: "c1", text: "hello" });
+    expect(send).toHaveBeenCalledTimes(1);
+    expect(send).toHaveBeenCalledWith("hello");
+    // The message now lives in the thread, so the box is free for the next one.
+    expect(box().value).toBe("");
   });
 
   it("does not send on Shift+Enter, leaving the newline to the textarea", () => {
     type("hello");
     const notPrevented = fireEvent.keyDown(box(), { key: "Enter", shiftKey: true });
-    expect(mutate).not.toHaveBeenCalled();
+    expect(send).not.toHaveBeenCalled();
     expect(notPrevented).toBe(true); // default (newline) not cancelled
   });
 
   it("does not send an empty or whitespace-only message", () => {
     type("   ");
     fireEvent.keyDown(box(), { key: "Enter" });
-    expect(mutate).not.toHaveBeenCalled();
+    expect(send).not.toHaveBeenCalled();
   });
 
   it("does not send while an IME is composing", () => {
     type("にほん");
     fireEvent.keyDown(box(), { key: "Enter", isComposing: true });
-    expect(mutate).not.toHaveBeenCalled();
+    expect(send).not.toHaveBeenCalled();
   });
 
   it("ignores other keys", () => {
     type("hello");
     fireEvent.keyDown(box(), { key: "a" });
-    expect(mutate).not.toHaveBeenCalled();
+    expect(send).not.toHaveBeenCalled();
   });
 });

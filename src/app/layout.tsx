@@ -22,6 +22,8 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
+  // Chrome on Android: the keyboard shrinks the page instead of covering it.
+  interactiveWidget: "resizes-content",
 };
 
 export default function RootLayout({

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { describeProfileSaveError, nameProblem, validateProfile, yearsProblem } from "./provider-profile";
+import { parseSpecialties, describeProfileSaveError, nameProblem, validateProfile, yearsProblem } from "./provider-profile";
 
 describe("provider profile", () => {
   it("needs a name of 2 to 150 characters, and years are optional whole numbers up to 60", () => {
@@ -21,5 +21,16 @@ describe("provider profile", () => {
     expect(describeProfileSaveError("That name is taken.", 409)).toBe("That name is taken.");
     expect(describeProfileSaveError("displayName must be longer than or equal to 2 characters", 400)).toMatch(/Couldn't save your profile/);
     expect(describeProfileSaveError("x", 401)).toBe("Please sign in again.");
+  });
+});
+
+describe("parseSpecialties", () => {
+  it("trims, drops blanks and repeats, and caps each at 40 characters", () => {
+    expect(parseSpecialties(" Braids, wigs , braids,, ")).toEqual(["Braids", "wigs"]);
+    expect(parseSpecialties("")).toEqual([]);
+    expect(parseSpecialties("x".repeat(60))?.[0]).toHaveLength(40);
+  });
+  it("refuses more than eight", () => {
+    expect(parseSpecialties("a,b,c,d,e,f,g,h,i")).toBeNull();
   });
 });
