@@ -16,11 +16,6 @@ export {
 } from "./ReferralCodeInput";
 export { VerifiedStudentBadgeNotice } from "./VerifiedStudentBadgeNotice";
 export {
-  AcademicInfoStep,
-  NIGERIAN_FACULTIES,
-  ACADEMIC_LEVELS,
-} from "./AcademicInfoStep";
-export {
   PostRegistrationWelcomeModal,
   FEED_INTEREST_OPTIONS,
   AVATAR_PRESETS,

@@ -186,7 +186,6 @@ function extractUserFromMeResponse(raw: unknown): AuthUser | null {
 /** What the sign-up form sends. The server decides what is valid; it sends back its own wording. */
 export interface RegisterPayload {
   email: string;
-  username: string;
   firstName: string;
   lastName: string;
   password: string;

@@ -83,7 +83,7 @@ export const PRIVACY_BLOCKS: PrivacyBlock[] = [
   },
   {
     title: "Never shown to other people",
-    lines: ["Your email address and password", "Your matric number and date of birth", "Your wallet balance and bank details", "Your saved addresses"],
+    lines: ["Your email address and password", "Your date of birth", "Your wallet balance and bank details", "Your saved addresses"],
   },
   {
     title: "Shared only when you act",

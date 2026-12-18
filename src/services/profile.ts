@@ -19,7 +19,6 @@ export interface PrivateUserProfile {
   department: string | null;
   faculty: string | null;
   level: string | null;
-  matricNumber: string | null;
   status: string;
   emailVerifiedAt: string | null;
   phoneVerifiedAt: string | null;
@@ -45,6 +44,8 @@ export interface PublicUserProfile {
 // campus is a CampusMembership relation, not a User column. Sending them
 // here would 400 (the global ValidationPipe uses forbidNonWhitelisted).
 export interface UpdateProfilePayload {
+  /** Chosen in the profile; sign-up makes one from the name. */
+  username?: string;
   firstName?: string;
   lastName?: string;
   bio?: string;
@@ -52,7 +53,6 @@ export interface UpdateProfilePayload {
   department?: string;
   faculty?: string;
   level?: string;
-  matricNumber?: string;
   /** "1999-05-15". The server cannot clear a birthday, so never send an empty one. */
   dateOfBirth?: string;
 }
@@ -97,6 +97,16 @@ export async function fetchMyProfile(): Promise<{ data: PrivateUserProfile | nul
  * Update authenticated user profile.
  * PATCH /api/v1/users/me
  */
+/** Whether a username can be chosen: the server checks its shape and whether anyone has it. */
+export async function checkUsername(
+  username: string,
+): Promise<{ available: boolean; reason: string | null } | null> {
+  const { data, error } = await apiClient.get<{ available: boolean; reason: string | null }>(
+    `/users/me/username-check?username=${encodeURIComponent(username)}`,
+  );
+  return error ? null : data;
+}
+
 export async function updateMyProfile(
   payload: UpdateProfilePayload
 ): Promise<{ data: PrivateUserProfile | null; error: ApiError | null }> {

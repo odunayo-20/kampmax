@@ -3,13 +3,13 @@
 import { Suspense, useState, FormEvent, useEffect, useCallback, useMemo } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
-import { ArrowLeft, Mail, UserRound, AtSign, ArrowRight } from "lucide-react";
+import { ArrowLeft, Mail, UserRound, ArrowRight } from "lucide-react";
 import { Button } from "@/components/ui";
 import { Input } from "@/components/ui/Input";
 import { PasswordInput } from "@/components/ui/PasswordInput";
 import { useAuth } from "@/lib/auth-context";
 import { useApp } from "@/lib/app-context";
-import { nameProblem, usernameProblem, normalizePhone } from "@/lib/identity-rules";
+import { nameProblem, normalizePhone } from "@/lib/identity-rules";
 import { verifyEmailUrl } from "@/lib/return-to";
 import {
   RegistrationCampusSelector,
@@ -54,10 +54,9 @@ const ALLOWED_EMAIL_DOMAIN =
   /@(?:(?:[a-z0-9-]+\.)*edu\.ng|gmail\.com|googlemail\.com|yahoo\.(?:com|co\.uk|co\.in|fr)|ymail\.com|outlook\.com|hotmail\.com|live\.com|msn\.com|icloud\.com|me\.com|proton\.me|protonmail\.com)$/i;
 
 /** Which field a server rejection is about, from its wording; null when it is about the form as a whole. */
-function fieldForServerMessage(message: string): "email" | "username" | "phone" | "password" | "firstName" | "lastName" | null {
+function fieldForServerMessage(message: string): "email" | "phone" | "password" | "firstName" | "lastName" | null {
   if (/first ?name/i.test(message)) return "firstName";
   if (/last ?name|surname/i.test(message)) return "lastName";
-  if (/username/i.test(message)) return "username";
   if (/e-?mail/i.test(message)) return "email";
   if (/phone/i.test(message)) return "phone";
   if (/password/i.test(message)) return "password";
@@ -157,7 +156,6 @@ function RegisterForm() {
   // Form fields — mapped 1-to-1 with backend RegisterDto
   const [firstName, setFirstName] = useState("");
   const [lastName, setLastName] = useState("");
-  const [username, setUsername] = useState("");
   const [email, setEmail] = useState("");
   const [campusAutoDetected, setCampusAutoDetected] = useState(false);
   const [phone, setPhone] = useState("");
@@ -207,12 +205,6 @@ function RegisterForm() {
     else newErrors.firstName = nameProblem(firstName) ?? "";
     if (!lastName.trim()) newErrors.lastName = "Last name is required";
     else newErrors.lastName = nameProblem(lastName) ?? "";
-
-    if (!username.trim()) {
-      newErrors.username = "Username is required";
-    } else {
-      newErrors.username = usernameProblem(username) ?? "";
-    }
 
     if (!email.trim()) {
       newErrors.email = "Email is required";
@@ -278,7 +270,6 @@ function RegisterForm() {
       const normalizedEmail = email.trim().toLowerCase();
       const result = await register({
         email: normalizedEmail,
-        username: username.trim().toLowerCase(),
         firstName: firstName.trim(),
         lastName: lastName.trim(),
         password,
@@ -480,17 +471,6 @@ function RegisterForm() {
             autoComplete="family-name"
           />
         </div>
-
-        <Input
-          label="Username"
-          type="text"
-          placeholder="johndoe"
-          value={username}
-          onChange={(e) => setUsername(e.target.value)}
-          error={errors.username}
-          leftIcon={<AtSign className="h-4 w-4" />}
-          autoComplete="username"
-        />
 
         <Input
           label="Email address"
