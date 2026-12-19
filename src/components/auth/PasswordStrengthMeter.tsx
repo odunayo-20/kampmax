@@ -11,14 +11,14 @@ interface PasswordCheckItem {
 }
 
 export const PASSWORD_CRITERIA: PasswordCheckItem[] = [
-  { id: "length", label: "8+ characters", test: (p) => p.length >= 8 },
+  { id: "length", label: "8 to 128 characters, no spaces", test: (p) => p.length >= 8 && Array.from(p).length <= 128 && !/\s/.test(p) },
   { id: "uppercase", label: "Uppercase letter (A-Z)", test: (p) => /[A-Z]/.test(p) },
   { id: "lowercase", label: "Lowercase letter (a-z)", test: (p) => /[a-z]/.test(p) },
   { id: "number", label: "Number (0-9)", test: (p) => /\d/.test(p) },
   {
     id: "special",
     label: "Symbol (@, $, !, %, #, etc.)",
-    test: (p) => /[@$!%*?&#^()_+\-=]/.test(p),
+    test: (p) => /[^A-Za-z\d\s]/.test(p),
   },
 ];
 

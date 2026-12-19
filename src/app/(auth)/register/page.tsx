@@ -1,6 +1,7 @@
 "use client";
 
-import { Suspense, useState, FormEvent, useEffect, useCallback, useMemo } from "react";
+import { useSignupCheck } from '@/lib/use-signup-check';
+import { Suspense, useState, FormEvent, useEffect, useMemo } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { ArrowLeft, Mail, UserRound, ArrowRight } from "lucide-react";
@@ -67,12 +68,15 @@ function fieldForServerMessage(message: string): "email" | "phone" | "password" 
  * Validates the password against the backend's RegisterDto policy:
  * 8+ chars, at least one uppercase, one lowercase, one digit, one special char.
  */
-function validatePassword(password: string): string | null {
+function validateSignupPassword(password: string): string | null {
+  if (!password) return "Password is required";
   if (password.length < 8) return "Password must be at least 8 characters";
+  if (Array.from(password).length > 128) return "Password must be at most 128 characters";
+  if (/\s/.test(password)) return "Password cannot contain spaces or other whitespace";
   if (!/[a-z]/.test(password)) return "Password must include a lowercase letter";
   if (!/[A-Z]/.test(password)) return "Password must include an uppercase letter";
   if (!/\d/.test(password)) return "Password must include a number";
-  if (!/[@$!%*?&#^()_+\-=]/.test(password)) return "Password must include a special character (e.g. !, @, #)";
+  if (!/[^A-Za-z\d\s]/.test(password)) return "Password must include a symbol such as !, @ or #";
   return null;
 }
 
@@ -90,59 +94,15 @@ function RegisterForm() {
   const [choiceId, setChoiceId] = useState<KampmaxRoleId>(roleParam ?? "customer");
   const choice = choiceById(choiceId);
 
-  // Campus selection state — pre-populated from query param or app state
-  const [chosenCampus, setChosenCampus] = useState<Campus | null>(() => {
-    if (campusParam && campuses.length > 0) {
-      const match = campuses.find(
-        (c) =>
-          c.id === campusParam ||
-          c.abbreviation.toLowerCase() === campusParam.toLowerCase()
-      );
-      if (match) return match;
-    }
-    if (selectedCampus && selectedCampus.id) {
-      return selectedCampus;
-    }
-    return null;
-  });
+  const [manualCampus, setManualCampus] = useState<Campus | null>(null);
+  const linkedCampus = campusParam ? campuses.find(
+    (c) => c.id === campusParam || c.abbreviation.toLowerCase() === campusParam.toLowerCase()
+  ) : null;
 
-  // Sync campus state once campuses load
-  useEffect(() => {
-    if (!chosenCampus && campuses.length > 0) {
-      if (campusParam) {
-        const match = campuses.find(
-          (c) =>
-            c.id === campusParam ||
-            c.abbreviation.toLowerCase() === campusParam.toLowerCase()
-        );
-        if (match) {
-          setChosenCampus(match);
-          return;
-        }
-      }
-      if (selectedCampus && selectedCampus.id) {
-        const match = campuses.find((c) => c.id === selectedCampus.id);
-        if (match) {
-          setChosenCampus(match);
-        }
-      }
-    }
-  }, [campuses, campusParam, selectedCampus, chosenCampus]);
-
-  const handleSelectCampus = useCallback(
-    (campus: Campus) => {
-      setChosenCampus(campus);
-      setSelectedCampus(campus);
-      setCampusAutoDetected(false);
-      setErrors((prev) => {
-        if (!prev.campus) return prev;
-        const copy = { ...prev };
-        delete copy.campus;
-        return copy;
-      });
-    },
-    [setSelectedCampus]
-  );
+  function handleSelectCampus(campus: Campus) {
+    setManualCampus(campus);
+    setSelectedCampus(campus);
+  }
 
   /** Where a role choice should land once we already have a session for
    * this person — the onboarding route for that capability (customer has
@@ -157,7 +117,6 @@ function RegisterForm() {
   const [firstName, setFirstName] = useState("");
   const [lastName, setLastName] = useState("");
   const [email, setEmail] = useState("");
-  const [campusAutoDetected, setCampusAutoDetected] = useState(false);
   const [phone, setPhone] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
@@ -174,26 +133,20 @@ function RegisterForm() {
     return detectCampusFromEmail(email, campuses);
   }, [email, campuses]);
 
+  const campusAutoDetected = !manualCampus && !!emailDetection.matchedCampus;
+  const chosenCampus = manualCampus ?? emailDetection.matchedCampus ?? linkedCampus ?? selectedCampus;
   useEffect(() => {
-    if (emailDetection.matchedCampus) {
-      if (!chosenCampus || chosenCampus.id !== emailDetection.matchedCampus.id) {
-        setChosenCampus(emailDetection.matchedCampus);
-        setSelectedCampus(emailDetection.matchedCampus);
-        setCampusAutoDetected(true);
-        setErrors((prev) => {
-          if (!prev.campus) return prev;
-          const copy = { ...prev };
-          delete copy.campus;
-          return copy;
-        });
-      }
+    if (campusAutoDetected && chosenCampus && chosenCampus.id !== selectedCampus?.id) {
+      setSelectedCampus(chosenCampus);
     }
-  }, [emailDetection.matchedCampus, chosenCampus, setSelectedCampus]);
+  }, [campusAutoDetected, chosenCampus, selectedCampus?.id, setSelectedCampus]);
 
-  const [errors, setErrors] = useState<Record<string, string>>({});
+  const [submitted, setSubmitted] = useState(false);
+  const [touched, setTouched] = useState<Record<string, boolean>>({});
+  const [serverErrors, setServerErrors] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(false);
 
-  function validateForm(): boolean {
+  function validateForm() {
     const newErrors: Record<string, string> = {};
 
     // Mandatory campus selection
@@ -208,7 +161,7 @@ function RegisterForm() {
 
     if (!email.trim()) {
       newErrors.email = "Email is required";
-    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
       newErrors.email = "Enter a valid email address";
     } else if (!ALLOWED_EMAIL_DOMAIN.test(email.trim())) {
       newErrors.email = "Use a standard email (e.g. Gmail, Yahoo, Outlook) or your school email";
@@ -216,27 +169,25 @@ function RegisterForm() {
 
     if (!phone.trim()) {
       newErrors.phone = "Phone number is required";
-    } else {
-      // Validate Nigerian E.164 phone: e.g. +2348012345678 (14 chars)
-      const digits = phone.replace(/\D/g, "");
-      if (digits.length < 10 || digits.length > 14) {
-        newErrors.phone = "Enter a valid 11-digit phone number";
-      }
+    } else if (!/^\+234[1-9]\d{9}$/.test(phone)) {
+      newErrors.phone = "Enter a valid Nigerian number, e.g. 0803 123 4567";
     }
 
-    const passwordError = validatePassword(password);
-    if (!password) {
-      newErrors.password = "Password is required";
-    } else if (passwordError) {
-      newErrors.password = passwordError;
+    if (referralCode && !validateReferralCode(referralCode).isValid) {
+      newErrors.referralCode = "Correct the invite code or clear it to continue";
     }
 
-    if (password !== confirmPassword) {
+    const passwordError = validateSignupPassword(password);
+    if (passwordError) newErrors.password = passwordError;
+
+    if (!confirmPassword) {
+      newErrors.confirmPassword = "Confirm your password";
+    } else if (password !== confirmPassword) {
       newErrors.confirmPassword = "Passwords do not match";
     }
 
     if (!agreedToTerms) {
-      newErrors.terms = "You must agree to the Terms and Campus Safety Charter";
+      newErrors.terms = "You must agree to the Terms, Privacy Policy and Campus Safety Charter";
     }
 
     if (TURNSTILE_SITE_KEY && !captchaToken) {
@@ -244,8 +195,28 @@ function RegisterForm() {
     }
 
     for (const key of Object.keys(newErrors)) if (!newErrors[key]) delete newErrors[key];
-    setErrors(newErrors);
-    return Object.keys(newErrors).length === 0;
+    return newErrors;
+  }
+
+  function touch(field: string) {
+    setTouched((prev) => ({ ...prev, [field]: true }));
+    setServerErrors((prev) => {
+      const next = { ...prev };
+      delete next[field];
+      delete next.general;
+      return next;
+    });
+  }
+
+  const problems = validateForm();
+  const live = useSignupCheck({
+    email: problems.email ? undefined : email.trim().toLowerCase(),
+    phone: problems.phone ? undefined : phone,
+    referralCode: problems.referralCode ? undefined : referralCode || undefined,
+  });
+  const errors: Record<string, string> = { ...serverErrors, ...live.errors };
+  for (const [key, message] of Object.entries(problems)) {
+    if (submitted || touched[key] || key === "referralCode") errors[key] = message;
   }
 
   function choose(id: KampmaxRoleId) {
@@ -260,11 +231,12 @@ function RegisterForm() {
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
-    if (!validateForm()) return;
+    setSubmitted(true);
+    if (loading || Object.values(live.errors).some(Boolean) || Object.keys(problems).length) return;
     if (!chosenCampus) return;
 
     setLoading(true);
-    setErrors({});
+    setServerErrors({});
 
     try {
       const normalizedEmail = email.trim().toLowerCase();
@@ -276,7 +248,7 @@ function RegisterForm() {
         phone: normalizePhone(phone.trim()),
         website,
         ...(captchaToken ? { captchaToken } : {}),
-        ...(validateReferralCode(referralCode).isValid ? { referralCode: referralCode.trim().toUpperCase() } : {}),
+        ...(referralCode ? { referralCode: referralCode.trim().toUpperCase() } : {}),
       });
 
       if (result.success) {
@@ -296,13 +268,13 @@ function RegisterForm() {
         router.push(`${verifyEmailUrl(result.email ?? normalizedEmail, choice.next ?? undefined)}&${extra}`);
       } else {
         const field = fieldForServerMessage(result.message ?? "");
-        setErrors(
+        setServerErrors(
           field ? { [field]: result.message ?? "" } : { general: result.message ?? "Registration failed." }
         );
         setCaptchaReset((n) => n + 1);
       }
     } catch {
-      setErrors({ general: "Something went wrong. Please try again." });
+      setServerErrors({ general: "Something went wrong. Please try again." });
       setCaptchaReset((n) => n + 1);
     } finally {
       setLoading(false);
@@ -435,7 +407,7 @@ function RegisterForm() {
         </p>
       </div>
 
-      <form onSubmit={handleSubmit} className="space-y-4">
+      <form noValidate onSubmit={handleSubmit} className="space-y-4">
         {errors.general && (
           <div className="p-3 bg-kampmax-error/10 border border-kampmax-error/20 rounded-lg">
             <p className="text-sm text-kampmax-error">{errors.general}</p>
@@ -456,7 +428,7 @@ function RegisterForm() {
             type="text"
             placeholder="John"
             value={firstName}
-            onChange={(e) => setFirstName(e.target.value)}
+            onChange={(e) => { touch("firstName"); setFirstName(e.target.value); }}
             error={errors.firstName}
             leftIcon={<UserRound className="h-4 w-4" />}
             autoComplete="given-name"
@@ -466,7 +438,7 @@ function RegisterForm() {
             type="text"
             placeholder="Doe"
             value={lastName}
-            onChange={(e) => setLastName(e.target.value)}
+            onChange={(e) => { touch("lastName"); setLastName(e.target.value); }}
             error={errors.lastName}
             autoComplete="family-name"
           />
@@ -477,28 +449,19 @@ function RegisterForm() {
           type="email"
           placeholder="you@gmail.com"
           value={email}
-          onChange={(e) => setEmail(e.target.value)}
+          onChange={(e) => { touch("email"); setEmail(e.target.value); }}
           error={errors.email}
           leftIcon={<Mail className="h-4 w-4" />}
           autoComplete="email"
         />
 
         {/* Verified Student Badge Notice upon institutional email detection */}
-        <VerifiedStudentBadgeNotice detection={emailDetection} />
+        {!errors.email && <VerifiedStudentBadgeNotice detection={emailDetection} />}
 
         {/* Nigerian Phone Number with Telco Detection */}
         <NigerianPhoneInput
           value={phone}
-          onChange={(normalized) => {
-            setPhone(normalized);
-            if (errors.phone) {
-              setErrors((prev) => {
-                const copy = { ...prev };
-                delete copy.phone;
-                return copy;
-              });
-            }
-          }}
+          onChange={(normalized) => { touch("phone"); setPhone(normalized); }}
           error={errors.phone}
         />
 
@@ -508,13 +471,13 @@ function RegisterForm() {
             label="Password"
             placeholder="Create a strong password"
             value={password}
-            onChange={(e) => setPassword(e.target.value)}
+            onChange={(e) => { touch("password"); setPassword(e.target.value); }}
             error={errors.password}
             autoComplete="new-password"
           />
           <PasswordStrengthMeter
             password={password}
-            confirmPassword={confirmPassword}
+            confirmPassword={errors.confirmPassword ? undefined : confirmPassword}
           />
         </div>
 
@@ -522,7 +485,7 @@ function RegisterForm() {
           label="Confirm password"
           placeholder="Re-enter your password"
           value={confirmPassword}
-          onChange={(e) => setConfirmPassword(e.target.value)}
+          onChange={(e) => { touch("confirmPassword"); setConfirmPassword(e.target.value); }}
           error={errors.confirmPassword}
           autoComplete="new-password"
         />
@@ -530,22 +493,14 @@ function RegisterForm() {
         {/* Optional Referral / Ambassador Code Accordion */}
         <ReferralCodeInput
           value={referralCode}
-          onChange={(code) => setReferralCode(code)}
+          onChange={(code) => { touch("referralCode"); setReferralCode(code); }}
+          error={errors.referralCode}
         />
 
         {/* Terms of Service & Campus Safety Charter Agreement */}
         <CampusSafetyAgreement
           agreed={agreedToTerms}
-          onChange={(val) => {
-            setAgreedToTerms(val);
-            if (errors.terms) {
-              setErrors((prev) => {
-                const copy = { ...prev };
-                delete copy.terms;
-                return copy;
-              });
-            }
-          }}
+          onChange={(val) => { touch("terms"); setAgreedToTerms(val); }}
           error={errors.terms}
         />
 
@@ -561,7 +516,8 @@ function RegisterForm() {
           style={{ position: "absolute", left: "-10000px", top: "auto", width: 1, height: 1, overflow: "hidden" }}
         />
 
-        <TurnstileWidget onToken={setCaptchaToken} resetSignal={captchaReset} />
+        {live.message && <p role="status" className="text-xs text-kampmax-text-secondary">{live.message}</p>}
+        <TurnstileWidget onToken={(token) => { setTouched((prev) => ({ ...prev, captcha: true })); setCaptchaToken(token); }} resetSignal={captchaReset} />
         {errors.captcha && <p className="text-sm text-kampmax-error">{errors.captcha}</p>}
 
         <Button

@@ -25,12 +25,24 @@ describe("PasswordStrengthMeter", () => {
 
     expect(screen.getByText(/Password strength:/i)).toBeTruthy();
     expect(screen.getByText("Weak")).toBeTruthy();
-    expect(screen.getByText("8+ characters")).toBeTruthy();
+    expect(screen.getByText("8 to 128 characters, no spaces")).toBeTruthy();
   });
 
   it("identifies a strong password meeting all criteria", () => {
     render(<PasswordStrengthMeter password="StrongPassword123!" />);
 
+    expect(screen.getByText("Strong")).toBeTruthy();
+  });
+
+  it("updates strength for allowed punctuation, whitespace and the length limit", () => {
+    const password = "Testing8." + "a".repeat(119);
+    const { rerender } = render(<PasswordStrengthMeter password={password} />);
+    expect(screen.getByText("Strong")).toBeTruthy();
+    rerender(<PasswordStrengthMeter password={password + "a"} />);
+    expect(screen.queryByText("Strong")).toBeNull();
+    rerender(<PasswordStrengthMeter password="Testing 8." />);
+    expect(screen.queryByText("Strong")).toBeNull();
+    rerender(<PasswordStrengthMeter password="Testing8." />);
     expect(screen.getByText("Strong")).toBeTruthy();
   });
 

@@ -7,6 +7,7 @@ import { cn } from "@/lib/utils";
 interface ReferralCodeInputProps {
   value: string;
   onChange: (code: string, isValid: boolean) => void;
+  error?: string;
   className?: string;
 }
 
@@ -18,6 +19,7 @@ export function validateReferralCode(rawCode: string): { isValid: boolean } {
 export function ReferralCodeInput({
   value,
   onChange,
+  error,
   className,
 }: ReferralCodeInputProps) {
   const inputId = useId();
@@ -60,11 +62,11 @@ export function ReferralCodeInput({
             <Gift className="h-3.5 w-3.5" />
           </div>
           <span className="font-semibold">
-            {value && validation.isValid
+            {value && validation.isValid && !error
               ? "Referral Code Applied"
               : "Have a friend's invite code?"}
           </span>
-          {value && validation.isValid && (
+          {value && validation.isValid && !error && (
             <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-emerald-100 text-emerald-700 font-medium">
               Applied
             </span>
@@ -97,7 +99,7 @@ export function ReferralCodeInput({
               maxLength={20}
               className={cn(
                 "w-full pl-8.5 pr-8 py-2 text-xs font-mono tracking-wider rounded-lg border bg-white uppercase transition-all",
-                validation.isValid
+                validation.isValid && !error
                   ? "border-emerald-500 ring-1 ring-emerald-500/20 text-emerald-900"
                   : "border-kampmax-border focus:border-kampmax-blue focus:ring-1 focus:ring-kampmax-blue/30 text-kampmax-text"
               )}
@@ -114,21 +116,22 @@ export function ReferralCodeInput({
             )}
           </div>
 
-          {validation.isValid ? (
+          {validation.isValid && !error ? (
             <p className="text-[11px] text-emerald-700 leading-tight">
               Code added. We check it when you create your account, and you both get credit after your first purchase.
             </p>
-          ) : inputValue.length > 0 ? (
+          ) : !error && inputValue.length > 0 ? (
             <p className="text-[11px] text-neutral-500">
               That does not look like an invite code. You can still sign up without one.
             </p>
-          ) : (
+          ) : error ? null : (
             <p className="text-[11px] text-kampmax-text-secondary leading-tight">
               A friend can share their code from the Kampmax app.
             </p>
           )}
         </div>
       )}
+      {error && <p role="alert" className="text-xs text-kampmax-error">{error}</p>}
     </div>
   );
 }

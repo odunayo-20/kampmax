@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useState, useEffect } from "react";
+import { useId } from "react";
 import { Phone, CheckCircle2, AlertCircle } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -107,31 +107,13 @@ export function NigerianPhoneInput({
 }: NigerianPhoneInputProps) {
   const id = useId();
 
-  // Local display state
-  const [displayValue, setDisplayValue] = useState(() => {
-    if (!value) return "";
-    let local = value.replace(/^\+234/, "0");
-    return formatPhoneDisplay(local);
-  });
-
-  // Keep display synchronized if value changes externally
-  useEffect(() => {
-    if (!value) {
-      setDisplayValue("");
-      return;
-    }
-    const local = value.replace(/^\+234/, "0");
-    const formatted = formatPhoneDisplay(local);
-    setDisplayValue((prev) => (prev.replace(/\s/g, "") === local.replace(/\s/g, "") ? prev : formatted));
-  }, [value]);
-
+  const displayValue = formatPhoneDisplay(value.replace(/^\+234/, "0"));
   const telco = detectNigerianCarrier(displayValue);
   const isValidLength = displayValue.replace(/\D/g, "").length === 11;
 
   function handleInputChange(e: React.ChangeEvent<HTMLInputElement>) {
     const raw = e.target.value;
     const formatted = formatPhoneDisplay(raw);
-    setDisplayValue(formatted);
 
     const normalized = normalizeNigerianPhone(raw);
     onChange(normalized, formatted);
@@ -186,7 +168,7 @@ export function NigerianPhoneInput({
 
         {/* Right Status Icon */}
         <div className="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none">
-          {isValidLength ? (
+          {isValidLength && !error ? (
             <CheckCircle2 className="h-4 w-4 text-emerald-600" />
           ) : (
             <Phone className="h-4 w-4 text-kampmax-text-muted" />
