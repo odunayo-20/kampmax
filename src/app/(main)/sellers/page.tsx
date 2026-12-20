@@ -18,9 +18,9 @@ export default function SellersPage() {
   const q = useDebounce(search.trim(), 300);
 
   const sellers = useInfiniteQuery({
-    queryKey: ["sellers", campusId ?? "all", q],
+    queryKey: ["sellers", "verified", campusId ?? "all", q],
     queryFn: async ({ pageParam }) => {
-      const res = await fetchVendors({ campusId, search: q || undefined, page: pageParam, limit: 20 });
+      const res = await fetchVendors({ verificationStatus: "VERIFIED", campusId, search: q || undefined, page: pageParam, limit: 20 });
       // fetchVendors falls back to seeded data on failure; this page only shows live shops.
       if (res.error) throw new Error("Request failed");
       return res;
@@ -28,7 +28,7 @@ export default function SellersPage() {
     initialPageParam: 1,
     getNextPageParam: (last) => (last.page < last.totalPages ? last.page + 1 : undefined),
   });
-  const list = sellers.data?.pages.flatMap((p) => p.data) ?? [];
+  const list = sellers.data?.pages.flatMap((p) => p.data).filter((vendor) => vendor.verified) ?? [];
 
   return (
     <PageContainer className="space-y-4 pb-14">

@@ -26,7 +26,7 @@ const server = () => new QueryClient({ defaultOptions: { queries: { retry: false
 beforeEach(() => {
   api.fetchProducts.mockResolvedValue({ data: [{ id: "p1" }], error: null });
   api.fetchCategories.mockResolvedValue({ data: [{ id: "c1" }], error: null });
-  api.fetchVendors.mockResolvedValue({ data: [{ id: "v1" }], error: null });
+  api.fetchVendors.mockResolvedValue({ data: [{ id: "v1", verified: true }, { id: "v2", verified: false }, { id: "v3" }], error: null });
   api.listPublicServices.mockResolvedValue([{ id: "s1" }]);
   api.listPublicJobs.mockResolvedValue({ jobs: [], error: null });
   api.fetchPublicServices.mockResolvedValue({ items: [{ id: "f1" }], failed: false });
@@ -42,7 +42,8 @@ describe("prefetchHome", () => {
     expect(queryClient.getQueryData(homeKeys.products())).toEqual([{ id: "p1" }]);
     expect(queryClient.getQueryData(homeKeys.services())).toEqual([{ id: "s1" }]);
     expect(queryClient.getQueryData(homeKeys.categories)).toEqual([{ id: "c1" }]);
-    expect(queryClient.getQueryData(homeKeys.vendors())).toEqual([{ id: "v1" }]);
+    expect(api.fetchVendors).toHaveBeenCalledWith(expect.objectContaining({ verificationStatus: "VERIFIED" }));
+    expect(queryClient.getQueryData(homeKeys.vendors())).toEqual([{ id: "v1", verified: true }]);
     expect(queryClient.getQueryData(homeKeys.freelance)).toEqual([{ id: "f1" }]);
     expect(queryClient.getQueryData(homeQueries.events().queryKey)).toEqual({ items: [{ id: "e1" }], meta: { total: 1 } });
   });

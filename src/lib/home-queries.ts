@@ -31,7 +31,7 @@ export const homeKeys = {
   gigs: (campusId?: string) => ["home", "gigs", campusId ?? "all"] as const,
   freelance: ["home", "freelance"] as const,
   categories: ["home", "categories"] as const,
-  vendors: (campusId?: string) => ["home", "vendors", campusId ?? "all"] as const,
+  vendors: (campusId?: string) => ["home", "vendors", "verified", campusId ?? "all"] as const,
   featured: (placement: string, campusId?: string, categoryId?: string) =>
     ["home", "featured", placement, campusId ?? "all", categoryId ?? "all"] as const,
 };
@@ -97,7 +97,7 @@ export const homeQueries = {
     const apiCampusId = toApiCampusId(campusId);
     return {
       queryKey: homeKeys.vendors(apiCampusId),
-      queryFn: async () => live(await fetchVendors({ campusId: apiCampusId, limit: 10 })),
+      queryFn: async () => live(await fetchVendors({ campusId: apiCampusId, limit: 10, verificationStatus: "VERIFIED" })).filter((vendor) => vendor.verified),
     };
   },
 

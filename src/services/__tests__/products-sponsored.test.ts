@@ -1,5 +1,5 @@
-import { describe, expect, it } from "vitest";
-import { mapBackendProductToFrontend, type BackendProductListItem } from "../products";
+import { describe, expect, it, vi } from "vitest";
+import { fetchProducts, fetchProductById, mapBackendProductToFrontend, type BackendProductListItem } from "../products";
 
 const raw = (over: Partial<BackendProductListItem> = {}): BackendProductListItem => ({
   id: "p1",
@@ -30,4 +30,18 @@ describe("mapBackendProductToFrontend sponsored flag", () => {
     expect(mapBackendProductToFrontend(raw()).sponsored).toBeUndefined();
     expect(mapBackendProductToFrontend(raw({ sponsored: false })).sponsored).toBeUndefined();
   });
+});
+
+const get = vi.hoisted(() => vi.fn());
+vi.mock("@/lib/api-client", () => ({ apiClient: { get } }));
+
+it("does not publish cached catalogue items when visibility cannot be checked", async () => {
+  get.mockResolvedValueOnce({
+    data: { items: [raw()], meta: { total: 1, page: 1, limit: 20, totalPages: 1 } },
+    error: null,
+  });
+  expect((await fetchProducts({ vendorId: "v1" })).data).toHaveLength(1);
+  get.mockResolvedValue({ data: null, error: { status: 503 } });
+  expect((await fetchProducts()).data).toEqual([]);
+  expect((await fetchProductById("p1")).data).toBeNull();
 });

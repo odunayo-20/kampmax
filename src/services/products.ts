@@ -301,29 +301,13 @@ export async function fetchProducts(
   const { data, error } = await apiClient.get<BackendPaginatedProducts>(path);
 
   if (error || !data || !Array.isArray(data.items)) {
-    // Filter fallback cache locally
-    let fallback = [...cachedProducts];
-    if (params.campusId) fallback = fallback.filter((p) => p.campusId === params.campusId);
-    if (params.categoryId) fallback = fallback.filter((p) => p.categoryId === params.categoryId);
-    if (params.vendorId) fallback = fallback.filter((p) => p.vendorId === params.vendorId);
-    if (params.search) {
-      const q = params.search.toLowerCase();
-      fallback = fallback.filter(
-        (p) =>
-          p.title.toLowerCase().includes(q) ||
-          p.description.toLowerCase().includes(q) ||
-          p.tags?.some((t) => t.toLowerCase().includes(q))
-      );
-    }
-    if (params.minPrice !== undefined) fallback = fallback.filter((p) => p.price >= params.minPrice!);
-    if (params.maxPrice !== undefined) fallback = fallback.filter((p) => p.price <= params.maxPrice!);
-
+    // The shared cache can include private catalogue entries and revoked listings.
     return {
-      data: fallback,
-      total: fallback.length,
+      data: [],
+      total: 0,
       page: params.page || 1,
       limit: params.limit || 20,
-      totalPages: Math.ceil(fallback.length / (params.limit || 20)) || 1,
+      totalPages: 0,
       error,
     };
   }
@@ -361,8 +345,7 @@ export async function fetchProductById(
       cachedProducts = cachedProducts.filter((p) => p.id !== id);
       return { data: null, error };
     }
-    const fallback = cachedProducts.find((p) => p.id === id) || null;
-    return { data: fallback, error };
+    return { data: null, error };
   }
 
   const mapped = mapBackendProductToFrontend(data);

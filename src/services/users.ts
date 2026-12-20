@@ -114,6 +114,7 @@ export async function fetchVendorById(
 }
 
 export interface FetchVendorsParams {
+  verificationStatus?: "VERIFIED";
   search?: string;
   campusId?: string;
   page?: number;
@@ -128,6 +129,7 @@ export async function fetchVendors(
   params: FetchVendorsParams = {}
 ): Promise<{ data: Vendor[]; total: number; page: number; limit: number; totalPages: number; error: ApiError | null }> {
   const searchParams = new URLSearchParams();
+  if (params.verificationStatus) searchParams.set("verificationStatus", params.verificationStatus);
   if (params.search) searchParams.append("search", params.search);
   if (params.campusId) searchParams.append("campusId", params.campusId);
   if (params.page) searchParams.append("page", String(params.page));
