@@ -39,23 +39,15 @@ const features = [
   },
   {
     icon: BookOpen,
-    title: "10-Step Onboarding",
-    description: "Complete at your own pace. Save drafts and resume anytime. Takes just 15-20 minutes.",
+    title: "Two steps to get started",
+    description: "Add your experience, education, certifications and rates later from your profile.",
     color: "text-kampmax-blue",
   },
 ];
 
 const steps = [
-  { number: 1, title: "Your Profile", description: "Headline, bio, and professional photo" },
-  { number: 2, title: "Skills & Categories", description: "What you do and your key skills" },
-  { number: 3, title: "Experience", description: "Your work history" },
-  { number: 4, title: "Education", description: "Your academic background" },
-  { number: 5, title: "Certifications", description: "Professional certifications" },
-  { number: 6, title: "Portfolio", description: "Showcase your best projects" },
-  { number: 7, title: "Rates", description: "Hourly and project pricing" },
-  { number: 8, title: "Availability", description: "When you can work" },
-  { number: 9, title: "Preferences", description: "How you prefer to work" },
-  { number: 10, title: "Review & Submit", description: "Final review and submit" },
+  { number: 1, title: "Introduce yourself", description: "Write your professional title and a short bio" },
+  { number: 2, title: "Choose your skills", description: "Select at least one skill and create your profile" },
 ];
 
 export default function FreelancerIntroPage() {
@@ -181,7 +173,7 @@ export default function FreelancerIntroPage() {
         {/* Onboarding steps */}
         <section className="mb-12 lg:mb-16">
           <h2 className="text-2xl font-bold text-kampmax-text text-center mb-8">
-            10-Step Onboarding
+            Two steps to get started
           </h2>
           <div className="space-y-3">
             {steps.map((step) => (

@@ -3,15 +3,7 @@
 import { useEffect, useRef, useState, useCallback } from "react";
 import { useRouter, useParams } from "next/navigation";
 import { OnboardingLayout } from "@/components/service-provider/OnboardingLayout";
-import { StepProviderType } from "@/components/service-provider/StepProviderType";
-import { StepProfile } from "@/components/service-provider/StepProfile";
-import { StepCategory } from "@/components/service-provider/StepCategory";
-import { StepServices } from "@/components/service-provider/StepServices";
-import { StepLocation } from "@/components/service-provider/StepLocation";
-import { StepAvailability } from "@/components/service-provider/StepAvailability";
-import { StepPricing } from "@/components/service-provider/StepPricing";
-import { StepPortfolio } from "@/components/service-provider/StepPortfolio";
-import { StepReview, isApplicationComplete } from "@/components/service-provider/StepReview";
+import { ProviderBasics, StepReview, isApplicationComplete } from "@/components/service-provider/StepReview";
 import { useAuth } from "@/lib/auth-context";
 import { useQueryClient } from "@tanstack/react-query";
 import { track } from "@/lib/analytics";
@@ -43,28 +35,13 @@ function clearOldBrowserDraft() {
 }
 
 const STEP_COMPONENTS: Record<number, React.ComponentType<any>> = {
-  1: StepProviderType,
-  2: StepProfile,
-  3: StepCategory,
-  4: StepServices,
-  5: StepLocation,
-  6: StepAvailability,
-  7: StepPricing,
-  8: StepPortfolio,
-  9: StepReview,
+  1: ProviderBasics,
+  2: StepReview,
 };
 
 const STEP_VALIDATION: Record<number, (draft: ServiceProviderOnboardingDraft | null) => boolean> = {
-  1: (d) => !!d?.provider?.type,
-  2: (d) => !!d?.provider?.displayName?.trim() && !!d?.profile?.displayName?.trim(),
-  3: (d) => !!d?.category?.primaryCategoryId,
-  4: (d) => (d?.services?.length ?? 0) > 0,
-  5: (d) => !!d?.location?.primaryCampusId,
-  6: (d) => d?.availability?.days?.some((day) => day.isAvailable) ?? false,
-  7: () => true, // pricing is optional
-  // Portfolio is optional, but every photo added needs a title.
-  8: (d) => (d?.portfolio ?? []).every((item) => !!item.title?.trim() && !!item.mediaId),
-  9: () => true, // handled in review
+  1: isApplicationComplete,
+  2: isApplicationComplete,
 };
 
 export default function ServiceProviderOnboardingStepPage() {
@@ -85,6 +62,7 @@ export default function ServiceProviderOnboardingStepPage() {
   const [loadError, setLoadError] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
   // Agreement to the terms is asked on every visit to the review step, not saved in the draft.
+  const [useSavedHours, setUseSavedHours] = useState(false);
   const [termsAccepted, setTermsAccepted] = useState(false);
 
   // The latest values, for the debounced save and the unmount flush.
@@ -243,7 +221,9 @@ export default function ServiceProviderOnboardingStepPage() {
     try {
       // Saves the profile, the services and the schedule on the server; it can
       // be run again if something fails, and says exactly what didn't save.
-      const result = await completeSpOnboarding(draft);
+      const result = await completeSpOnboarding(useSavedHours ? draft : {
+        ...draft, availability: { ...draft.availability, days: [] },
+      });
       if (!result.ok) {
         track("sp_application_submit_failed", { stage: "request" });
         setError(result.problems.join(" "));
@@ -268,7 +248,7 @@ export default function ServiceProviderOnboardingStepPage() {
     } finally {
       setSubmitting(false);
     }
-  }, [draft, termsAccepted, router, queryClient]);
+  }, [draft, termsAccepted, useSavedHours, router, queryClient]);
 
   const Component = STEP_COMPONENTS[currentStep];
 
@@ -302,6 +282,8 @@ export default function ServiceProviderOnboardingStepPage() {
         <StepReview
           draft={shown}
           onEditStep={(step) => void handleEditStep(step)}
+          useSavedHours={useSavedHours}
+          onHoursChange={setUseSavedHours}
           termsAccepted={termsAccepted}
           onTermsChange={setTermsAccepted}
         />

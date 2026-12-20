@@ -140,15 +140,6 @@ export default function AgentApplyPage() {
             )}
 
             {step === 1 && (
-              <div className="space-y-4">
-                <p className="text-xs text-kampmax-text-secondary">PDF, JPEG or PNG, up to 5 MB each.</p>
-                <FilePick label="Government-issued ID" hint="NIN slip, driver's licence, international passport or voter's card." file={a.identity} onChange={(identity) => patch({ identity })} onProblem={setProblem} />
-                <FilePick label="Proof you may rent the property out" hint="A letter from the landlord, or a title deed or C of O." file={a.authority} onChange={(authority) => patch({ authority })} onProblem={setProblem} />
-                <FilePick label="Business registration (optional)" hint="Only if you apply as an agency." file={a.business} onChange={(business) => patch({ business })} onProblem={setProblem} />
-              </div>
-            )}
-
-            {step === 2 && (
               <div className="space-y-4 text-sm">
                 <Review
                   title="You"
@@ -161,15 +152,10 @@ export default function AgentApplyPage() {
                     ["Agency", a.agencyName],
                   ]}
                 />
-                <Review
-                  title="Documents"
-                  onEdit={() => setStep(1)}
-                  rows={[
-                    ["Government ID", a.identity?.name ?? ""],
-                    ["Proof of authority", a.authority?.name ?? ""],
-                    ["Business registration", a.business?.name ?? ""],
-                  ]}
-                />
+                <p className="text-xs text-kampmax-text-secondary">PDF, JPEG or PNG, up to 5 MB each.</p>
+                <FilePick label="Government-issued ID" hint="NIN slip, driver's licence, international passport or voter's card." file={a.identity} onChange={(identity) => patch({ identity })} onProblem={setProblem} />
+                <FilePick label="Proof you may rent the property out" hint="A letter from the landlord, or a title deed or C of O." file={a.authority} onChange={(authority) => patch({ authority })} onProblem={setProblem} />
+                <FilePick label="Business registration (optional)" hint="Only if you apply as an agency." file={a.business} onChange={(business) => patch({ business })} onProblem={setProblem} />
                 <label className="flex items-start gap-2">
                   <input type="checkbox" checked={a.accepted} onChange={(e) => patch({ accepted: e.target.checked })} className="mt-1" />
                   <span>{AGREEMENT_TEXT}</span>

@@ -24,7 +24,7 @@ const features = [
   {
     icon: ShieldCheck,
     title: "Reviewed Profiles",
-    description: "Hire with confidence. Kampmax reviews profiles and verifies where needed.",
+    description: "You can start hiring right away. Employer verification is optional.",
     color: "text-kampmax-blue",
   },
   {
@@ -42,11 +42,8 @@ const features = [
 ];
 
 const introSteps = [
-  { number: 1, title: "Identity", description: "Who are you hiring as?" },
-  { number: 2, title: "Organization", description: "Your business or organization" },
-  { number: 3, title: "Contact & Location", description: "How freelancers reach you" },
-  { number: 4, title: "Hiring Preferences", description: "What you're looking for" },
-  { number: 5, title: "Review & Submit", description: "Submit for review" },
+  { number: 1, title: "Hiring profile", description: "Choose who you hire as and your display name" },
+  { number: 2, title: "Review and create", description: "Check your details and start hiring" },
 ];
 
 export default function EmployerIntroPage() {
@@ -143,7 +140,7 @@ export default function EmployerIntroPage() {
         {/* Onboarding steps */}
         <section className="mb-12 lg:mb-16">
           <h2 className="text-2xl font-bold text-kampmax-text text-center mb-8">
-            5-Step Onboarding
+            Get started in two steps
           </h2>
           <div className="space-y-3">
             {introSteps.map((step) => (

@@ -59,7 +59,7 @@ describe("employer wizard draft", () => {
     expect(completedSteps).toEqual([]);
   });
 
-  it("restores the saved values, step and finished steps", () => {
+  it("keeps earlier employer answers and resets retired steps", () => {
     const original = newEmployerDraft("u1");
     original.currentStep = 3;
     original.clientType = "business";
@@ -69,7 +69,7 @@ describe("employer wizard draft", () => {
     expect(sent.data.completedSteps).toEqual([1, 2]);
 
     const back = employerDraftFromSaved("u1", { ...sent, updatedAt: "2026-10-07T10:00:00Z" });
-    expect(back.draft).toMatchObject({ currentStep: 3, clientType: "business", profile: { displayName: "Ada" } });
+    expect(back.draft).toMatchObject({ currentStep: 1, clientType: "business", profile: { displayName: "Ada" } });
     expect(back.draft.preferences.categories).toEqual(["c1"]);
     expect(back.completedSteps).toEqual([1, 2]);
   });
@@ -79,6 +79,6 @@ describe("employer wizard draft", () => {
     expect(Object.keys(sent.data)).not.toEqual(expect.arrayContaining(["status", "verification", "userId"]));
     const back = employerDraftFromSaved("u1", { currentStep: 99, data: { completedSteps: [0, 3, 7] }, updatedAt: "x" });
     expect(back.draft.currentStep).toBe(1);
-    expect(back.completedSteps).toEqual([3]);
+    expect(back.completedSteps).toEqual([]);
   });
 });

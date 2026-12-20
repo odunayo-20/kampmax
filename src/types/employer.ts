@@ -40,21 +40,21 @@ export const EMPLOYER_ONBOARDING_STEP = {
 
 export type EmployerOnboardingStepId = 1 | 2 | 3 | 4 | 5;
 
-export const EMPLOYER_ONBOARDING_STEPS = 5;
+export const EMPLOYER_ONBOARDING_STEPS = 2;
 
 // ── Step labels & descriptions ──────────────────────────────
 
 export const EMPLOYER_ONBOARDING_STEP_LABELS: Record<EmployerOnboardingStepId, string> = {
-  1: "Identity",
-  2: "Organization",
+  1: "Hiring profile",
+  2: "Review and create",
   3: "Contact",
   4: "Hiring Preferences",
   5: "Review & Submit",
 };
 
 export const EMPLOYER_ONBOARDING_STEP_DESCRIPTIONS: Record<EmployerOnboardingStepId, string> = {
-  1: "Who are you hiring as? Your name and professional profile.",
-  2: "Information about your business or organization.",
+  1: "Choose who you hire as and the name freelancers will see.",
+  2: "Check your details before creating your hiring profile.",
   3: "How should freelancers reach you, and where are you hiring?",
   4: "What kind of freelancers are you looking for?",
   5: "Review everything and submit your profile.",

@@ -3,11 +3,11 @@ import { withoutInlineImages } from "../onboarding-draft";
 import { newSpDraft, spDraftFromSaved, spDraftToSaved } from "../service-provider-onboarding";
 
 describe("service provider wizard draft", () => {
-  it("starts blank, editable, with a working week and no documents", () => {
+  it("starts blank, editable, without default working hours and no documents", () => {
     const { draft, completedSteps } = spDraftFromSaved("u1", null);
     expect(draft).toMatchObject({ userId: "u1", currentStep: 1, status: "IN_PROGRESS" });
     expect(draft.availability.days).toHaveLength(7);
-    expect(draft.availability.days?.[6].isAvailable).toBe(false);
+    expect(draft.availability.days?.some((day) => day.isAvailable)).toBe(false);
     expect(draft.documents).toEqual([]);
     expect(completedSteps).toEqual([]);
   });
@@ -19,11 +19,11 @@ describe("service provider wizard draft", () => {
     original.category = { primaryCategoryId: "beauty", secondaryCategoryIds: [] };
     const sent = spDraftToSaved(original, [1, 2, 3]);
     const back = spDraftFromSaved("u1", { ...sent, updatedAt: "2026-10-07T10:00:00Z" });
-    expect(back.draft.currentStep).toBe(4);
+    expect(back.draft.currentStep).toBe(1);
     expect(back.draft.profile.displayName).toBe("Tola Cuts");
     expect(back.draft.category.primaryCategoryId).toBe("beauty");
     expect(back.draft.availability.days).toHaveLength(7);
-    expect(back.completedSteps).toEqual([1, 2, 3]);
+    expect(back.completedSteps).toEqual([1, 2]);
   });
 
   it("never saves a picture held as inline data, and ignores steps that no longer exist", () => {

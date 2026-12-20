@@ -5,14 +5,6 @@ import { useRouter, useParams } from "next/navigation";
 import { OnboardingLayout } from "@/components/freelancer/OnboardingLayout";
 import { StepProfile } from "@/components/freelancer/StepProfile";
 import { StepSkills } from "@/components/freelancer/StepSkills";
-import { StepExperience } from "@/components/freelancer/StepExperience";
-import { StepEducation } from "@/components/freelancer/StepEducation";
-import { StepCertifications } from "@/components/freelancer/StepCertifications";
-import { StepPortfolio } from "@/components/freelancer/StepPortfolio";
-import { StepRates } from "@/components/freelancer/StepRates";
-import { StepAvailability } from "@/components/freelancer/StepAvailability";
-import { StepPreferences } from "@/components/freelancer/StepPreferences";
-import { StepReview } from "@/components/freelancer/StepReview";
 import { useAuth } from "@/lib/auth-context";
 import { useRequireSignIn } from "@/hooks/use-require-sign-in";
 import { getFriendlyErrorMessage } from "@/lib/error-messages";
@@ -46,27 +38,11 @@ function clearOldBrowserDraft() {
 const STEP_COMPONENTS: Record<number, React.ComponentType<any>> = {
   1: StepProfile,
   2: StepSkills,
-  3: StepExperience,
-  4: StepEducation,
-  5: StepCertifications,
-  6: StepPortfolio,
-  7: StepRates,
-  8: StepAvailability,
-  9: StepPreferences,
-  10: StepReview,
 };
 
 const STEP_VALIDATION: Record<number, (draft: FreelancerOnboardingDraft | null) => boolean> = {
-  1: (d) => !!d?.profile?.headline?.trim() && !!d?.profile?.bio?.trim(),
-  2: (d) => (d?.categories?.length ?? 0) > 0 && (d?.skills?.length ?? 0) > 0,
-  3: (d) => (d?.experience?.length ?? 0) > 0,
-  4: () => true, // education is optional
-  5: () => true, // certifications are optional
-  6: () => true, // portfolio is optional
-  7: () => true, // rates are optional
-  8: (d) => !!d?.availability?.status,
-  9: (d) => (d?.preferences?.workArrangements?.length ?? 0) > 0,
-  10: () => true, // handled in review
+  1: (d) => (d?.profile?.headline?.trim().length ?? 0) >= 2 && (d?.profile?.bio?.trim().length ?? 0) >= 20,
+  2: (d) => !!d?.skills?.some((skill) => skill.trim()),
 };
 
 export default function FreelancerOnboardingStepPage() {
@@ -132,10 +108,12 @@ export default function FreelancerOnboardingStepPage() {
   }, [userId, attempt]);
 
   useEffect(() => {
-    if (!loading && currentStep > FREELANCER_ONBOARDING_STEPS) {
+    if (!loading && draft && currentStep !== 1 && !STEP_VALIDATION[1](draft)) {
+      router.replace("/onboarding/freelancer/1");
+    } else if (!loading && currentStep > FREELANCER_ONBOARDING_STEPS) {
       router.push(`/onboarding/freelancer/${FREELANCER_ONBOARDING_STEPS}`);
     }
-  }, [loading, currentStep, router]);
+  }, [loading, currentStep, router, draft]);
 
   /** Saves what's on screen now; resolves false (and says so) if the server didn't keep it. */
   const flush = useCallback(async (step?: number): Promise<boolean> => {
@@ -226,7 +204,7 @@ export default function FreelancerOnboardingStepPage() {
   );
 
   const handleSubmit = useCallback(async () => {
-    if (!draft) return;
+    if (!draft || !STEP_VALIDATION[1](draft) || !STEP_VALIDATION[2](draft)) return;
     setSubmitting(true);
     setError(null);
     try {
@@ -292,9 +270,6 @@ export default function FreelancerOnboardingStepPage() {
   }
 
   const renderStepContent = () => {
-    if (currentStep === FREELANCER_ONBOARDING_STEPS) {
-      return <StepReview draft={shown} onSubmit={handleSubmit} />;
-    }
     if (!Component) return null;
     return <Component draft={shown} onUpdate={update} />;
   };
@@ -308,7 +283,7 @@ export default function FreelancerOnboardingStepPage() {
       onBack={() => void handleBack()}
       onStepClick={(s) => void handleJump(s)}
       onSubmit={handleSubmit}
-      canSubmit
+      canSubmit={STEP_VALIDATION[1](draft) && STEP_VALIDATION[2](draft)}
       isSaving={saving}
       isSubmitting={submitting}
       nextDisabled={!STEP_VALIDATION[currentStep]?.(draft)}

@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
+import { useAuth } from "@/lib/auth-context";
 import Link from "next/link";
 import {
   ArrowLeft,
@@ -18,6 +19,7 @@ import { cn } from "@/lib/utils";
 import { getFriendlyErrorMessage } from "@/lib/error-messages";
 import {
   useVendorVerification,
+  useVerificationContact,
   useVendorVerificationActions,
 } from "@/hooks/use-verification";
 import {
@@ -53,6 +55,9 @@ const STATUS_BADGE: Record<VerificationDocStatus | "missing", { label: string; c
 export default function VendorVerificationPage() {
   const query = useVendorVerification();
   const actions = useVendorVerificationActions();
+  const {user} = useAuth();
+  const editable = query.data?.status === "unverified" || query.data?.status === "rejected";
+  const contact = useVerificationContact(query.data, editable);
 
   if (query.isPending) {
     return (
@@ -75,7 +80,7 @@ export default function VendorVerificationPage() {
   }
 
   const v = query.data;
-  const editable = v.status === "unverified" || v.status === "rejected";
+
 
   return (
     <div className="space-y-6 max-w-4xl mx-auto">
@@ -96,6 +101,19 @@ export default function VendorVerificationPage() {
       </div>
 
       <StatusCard status={v.status} />
+      {editable && <section className="rounded-2xl border border-kampmax-border bg-white p-6 space-y-4">
+        <h2 className="font-semibold">Seller details</h2>
+        <p className="text-sm">{user?.name} {user?.email}</p>
+        <label className="block text-sm">Phone number
+          <input className="mt-1 w-full rounded-lg border p-3" type="tel" autoComplete="tel" maxLength={20} value={contact.phone} onChange={e=>contact.change({phone:e.target.value})}/>
+        </label>
+        {!contact.phone && user?.phone && <button className="text-sm text-primary-700" onClick={()=>contact.change({phone:user.phone})}>Use my account number ({user.phone})</button>}
+        <label className="block text-sm">Business address
+          <input className="mt-1 w-full rounded-lg border p-3" maxLength={1000} value={contact.address} onChange={e=>contact.change({businessAddress:e.target.value})}/>
+        </label>
+        <p role="status" className="text-sm">{contact.message}</p>
+        {contact.retry && <button onClick={contact.save}>Retry save</button>}
+      </section>}
 
       {editable && (
         <section className="rounded-2xl border border-kampmax-border bg-white p-6 space-y-4">
@@ -173,7 +191,7 @@ export default function VendorVerificationPage() {
           )}
           <Button
             variant="primary"
-            disabled={!v.canSubmit || actions.submit.isPending}
+            disabled={!contact.ready || !v.canSubmit || actions.submit.isPending || actions.changeBusinessType.isPending}
             onClick={() => actions.submit.mutate()}
           >
             {actions.submit.isPending ? "Submitting…" : v.status === "rejected" ? "Resubmit for review" : "Submit for review"}

@@ -2,7 +2,7 @@
 
 import { Suspense, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Store, ShieldCheck, PackageSearch, Wallet, ArrowRight } from "lucide-react";
+import { Store, ArrowRight } from "lucide-react";
 import { Button, Input, Select } from "@/components/ui";
 import { useAuth } from "@/lib/auth-context";
 import { fetchCampuses, joinCampus } from "@/services/campus";
@@ -10,38 +10,11 @@ import { createVendorProfileApi, getVendorDashboardAccessApi } from "@/services/
 import { VENDOR_DASHBOARD_GATE } from "@/types/vendor-dashboard";
 import type { Campus } from "@/types";
 
-const features = [
-  {
-    icon: PackageSearch,
-    title: "List products in minutes",
-    description: "Open your store and start listing products for the Kampmax marketplace.",
-  },
-  {
-    icon: Wallet,
-    title: "Get paid to your wallet",
-    description: "Sales settle to your Kampmax wallet — withdraw whenever you're ready.",
-  },
-  {
-    icon: ShieldCheck,
-    title: "Verify whenever you're ready",
-    description:
-      "Identity and business verification live on your vendor profile — you can start selling first and verify later.",
-  },
-];
-
-/**
- * Vendor onboarding — the explicit activation step for the Vendor
- * capability (POST /vendors). Deliberately a single short form, not a
- * multi-step wizard: CreateVendorDto only requires storeName + campusId,
- * everything else is optional. NIN/BVN/CAC verification is NOT collected
- * here — that lives on the profile at /vendor/verification, decoupled from
- * store creation on the backend (see vendors-kyc module).
- */
 function VendorOnboardingForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const campusParam = searchParams.get("campus");
-  const { status, user } = useAuth();
+  const { status } = useAuth();
 
   const [campuses, setCampuses] = useState<Campus[]>([]);
   const [campusesLoading, setCampusesLoading] = useState(true);
@@ -49,15 +22,6 @@ function VendorOnboardingForm() {
 
   const [storeName, setStoreName] = useState("");
   const [campusId, setCampusId] = useState(campusParam ?? "");
-  const [description, setDescription] = useState("");
-  const [phone, setPhone] = useState("");
-  const [businessAddress, setBusinessAddress] = useState("");
-
-  // Carry over the phone number given at sign-up instead of asking again.
-  useEffect(() => {
-    if (user?.phone) setPhone((current) => current || (user.phone ?? ""));
-  }, [user?.phone]);
-
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -155,9 +119,6 @@ function VendorOnboardingForm() {
     const { error: apiError } = await createVendorProfileApi({
       storeName: storeName.trim(),
       campusId,
-      description: description.trim() || undefined,
-      phone: phone.trim() || undefined,
-      businessAddress: businessAddress.trim() || undefined,
     });
     setSubmitting(false);
 
@@ -176,36 +137,15 @@ function VendorOnboardingForm() {
             <Store className="h-8 w-8 text-primary-600" />
           </div>
           <h1 className="text-2xl lg:text-3xl font-bold text-kampmax-text mb-3">
-            Open Your Store on Kampmax
+            Start selling on Kampmax
           </h1>
           <p className="text-kampmax-text-secondary max-w-lg mx-auto">
-            Set up your vendor store to start selling to the campus community. Your other Kampmax
-            profiles stay exactly as they are.
+            Choose your store name and campus. Add products and finish your profile from your dashboard.
           </p>
-        </div>
-
-        <div className="grid sm:grid-cols-3 gap-4 mb-10">
-          {features.map((f) => (
-            <div key={f.title} className="rounded-xl border border-kampmax-border p-4">
-              <f.icon className="h-5 w-5 text-primary-600 mb-2" aria-hidden />
-              <h3 className="text-sm font-semibold text-kampmax-text">{f.title}</h3>
-              <p className="mt-1 text-xs text-kampmax-text-secondary">{f.description}</p>
-            </div>
-          ))}
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-5 rounded-2xl border border-kampmax-border p-6 lg:p-8">
           <h2 className="text-lg font-semibold text-kampmax-text">Store details</h2>
-          {user && (
-            <p className="text-xs text-kampmax-text-secondary">
-              Creating this store for{" "}
-              <span className="font-medium text-kampmax-text">
-                {user.name || user.email}
-              </span>
-              {user.email ? ` (${user.email})` : ""}. Your account details stay the same.
-            </p>
-          )}
-
           <Input
             label="Store name"
             placeholder="e.g. Campus Gadgets Store"
@@ -228,36 +168,6 @@ function VendorOnboardingForm() {
             ))}
           </Select>
 
-          <div>
-            <label className="block text-sm font-medium text-kampmax-text mb-1.5">
-              Store description <span className="text-kampmax-text-secondary font-normal">(optional)</span>
-            </label>
-            <textarea
-              className="w-full rounded-lg border border-kampmax-border px-3 py-2.5 text-sm text-kampmax-text focus:outline-none focus:ring-2 focus:ring-primary-500"
-              rows={3}
-              maxLength={2000}
-              placeholder="What do you sell? Tell customers what to expect."
-              value={description}
-              onChange={(e) => setDescription(e.target.value)}
-            />
-          </div>
-
-          <Input
-            label="Phone (optional)"
-            placeholder="+2348012345678"
-            value={phone}
-            onChange={(e) => setPhone(e.target.value)}
-            maxLength={20}
-          />
-
-          <Input
-            label="Business address (optional)"
-            placeholder="e.g. 15 Akoka Road, Yaba, Lagos"
-            value={businessAddress}
-            onChange={(e) => setBusinessAddress(e.target.value)}
-            maxLength={1000}
-          />
-
           {error && (
             <p className="text-sm text-error-600" role="alert">{error}</p>
           )}
@@ -266,13 +176,12 @@ function VendorOnboardingForm() {
             <Button type="submit" className="w-full" disabled={submitting}>
               {submitting ? "Creating your store..." : (
                 <span className="inline-flex items-center gap-1.5">
-                  Create My Store <ArrowRight className="h-4 w-4" />
+                  Create my store <ArrowRight className="h-4 w-4" />
                 </span>
               )}
             </Button>
             <p className="mt-3 text-center text-xs text-kampmax-text-secondary">
-              You can verify your identity and business anytime from your vendor profile — it's
-              not required to get started.
+              Add your phone and business address later under Verification.
             </p>
           </div>
         </form>

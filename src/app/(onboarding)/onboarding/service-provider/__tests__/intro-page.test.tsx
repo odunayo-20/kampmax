@@ -36,16 +36,15 @@ describe("service provider start page", () => {
   });
 
   it("lists every onboarding step by its real name", () => {
-    for (const label of Object.values(SP_ONBOARDING_STEP_LABELS)) {
+    for (const label of Object.values(SP_ONBOARDING_STEP_LABELS).slice(0, 2)) {
       // Markup escapes "&" ("Review & Submit").
       expect(html).toContain(label.replace(/&/g, "&amp;"));
     }
   });
 
-  it("marks the optional steps, and only those", () => {
-    expect(SP_OPTIONAL_ONBOARDING_STEPS.length).toBeGreaterThan(0);
-    expect(html.match(/>Optional</g)).toHaveLength(SP_OPTIONAL_ONBOARDING_STEPS.length);
-    expect(html).toContain(`${9 - SP_OPTIONAL_ONBOARDING_STEPS.length} short steps`);
+  it("shows two required steps", () => {
+    expect(SP_OPTIONAL_ONBOARDING_STEPS).toHaveLength(0);
+    expect(html).toContain("2 short steps");
   });
 
   it("explains the money up front: the 8% fee, a worked example, and payment protection", () => {

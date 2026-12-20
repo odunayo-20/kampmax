@@ -21,9 +21,7 @@ interface OnboardingProgressProps {
 
 const STEP_GROUPS = [
   { label: "Profile & Skills", steps: [1, 2] as FreelancerOnboardingStepId[] },
-  { label: "Background", steps: [3, 4, 5] as FreelancerOnboardingStepId[] },
-  { label: "Work Setup", steps: [6, 7, 8] as FreelancerOnboardingStepId[] },
-  { label: "Review", steps: [9, 10] as FreelancerOnboardingStepId[] },
+
 ];
 
 const BLOCKING_STATUSES: FreelancerOnboardingStatus[] = ["PENDING_REVIEW", "APPROVED", "REJECTED", "SUSPENDED"];
@@ -133,7 +131,7 @@ export function OnboardingStepIndicator({
   completedSteps?: FreelancerOnboardingStepId[];
   onStepClick?: (step: FreelancerOnboardingStepId) => void;
 }) {
-  const allSteps: FreelancerOnboardingStepId[] = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
+  const allSteps: FreelancerOnboardingStepId[] = [1, 2];
 
   return (
     <div className="hidden md:flex items-center gap-1 overflow-x-auto pb-2 px-2 -mx-2" role="navigation" aria-label="Onboarding steps">

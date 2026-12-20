@@ -129,13 +129,21 @@ export default function FreelancerVerificationPage() {
             <Button
               variant="primary"
               className="shrink-0 w-full sm:w-auto"
-              disabled={request.isPending}
+              disabled={request.isPending || !query.data.profileReady}
               onClick={() => request.mutate()}
             >
               {request.isPending ? "Sending…" : status === "rejected" ? "Ask for another review" : "Request verification"}
             </Button>
           )}
         </div>
+
+        {canRequest && (
+          <Link href="/freelancer/profile" className="mt-4 block text-sm font-semibold text-kampmax-blue hover:underline">
+            {query.data.profileReady
+              ? "Review your profile before sending"
+              : "Add a professional title, a bio of at least 20 characters and one skill to request review"}
+          </Link>
+        )}
 
         {request.isError && (
           <p role="alert" className="mt-4 text-xs text-red-600">

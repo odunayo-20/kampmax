@@ -426,20 +426,6 @@ export async function saveProfileSections(
  */
 export function computeFlCompletion(draft: FreelancerOnboardingDraft | null): number {
   if (!draft) return 0;
-  let filled = 0;
-  const total = 10; // 10 sections
-
-  if (draft.profile.headline?.trim() && draft.profile.bio?.trim()) filled++;
-  if (draft.categories.length > 0 && draft.skills.length > 0) filled++;
-  if (draft.experience.length > 0) filled++;
-  if (draft.education.length > 0) filled++;
-  if (draft.certifications.length > 0) filled++;
-  if (draft.portfolio.length > 0) filled++;
-  if (draft.rates.hourlyRate || draft.rates.projectRate) filled++;
-  if (draft.availability.status) filled++;
-  if (draft.preferences.workArrangements.length > 0) filled++;
-  // review is always "available" once you reach it
-  filled++;
-
-  return Math.round((filled / total) * 100);
+  const profile = (draft.profile.headline?.trim().length ?? 0) >= 2 && (draft.profile.bio?.trim().length ?? 0) >= 20;
+  return (profile ? 50 : 0) + (draft.skills.some((skill) => skill.trim()) ? 50 : 0);
 }

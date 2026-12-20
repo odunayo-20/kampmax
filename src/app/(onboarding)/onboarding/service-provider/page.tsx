@@ -79,12 +79,9 @@ const BENEFITS = [
   },
 ];
 
-// The nine onboarding steps, grouped the way someone thinks about them. Names and
-// descriptions come from the steps themselves, so this can't drift from the flow.
 const PHASES: { title: string; blurb: string; steps: ServiceProviderOnboardingStepId[] }[] = [
-  { title: "About you", blurb: "Who you are and what you do.", steps: [1, 2, 3] },
-  { title: "What you offer", blurb: "Your services, where, and when.", steps: [4, 5, 6] },
-  { title: "Finishing touches", blurb: "Stand out, then send it in.", steps: [7, 8, 9] },
+  { title: "Set up your profile", blurb: "Start with your name and campus.", steps: [1] },
+  { title: "Send for review", blurb: "Add services, prices, photos and hours from your dashboard while you wait.", steps: [2] },
 ];
 
 // An example the fee line works through, so "8%" becomes a real amount.
@@ -157,7 +154,7 @@ export default function ServiceProviderIntroPage() {
           <h2 id="why-heading" className="text-2xl font-bold text-kampmax-text text-center mb-8">
             Why list your services on Kampmax
           </h2>
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-2">
             {BENEFITS.map((benefit) => (
               <div
                 key={benefit.title}
@@ -179,7 +176,7 @@ export default function ServiceProviderIntroPage() {
             How it works
           </h2>
           <p className="text-center text-kampmax-text-secondary mb-8 max-w-2xl mx-auto">
-            {REQUIRED_COUNT} short steps and {OPTIONAL_COUNT} optional ones. Your progress saves
+            {REQUIRED_COUNT} short steps. Your progress saves
             automatically, so you can finish whenever suits you.
           </p>
           <ol className="grid gap-4 lg:grid-cols-3">

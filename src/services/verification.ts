@@ -33,6 +33,8 @@ export interface RequiredDocument {
 }
 
 export interface VendorVerification {
+  phone?: string | null;
+  businessAddress?: string | null;
   status: KycStatus;
   businessType: VendorBusinessType;
   required: RequiredDocument[];
@@ -44,6 +46,7 @@ export interface VendorVerification {
 }
 
 export interface FreelancerVerification {
+  profileReady: boolean;
   status: KycStatus;
 }
 
@@ -72,6 +75,8 @@ interface BackendDocument {
   submittedAt: string;
 }
 interface BackendProfile {
+  phone?: string | null;
+  businessAddress?: string | null;
   profile: { businessType: VendorBusinessType };
 }
 
@@ -133,6 +138,8 @@ export async function fetchVendorVerification(): Promise<VendorVerification> {
 
   return {
     status: state,
+    phone: profile.data.phone,
+    businessAddress: profile.data.businessAddress,
     businessType: profile.data.profile.businessType,
     required,
     documents: newestFirst,
@@ -153,6 +160,11 @@ export async function uploadVendorDocument(type: string, file: File): Promise<vo
 }
 
 /** Which documents are needed depends on the business type, so changing it changes the list. */
+export async function saveVendorContact(contact: { phone: string; businessAddress: string }) {
+  const { error } = await apiClient.patch("/vendors/me", contact);
+  if (error) throw fail(error, "Could not save your contact details.");
+}
+
 export async function setVendorBusinessType(businessType: VendorBusinessType): Promise<void> {
   const { error } = await apiClient.patch<{ businessType: VendorBusinessType }, unknown>(
     "/vendors/me/profile",
@@ -185,9 +197,13 @@ function freelancerStatusFrom(raw: string): KycStatus {
 
 /** The freelancer's real verification state. */
 export async function fetchFreelancerVerification(): Promise<FreelancerVerification> {
-  const { data, error } = await apiClient.get<{ verificationStatus: string }>("/freelancers/me");
+  const { data, error } = await apiClient.get<{ verificationStatus: string; professionalTitle?: string | null; bio?: string | null; skills?: unknown[] }>("/freelancers/me");
   if (error || !data) throw fail(error, "Could not load your verification status.");
-  return { status: freelancerStatusFrom(data.verificationStatus ?? "") };
+  return {
+    status: freelancerStatusFrom(data.verificationStatus ?? ""),
+    profileReady: (data.professionalTitle?.trim().length ?? 0) >= 2 &&
+      (data.bio?.trim().length ?? 0) >= 20 && (data.skills?.length ?? 0) > 0,
+  };
 }
 
 /** Asks for a review of the freelancer profile. */

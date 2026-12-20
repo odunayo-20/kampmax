@@ -118,7 +118,7 @@ export function EmployerOnboardingLayout({
                   Continue
                   <ChevronRight className="h-4 w-4 ml-2" />
                 </Button>
-              ) : currentStep === 5 ? (
+              ) : currentStep === EMPLOYER_ONBOARDING_STEPS ? (
                 <>
                   <Button variant="outline" onClick={onBack} className="w-full sm:w-auto">
                     <ChevronRight className="h-4 w-4 mr-2 rotate-180" />
@@ -131,7 +131,7 @@ export function EmployerOnboardingLayout({
                     disabled={isSubmitting || !canSubmit}
                     className="w-full sm:w-auto"
                   >
-                    {isSubmitting ? "Submitting..." : "Submit Profile"}
+                    {isSubmitting ? "Submitting..." : "Create hiring profile"}
                   </Button>
                 </>
               ) : (

@@ -34,6 +34,7 @@ const service = (name: string) => ({
 
 const draft = (over: Record<string, unknown> = {}) =>
   ({
+    location: { primaryCampusId: "11111111-1111-4111-8111-111111111111" },
     provider: { displayName: "Chi Styles" },
     profile: { displayName: "Chi Styles", description: "Braids" },
     category: { primaryCategoryId: "cat-1" },
@@ -58,12 +59,18 @@ describe("validateSpDraft", () => {
   it("asks for what is missing", () => {
     expect(validateSpDraft(draft({ profile: {}, provider: {} }))).toBe("Add a display name.");
     expect(validateSpDraft(draft({ category: {} }))).toMatch(/category/);
-    expect(validateSpDraft(draft({ services: [] }))).toMatch(/service/);
+    expect(validateSpDraft(draft({ services: [], category: {} }))).toBeNull();
     expect(validateSpDraft(draft())).toBeNull();
   });
 });
 
 describe("completeSpOnboarding", () => {
+  it("creates a profile without publishing services or default hours", async () => {
+    expect(await completeSpOnboarding(draft({ services: [], category: {}, availability: { days: [] } }))).toEqual({ ok: true, problems: [] });
+    expect(get).not.toHaveBeenCalled();
+    expect(saveAvailability).not.toHaveBeenCalled();
+  });
+
   it("saves the profile, every service and the weekly schedule", async () => {
     const result = await completeSpOnboarding(draft());
 
@@ -80,7 +87,7 @@ describe("completeSpOnboarding", () => {
   });
 
   it("does not start when the draft is incomplete", async () => {
-    const result = await completeSpOnboarding(draft({ services: [] }));
+    const result = await completeSpOnboarding(draft({ location: {} }));
     expect(result.ok).toBe(false);
     expect(post).not.toHaveBeenCalled();
   });
@@ -155,11 +162,10 @@ describe("completeSpOnboarding", () => {
       );
     });
 
-    it("sends no campus when the draft only has an old short name like 'rugipo'", async () => {
+    it("requires a fresh selection when the draft only has an old short name like 'rugipo'", async () => {
       await completeSpOnboarding(draft({ location: { primaryCampusId: "rugipo", additionalCampusIds: [] } }));
 
-      const body = post.mock.calls[0][1] as { primaryCampusId?: string };
-      expect(body.primaryCampusId).toBeUndefined();
+      expect(post).not.toHaveBeenCalled();
     });
 
     it("saves them on the existing profile when it was already created", async () => {

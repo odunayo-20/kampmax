@@ -1,10 +1,12 @@
 "use client";
 
+import { useCallback, useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/lib/auth-context";
 import {
   fetchFreelancerVerification,
   fetchVendorVerification,
+  saveVendorContact,
   requestFreelancerVerification,
   setVendorBusinessType,
   submitVendorVerification,
@@ -25,6 +27,38 @@ export function useVendorVerification() {
     staleTime: 30_000,
     retry: false,
   });
+}
+
+type Contact = { phone?: string | null; businessAddress?: string | null };
+
+export function useVerificationContact(profile: Contact | undefined, editable: boolean) {
+  const client = useQueryClient();
+  const [draft, setDraft] = useState<Contact>({});
+  const phone = draft.phone ?? profile?.phone ?? "";
+  const address = draft.businessAddress ?? profile?.businessAddress ?? "";
+  const validPhone = /^(?:0|\+?234)[789][01]\d{8}$/.test(phone.replace(/[\s-]/g, ""));
+  const valid = validPhone && !!address.trim();
+  const dirty = phone.trim() !== (profile?.phone ?? "") || address.trim() !== (profile?.businessAddress ?? "");
+  const {mutate, isPending, isError, error, reset} = useMutation({
+    mutationFn: saveVendorContact,
+    onSuccess: async () => {
+      await client.invalidateQueries({queryKey: VENDOR_KEY});
+      void client.invalidateQueries({queryKey: ["vendor"]});
+    }
+  });
+  const save = useCallback(() => mutate({phone: phone.trim(),businessAddress: address.trim()}), [phone, address, mutate]);
+  useEffect(() => {
+    if (!editable || !valid || !dirty || isPending || isError) return;
+    const timer = setTimeout(save, 900);
+    return () => clearTimeout(timer);
+  }, [editable, valid, dirty, isPending, isError, save]);
+  function change(value: Contact) {
+    if (isError) reset();
+    setDraft(old => ({...old,...value}));
+  }
+  return {phone, address, change, save, ready:valid && !dirty && !isPending,
+    message: error?.message || (isPending ? "Saving details..." : !validPhone ? "Enter a Nigerian phone number, e.g. 0803 123 4567." : !address.trim() ? "Enter your business address." : dirty ? "Changes will save automatically." : "Contact details saved."),
+    retry: isError && valid};
 }
 
 export function useVendorVerificationActions() {

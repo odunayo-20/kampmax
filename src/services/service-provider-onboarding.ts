@@ -47,17 +47,7 @@ export function newSpDraft(userId: string): ServiceProviderOnboardingDraft {
       serviceRadiusKm: 10,
     },
     availability: {
-      days: DAY_LABELS.map((label, dayIndex) =>
-        dayIndex === 6
-          ? { dayIndex, label, isAvailable: false }
-          : {
-              dayIndex,
-              label,
-              isAvailable: true,
-              openTime: dayIndex === 5 ? "10:00" : "09:00",
-              closeTime: dayIndex === 5 ? "16:00" : "18:00",
-            }
-      ),
+      days: DAY_LABELS.map((label, dayIndex) => ({ label, dayIndex, isAvailable: false })),
       appointmentBufferMinutes: 15,
       minAdvanceNoticeHours: 2,
       maxAdvanceBookingDays: 30,

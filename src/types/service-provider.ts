@@ -42,7 +42,7 @@ export const SERVICE_PROVIDER_ONBOARDING_STEP = {
 
 export type ServiceProviderOnboardingStepId = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9;
 
-export const SERVICE_PROVIDER_ONBOARDING_STEPS = 9;
+export const SERVICE_PROVIDER_ONBOARDING_STEPS = 2;
 
 // ── Document status (single source of truth) ─────────────────
 
@@ -396,11 +396,11 @@ export interface ServiceProviderPortfolioItem {
  * Steps a provider can skip: the application can be submitted without them (see
  * `isApplicationComplete`). Shown as "Optional" so people don't read them as hurdles.
  */
-export const SP_OPTIONAL_ONBOARDING_STEPS: readonly ServiceProviderOnboardingStepId[] = [7, 8];
+export const SP_OPTIONAL_ONBOARDING_STEPS: readonly ServiceProviderOnboardingStepId[] = [];
 
 export const SP_ONBOARDING_STEP_LABELS: Record<ServiceProviderOnboardingStepId, string> = {
-  1: "Provider Type",
-  2: "Profile",
+  1: "Provider profile",
+  2: "Review & submit",
   3: "Categories",
   4: "Services",
   5: "Location",
@@ -412,7 +412,7 @@ export const SP_ONBOARDING_STEP_LABELS: Record<ServiceProviderOnboardingStepId, 
 
 export const SP_ONBOARDING_STEP_DESCRIPTIONS: Record<ServiceProviderOnboardingStepId, string> = {
   1: "How do you operate — as an individual, business, or team?",
-  2: "Your display name, bio, and what makes your service unique.",
+  2: "Check your details and accept the provider terms.",
   3: "Choose the service categories you offer.",
   4: "Add individual services with pricing and duration.",
   5: "Define where you operate — campus, city, or online.",

@@ -76,7 +76,9 @@ describe("applying to be an agent", () => {
     expect(agentStepProblem(0, { ...a, phone: "12" })).toMatch(/phone number/);
     expect(agentStepProblem(1, a)).toMatch(/government ID/);
     expect(agentStepProblem(1, { ...a, identity: file("id.pdf") })).toMatch(/proof you may rent/);
-    expect(agentStepProblem(2, a)).toMatch(/agreement/);
+    const ready = { ...a, identity: file("id.pdf"), authority: file("letter.pdf") };
+    expect(agentStepProblem(1, ready)).toMatch(/agreement/);
+    expect(agentStepProblem(1, { ...ready, accepted: true })).toBeNull();
   });
 
   it("refuses files the backend refuses, and sends each document under its type", () => {

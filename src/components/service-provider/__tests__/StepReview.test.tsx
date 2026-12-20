@@ -21,7 +21,7 @@ const completeDraft = {
       status: "draft",
     },
   ],
-  location: { primaryCampusId: "campus-1" },
+  location: { primaryCampusId: "11111111-1111-4111-8111-111111111111" },
   availability: { days: [{ dayIndex: 0, isAvailable: true }] },
 } as unknown as ServiceProviderOnboardingDraft;
 
@@ -30,21 +30,34 @@ describe("isApplicationComplete", () => {
     expect(isApplicationComplete(completeDraft)).toBe(true);
   });
 
+  it("allows a profile without a service or schedule", () => {
+    expect(isApplicationComplete({ ...completeDraft, services: [], availability: { ...completeDraft.availability, days: [] } })).toBe(true);
+  });
+
   it("is false without a draft", () => {
     expect(isApplicationComplete(null)).toBe(false);
   });
 
   it.each([
-    ["a provider type", { provider: { displayName: "Ada Repairs" } }],
-    ["a service", { services: [] }],
+    ["a display name", { profile: { displayName: " " } }],
     ["a campus", { location: {} }],
-    ["an available day", { availability: { days: [{ dayIndex: 0, isAvailable: false }] } }],
   ])("is false without %s", (_label, patch) => {
     expect(isApplicationComplete({ ...completeDraft, ...patch } as ServiceProviderOnboardingDraft)).toBe(false);
   });
 });
 
 describe("StepReview agreement", () => {
+  it("leaves saved hours off until the provider chooses them", () => {
+    const onHoursChange = vi.fn();
+    const day = { dayIndex: 0, label: "Monday", isAvailable: true, openTime: "09:00", closeTime: "16:00" };
+    const draft = { ...completeDraft, availability: { ...completeDraft.availability, days: [day] } };
+    render(<StepReview draft={draft} onEditStep={() => {}} termsAccepted={false} onTermsChange={() => {}} onHoursChange={onHoursChange} />);
+    const hours = screen.getByRole("checkbox", { name: /use saved hours/i }) as HTMLInputElement;
+    expect(hours.checked).toBe(false);
+    fireEvent.click(hours);
+    expect(onHoursChange).toHaveBeenCalledWith(true);
+  });
+
   it("asks for a single agreement and reports changes to it", () => {
     const onTermsChange = vi.fn();
     render(

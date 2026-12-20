@@ -38,7 +38,7 @@ export const FREELANCER_ONBOARDING_STEP = {
 
 export type FreelancerOnboardingStepId = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10;
 
-export const FREELANCER_ONBOARDING_STEPS = 10;
+export const FREELANCER_ONBOARDING_STEPS = 2;
 
 // ── Step labels & descriptions ──────────────────────────────
 
@@ -56,7 +56,7 @@ export const FL_ONBOARDING_STEP_LABELS: Record<FreelancerOnboardingStepId, strin
 };
 
 export const FL_ONBOARDING_STEP_DESCRIPTIONS: Record<FreelancerOnboardingStepId, string> = {
-  1: "Your professional headline, bio and photo.",
+  1: "Your professional title and a short bio.",
   2: "What work do you do and which skills do you have?",
   3: "Show clients what you've done before.",
   4: "Your educational background (optional).",

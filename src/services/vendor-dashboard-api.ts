@@ -239,7 +239,7 @@ export function buildStoreHealth(profile: VendorProfile, activeProducts: number)
     {
       id: "contact",
       label: "Contact details",
-      href: "/vendor/store",
+      href: "/vendor/verification",
       complete: Boolean(profile.phone && profile.businessAddress),
       detail: "Add a phone number and business address.",
     },

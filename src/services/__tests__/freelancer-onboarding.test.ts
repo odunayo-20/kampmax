@@ -25,17 +25,17 @@ describe("freelancer wizard draft", () => {
     expect(completedSteps).toEqual([]);
   });
 
-  it("restores the saved values, step and finished steps", () => {
+  it("keeps older draft values and drops retired steps", () => {
     const original = newFlDraft("u1");
     original.currentStep = 6;
     original.skills = ["Figma"];
     original.profile = { headline: "Designer", bio: "Hi", remoteAvailable: true };
     const sent = flDraftToSaved(original, [1, 2, 3, 3]);
-    expect(sent.data.completedSteps).toEqual([1, 2, 3]);
+    expect(sent.data.completedSteps).toEqual([1, 2]);
 
     const back = flDraftFromSaved("u1", { ...sent, updatedAt: "2026-10-07T10:00:00Z" });
-    expect(back.draft).toMatchObject({ currentStep: 6, skills: ["Figma"], profile: { headline: "Designer" } });
-    expect(back.completedSteps).toEqual([1, 2, 3]);
+    expect(back.draft).toMatchObject({ currentStep: 1, skills: ["Figma"], profile: { headline: "Designer" } });
+    expect(back.completedSteps).toEqual([1, 2]);
   });
 
   it("never saves a picture held as inline data, nor status or verification", () => {

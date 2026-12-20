@@ -21,9 +21,6 @@ interface EmployerOnboardingProgressProps {
 
 const STEP_GROUPS: { label: string; steps: EmployerOnboardingStepId[] }[] = [
   { label: "Your Profile", steps: [1, 2] },
-  { label: "Contact", steps: [3] },
-  { label: "Hiring", steps: [4] },
-  { label: "Review", steps: [5] },
 ];
 
 const BLOCKING_STATUSES: EmployerOnboardingStatus[] = ["PENDING_REVIEW", "APPROVED", "REJECTED", "SUSPENDED"];
@@ -138,7 +135,7 @@ export function EmployerStepIndicator({
   completedSteps?: EmployerOnboardingStepId[];
   onStepClick?: (step: EmployerOnboardingStepId) => void;
 }) {
-  const allSteps: EmployerOnboardingStepId[] = [1, 2, 3, 4, 5];
+  const allSteps: EmployerOnboardingStepId[] = [1, 2];
 
   return (
     <div

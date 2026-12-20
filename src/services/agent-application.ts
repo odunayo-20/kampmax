@@ -121,7 +121,7 @@ export function showsPendingApplication(kind: AgentDashboardGateKind, pathname: 
   return isWaitingForReview(kind) && (pathname === "/agent" || opensAfterApproval(pathname));
 }
 
-// ---------- applying (the same three steps as the mobile app's agent-setup) ----------
+// ---------- applying (contact details, then documents and agreement) ----------
 
 export interface AgentAnswers {
   fullName: string;
@@ -138,8 +138,7 @@ export interface AgentAnswers {
 
 export const AGENT_STEPS = [
   { label: "About you", description: "Your contact details and the campus area you work in." },
-  { label: "Verification documents", description: "Students trust verified agents. Files are seen only by the Kampmax review team." },
-  { label: "Review and apply", description: "Check your answers and accept the agent agreement." },
+  { label: "Documents and agreement", description: "Students trust verified agents. Files are seen only by the Kampmax review team." },
 ];
 
 export const AGREEMENT_TEXT =
@@ -188,8 +187,6 @@ export function agentStepProblem(step: number, a: AgentAnswers): string | null {
     case 1:
       if (!a.identity) return "Add a government ID. A NIN slip, driver's licence, passport or voter's card is fine.";
       if (!a.authority) return "Add proof you may rent the property out: a letter from the landlord, a title deed or a C of O.";
-      return null;
-    case 2:
       return a.accepted ? null : "Accept the agent agreement to apply.";
     default:
       return null;

@@ -75,11 +75,10 @@ export interface SpOnboardingResult {
 
 /** The minimum a provider needs before they can go live; null when the draft is ready. */
 export function validateSpDraft(draft: ServiceProviderOnboardingDraft): string | null {
-  if (!(draft.profile?.displayName || draft.provider?.displayName)?.trim()) {
-    return "Add a display name.";
-  }
-  if (!draft.category?.primaryCategoryId) return "Choose a primary service category.";
-  if (!draft.services || draft.services.length === 0) return "Add at least one service.";
+  const name = draft.profile?.displayName?.trim() ?? "";
+  if (name.length < 2 || name.length > 150) return "Add a display name.";
+  if (!campusIdOrUndefined(draft.location?.primaryCampusId)) return "Choose a campus.";
+  if (draft.services?.length && !draft.category?.primaryCategoryId) return "Choose a primary service category.";
   return null;
 }
 
@@ -116,28 +115,30 @@ export async function completeSpOnboarding(
     }
   }
 
-  const existing = await apiClient.get<Array<{ title: string }>>("/service-provider/services/me");
-  if (existing.error || !existing.data) {
-    problems.push("We couldn't check which services you already have, so none were added. Try again.");
-  } else {
-    const saved = new Set(existing.data.map((svc) => svc.title.trim().toLowerCase()));
-    for (const svc of draft.services) {
-      if (saved.has(svc.name.trim().toLowerCase())) continue;
-      const res = await addSpDashboardServiceLive({
-        name: svc.name,
-        description: svc.description,
-        categoryId: svc.categoryId || draft.category.primaryCategoryId || "",
-        pricingModel: svc.pricingModel,
-        price: svc.price,
-        priceMax: svc.priceMax,
-        durationMinutes: svc.durationMinutes,
-        locationType: svc.locationType,
-        images: svc.images,
-        coverMediaId: svc.coverMediaId,
-        galleryMediaIds: svc.gallery?.map((g) => g.mediaId),
-        status: svc.status,
-      });
-      if (!res.ok) problems.push(`"${svc.name}" wasn't saved: ${res.error ?? "unknown error"}`);
+  if (draft.services?.length) {
+    const existing = await apiClient.get<Array<{ title: string }>>("/service-provider/services/me");
+    if (existing.error || !existing.data) {
+      problems.push("We couldn't check which services you already have, so none were added. Try again.");
+    } else {
+      const saved = new Set(existing.data.map((svc) => svc.title.trim().toLowerCase()));
+      for (const svc of draft.services) {
+        if (saved.has(svc.name.trim().toLowerCase())) continue;
+        const res = await addSpDashboardServiceLive({
+          name: svc.name,
+          description: svc.description,
+          categoryId: svc.categoryId || draft.category.primaryCategoryId || "",
+          pricingModel: svc.pricingModel,
+          price: svc.price,
+          priceMax: svc.priceMax,
+          durationMinutes: svc.durationMinutes,
+          locationType: svc.locationType,
+          images: svc.images,
+          coverMediaId: svc.coverMediaId,
+          galleryMediaIds: svc.gallery?.map((g) => g.mediaId),
+          status: svc.status,
+        });
+        if (!res.ok) problems.push(`"${svc.name}" wasn't saved: ${res.error ?? "unknown error"}`);
+      }
     }
   }
 

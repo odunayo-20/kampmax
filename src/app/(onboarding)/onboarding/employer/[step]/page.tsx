@@ -4,9 +4,6 @@ import { useEffect, useRef, useState, useCallback } from "react";
 import { useRouter, useParams } from "next/navigation";
 import { EmployerOnboardingLayout } from "@/components/employer/EmployerOnboardingLayout";
 import { StepIdentity } from "@/components/employer/StepIdentity";
-import { StepOrganization } from "@/components/employer/StepOrganization";
-import { StepContact } from "@/components/employer/StepContact";
-import { StepPreferences } from "@/components/employer/StepPreferences";
 import { StepReview } from "@/components/employer/StepReview";
 import { useAuth } from "@/lib/auth-context";
 import { useRequireSignIn } from "@/hooks/use-require-sign-in";
@@ -16,7 +13,6 @@ import { employerDraftFromSaved, employerDraftToSaved } from "@/services/employe
 import type { EmployerSavedData } from "@/services/employer-onboarding";
 import { discardOnboardingDraft, loadOnboardingDraft, saveOnboardingDraft } from "@/services/onboarding-draft";
 import { EMPLOYER_ONBOARDING_STEPS } from "@/types/employer";
-import { isOrganizationLikeClientType } from "@/config/employer";
 import type { EmployerOnboardingDraft, EmployerOnboardingStepId } from "@/types/employer";
 
 /** How long to wait after the last keystroke before saving progress. */
@@ -32,25 +28,10 @@ function clearOldBrowserDraft() {
   }
 }
 
-const STEP_COMPONENTS: Record<number, React.ComponentType<any>> = {
-  1: StepIdentity,
-  2: StepOrganization,
-  3: StepContact,
-  4: StepPreferences,
-  5: StepReview,
-};
-
-const STEP_VALIDATION: Record<number, (draft: EmployerOnboardingDraft | null) => boolean> = {
-  1: (d) => !!d?.clientType && !!d?.profile?.displayName?.trim() && !!d?.profile?.headline?.trim(),
-  2: (d) =>
-    // Organization step: required only for org-like client types, otherwise always valid.
-    isOrganizationLikeClientType(d?.clientType ?? "")
-      ? !!d?.organization?.name?.trim() && !!d?.organization?.businessType?.trim()
-      : true,
-  3: (d) => !!d?.contact?.email?.trim() && !!d?.contact?.phone?.trim(),
-  4: (d) => (d?.preferences?.categories?.length ?? 0) > 0,
-  5: () => true, // handled in review
-};
+function readyToHire(draft: EmployerOnboardingDraft | null) {
+  const length = draft?.profile?.displayName?.trim().length ?? 0;
+  return !!draft?.clientType && length >= 2 && length <= 150;
+}
 
 export default function EmployerOnboardingStepPage() {
   const router = useRouter();
@@ -109,10 +90,10 @@ export default function EmployerOnboardingStepPage() {
   const shown = draft ? { ...draft, currentStep } : null;
 
   useEffect(() => {
-    if (!loading && currentStep > EMPLOYER_ONBOARDING_STEPS) {
-      router.push(`/onboarding/employer/${EMPLOYER_ONBOARDING_STEPS}`);
+    if (!loading && draft && currentStep !== 1 && (currentStep !== EMPLOYER_ONBOARDING_STEPS || !readyToHire(draft))) {
+      router.replace("/onboarding/employer/1");
     }
-  }, [loading, currentStep, router]);
+  }, [loading, currentStep, router, draft]);
 
   /** Saves what's on screen now; resolves false (and says so) if the server didn't keep it. */
   const flush = useCallback(async (step?: EmployerOnboardingStepId): Promise<boolean> => {
@@ -171,7 +152,7 @@ export default function EmployerOnboardingStepPage() {
 
   const handleNext = useCallback(async () => {
     if (!draft) return;
-    if (!(STEP_VALIDATION[currentStep]?.(draft) ?? false)) {
+    if (!readyToHire(draft)) {
       setError("Please complete all required fields before continuing");
       return;
     }
@@ -201,7 +182,7 @@ export default function EmployerOnboardingStepPage() {
   );
 
   const handleSubmit = useCallback(async () => {
-    if (!draft) return;
+    if (!draft || !readyToHire(draft)) return;
     setSubmitting(true);
     setError(null);
     try {
@@ -226,7 +207,6 @@ export default function EmployerOnboardingStepPage() {
     }
   }, [draft, router]);
 
-  const Component = STEP_COMPONENTS[currentStep];
 
   if (loading) {
     return (
@@ -250,18 +230,15 @@ export default function EmployerOnboardingStepPage() {
   }
 
   const renderStepContent = () => {
-    if (currentStep === 5) {
+    if (currentStep === EMPLOYER_ONBOARDING_STEPS) {
       return (
         <StepReview
           draft={shown}
-          onSubmit={handleSubmit}
-          isSubmitting={submitting}
           onEditStep={(step: number) => void handleEditStep(step)}
         />
       );
     }
-    if (!Component) return null;
-    return <Component draft={shown} onUpdate={update} />;
+    return <StepIdentity draft={shown} onUpdate={update} />;
   };
 
   return (
@@ -273,10 +250,10 @@ export default function EmployerOnboardingStepPage() {
       onBack={() => void handleBack()}
       onStepClick={(s) => void handleEditStep(s)}
       onSubmit={handleSubmit}
-      canSubmit
+      canSubmit={readyToHire(draft)}
       isSaving={saving}
       isSubmitting={submitting}
-      nextDisabled={!STEP_VALIDATION[currentStep]?.(draft)}
+      nextDisabled={!readyToHire(draft)}
       showSaveDraft={currentStep < EMPLOYER_ONBOARDING_STEPS}
     >
       {error && (
