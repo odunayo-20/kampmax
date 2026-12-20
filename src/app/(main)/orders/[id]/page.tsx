@@ -425,6 +425,12 @@ export default function OrderDetailPage({
           }
         />
 
+        {displayOrder.payOnDelivery && displayOrder.paymentStatus === "pending" && currentStatus !== "cancelled" && (
+          <p className="rounded-xl bg-kampmax-blue/10 p-4 text-sm">
+            <strong>Pay on Delivery</strong> Pay through Kampmax before collecting this order.
+            Payment is due within 48 hours of placing the order. Do not give cash to the seller or rider.
+          </p>
+        )}
         {/* Shipments, and the questions that hold up payment */}
         {shipmentOrderId && <ShipmentsCard orderId={shipmentOrderId} data={shipments} />}
         {shipmentOrderId &&

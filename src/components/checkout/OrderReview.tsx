@@ -71,11 +71,7 @@ export function OrderReview({
               {address.contactName} · {address.contactPhone}
             </p>
           </div>
-        ) : (
-          <p className="text-kampmax-warning text-xs">
-            No delivery address selected yet.
-          </p>
-        )}
+        ) : null}
 
         <div>
           <p className="text-xs font-semibold text-kampmax-text-secondary uppercase tracking-wide mb-1">

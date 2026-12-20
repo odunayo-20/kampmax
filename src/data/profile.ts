@@ -5,7 +5,7 @@ export const faqItems = [
     id: "faq1",
     question: "How do I place an order?",
     answer:
-      "Browse the marketplace, add items to your cart and go to checkout. You can pay with Paystack, bank transfer, your Kampmax wallet, or cash on delivery for campus pickups.",
+      "Browse the marketplace, add items to your cart and go to checkout. You can pay with Paystack, bank transfer, your Kampmax wallet, or Pay on Delivery through Paystack or your wallet at pickup or at your door.",
   },
   {
     id: "faq2",
@@ -35,7 +35,7 @@ export const faqItems = [
     id: "faq6",
     question: "What payment methods are supported?",
     answer:
-      "Paystack (cards, bank transfer and USSD), your Kampmax wallet, and cash on delivery for campus pickups. Kampmax never stores your card details.",
+      "Paystack (cards, bank transfer and USSD), your Kampmax wallet, and Pay on Delivery through Paystack or your wallet at pickup or at your door. Kampmax never stores your card details.",
   },
   {
     id: "faq7",

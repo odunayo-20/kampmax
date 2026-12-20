@@ -303,6 +303,7 @@ export interface OrderItem {
 }
 
 export interface Order {
+  payOnDelivery?: boolean;
   id: string;
   /** Backend UUID; `id` holds the human-readable order number when available. */
   backendId?: string;

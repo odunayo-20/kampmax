@@ -7,13 +7,13 @@ import { PageContainer } from "@/components/layout/PageContainer";
 import { useCart } from "@/lib/cart-context";
 import { getRefusalMessage } from "@/lib/error-messages";
 import { verifyPaymentApi } from "@/services/checkout";
-import { cancelUnpaidOrders } from "@/services/orders";
+import { cancelUnpaidOrders, fetchOrderById } from "@/services/orders";
 
 type Phase =
   | { kind: "verifying" }
   | { kind: "success"; orderId: string }
   | { kind: "pending"; orderId: string }
-  | { kind: "failed"; message: string };
+  | { kind: "failed"; message: string; orderId?: string };
 
 /**
  * Paystack redirects here with ?reference=…&trxref=…. The payment is verified
@@ -24,32 +24,34 @@ function CheckoutCallback() {
   const router = useRouter();
   const params = useSearchParams();
   const { clearCart } = useCart();
-  const [phase, setPhase] = useState<Phase>({ kind: "verifying" });
+  const [result, setPhase] = useState<Phase>({ kind: "verifying" });
   const started = useRef(false);
 
   const reference = params.get("reference") || params.get("trxref") || "";
 
+  const phase: Phase = reference ? result : { kind: "failed", message: "Missing payment reference." };
+
   useEffect(() => {
-    if (started.current) return;
+    if (!reference || started.current) return;
     started.current = true;
 
-    if (!reference) {
-      setPhase({ kind: "failed", message: "Missing payment reference." });
-      return;
-    }
-
-    void verifyPaymentApi(reference, true).then(({ data, error }) => {
+    void verifyPaymentApi(reference, true).then(async ({ data, error }) => {
       if (!data) {
         setPhase({ kind: "failed", message: error ? getRefusalMessage(error) : "We couldn't verify your payment." });
         return;
       }
+      const { data: order } = await fetchOrderById(data.orderId);
       if (data.status === "SUCCESS") {
-        clearCart();
+        if (order && !order.payOnDelivery) clearCart();
         setPhase({ kind: "success", orderId: data.orderId });
         setTimeout(() => router.replace(`/orders/${data.orderId}`), 1500);
       } else if (data.status === "PENDING") {
         setPhase({ kind: "pending", orderId: data.orderId });
       } else {
+        if (!order || order.payOnDelivery) {
+          setPhase({ kind: "failed", orderId: data.orderId, message: "Payment was not completed. Open your order to check its status and try again." });
+          return;
+        }
         // The payment did not go through, so neither does the order. The cart
         // was never emptied (that happens on payment success), so just cancel.
         void cancelUnpaidOrders(data.orderIds?.length ? data.orderIds : [data.orderId]).then(() =>
@@ -88,8 +90,8 @@ function CheckoutCallback() {
           <>
             <XCircle className="h-10 w-10 text-kampmax-error" />
             <p className="text-sm font-semibold text-kampmax-text">{phase.message}</p>
-            <button type="button" onClick={() => window.location.assign("/checkout")} className="text-sm font-medium text-kampmax-blue">
-              Back to checkout
+            <button type="button" onClick={() => router.replace(phase.orderId ? `/orders/${phase.orderId}` : "/checkout")} className="text-sm font-medium text-kampmax-blue">
+              {phase.orderId ? "View order" : "Back to checkout"}
             </button>
           </>
         )}

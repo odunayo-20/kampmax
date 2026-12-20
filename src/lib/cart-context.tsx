@@ -85,7 +85,7 @@ interface CartContextType {
   removeItem: (productId: string) => void;
   updateQuantity: (productId: string, quantity: number) => void;
   saveForLater: (productId: string) => Promise<void>;
-  clearCart: () => void;
+  clearCart: (localOnly?: boolean) => void;
   /** Puts an old order's items back at today's price; says which could not be added. Signed-in buyers only. */
   buyAgain: (lines: { product: Product; quantity: number; title: string; variations?: Array<{ name: string; option: string }> }[]) => Promise<BuyAgainResult>;
   vendorGroups: VendorCartGroup[];
@@ -504,7 +504,11 @@ export function CartProvider({ children }: { children: ReactNode }) {
     [status, removeItem, queryClient]
   );
 
-  const clearCart = useCallback(() => {
+  const clearCart = useCallback((localOnly = false) => {
+    if (localOnly) {
+      setItems((previous) => previous.filter((item) => item.savedForLater));
+      return;
+    }
     setItems([]);
     if (status === "authenticated") {
       clearServerCart().catch(() => {});

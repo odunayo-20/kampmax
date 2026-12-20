@@ -38,6 +38,7 @@ interface BackendOrderItem {
 }
 
 interface BackendVendorOrderBase {
+  payOnDelivery?: boolean;
   id: string;
   orderNumber: string;
   vendorId: string;
@@ -172,6 +173,7 @@ function mapBase(raw: BackendVendorOrderBase): Omit<VendorOrder, "items" | "time
   return {
     id: raw.id,
     parentOrderId: raw.id,
+    payOnDelivery: raw.payOnDelivery,
     vendorId: raw.vendorId,
     storeName: raw.vendorName,
     customer: { buyerId: "", displayName: raw.customerName },

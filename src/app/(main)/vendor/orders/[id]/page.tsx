@@ -161,7 +161,10 @@ export default function VendorOrderDetailPage({ params }: { params: Promise<{ id
           <ItemsSection order={order} />
           <TotalsSection order={order} />
           <DeliverySection order={order} />
-          <SellerShipmentsPanel orderId={order.id} paid={order.paymentStatus === "paid"} />
+          {order.payOnDelivery && order.fulfillmentStatus === "pending" && (
+            <p className="rounded-xl bg-kampmax-blue/10 p-4 text-sm">Pay on Delivery. Prepare the order now. Wait for Kampmax to confirm payment before handover. Do not collect cash.</p>
+          )}
+          <SellerShipmentsPanel orderId={order.id} deferred={order.payOnDelivery} paid={order.paymentStatus === "paid"} />
           <OrderTimeline events={order.timeline} />
         </div>
         <div className="space-y-4">

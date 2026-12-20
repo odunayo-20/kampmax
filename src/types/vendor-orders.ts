@@ -247,6 +247,7 @@ export interface VendorParentOrder {
 // ── The vendor order slice ───────────────────────────────────
 
 export interface VendorOrder {
+  payOnDelivery?: boolean;
   id: string;
   /** Human-readable order reference (e.g. KMP-1042); `id` is the route key. */
   orderNumber?: string;

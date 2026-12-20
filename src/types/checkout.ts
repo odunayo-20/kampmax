@@ -64,7 +64,7 @@ export interface CouponState {
   appliedDiscount?: number;
 }
 
-export type CheckoutPaymentMethod = "paystack" | "wallet";
+export type CheckoutPaymentMethod = "paystack" | "wallet" | "handover";
 
 export interface CheckoutVendorGroup {
   vendorId: string;

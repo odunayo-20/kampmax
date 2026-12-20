@@ -97,9 +97,23 @@ export function PaymentMethod({
         </fieldset>
       )}
 
+      <label className={optionClass(paymentMethod === "handover")}>
+        <input type="radio" name="payment-method" value="handover" checked={paymentMethod === "handover"}
+          onChange={() => onChange("handover")} className="h-4 w-4 accent-kampmax-blue" />
+        <span>
+          <span className="block text-sm font-semibold">Pay on Delivery</span>
+          <span className="text-xs text-kampmax-text-secondary">Pay through Kampmax at pickup or at your door.</span>
+        </span>
+      </label>
+
       <div className="flex items-start gap-2 p-2.5 bg-kampmax-blue/10 rounded-lg">
         <ShieldCheck className="w-4 h-4 text-kampmax-blue shrink-0 mt-0.5" />
-        {paymentMethod === "wallet" ? (
+        {paymentMethod === "handover" ? (
+          <p className="text-xs text-kampmax-text-secondary">
+            Open each order in My Orders and pay with Paystack or your wallet before handover.
+            Unpaid orders expire after 48 hours. No cash is collected.
+          </p>
+        ) : paymentMethod === "wallet" ? (
           <p className="text-[11px] text-kampmax-text-secondary leading-relaxed">
             <span className="font-semibold text-kampmax-text tabular-nums">
               {formatNaira(finalTotal)}

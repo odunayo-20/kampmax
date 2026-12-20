@@ -35,11 +35,11 @@ const BADGE: Record<Tone, "success" | "warning" | "error" | "info" | "outline"> 
 
 /**
  * The seller's shipments on one order: each part's status and next move, a reason when a delivery fails, and a request
- * to send the order in two. The seller never sets a fee; Kampmax answers the request. Only a paid order has shipments.
+ * to send the order in two. The seller never sets a fee; Kampmax answers the request.
  */
-export function SellerShipmentsPanel({ orderId, paid }: { orderId: string; paid: boolean }) {
+export function SellerShipmentsPanel({ orderId, paid, deferred }: { orderId: string; paid: boolean; deferred?: boolean }) {
   const queryClient = useQueryClient();
-  const shipments = useQuery({ queryKey: ["shipments", orderId], queryFn: () => fetchOrderShipments(orderId), enabled: paid });
+  const shipments = useQuery({ queryKey: ["shipments", orderId], queryFn: () => fetchOrderShipments(orderId), enabled: paid || !!deferred });
   const splits = useQuery({ queryKey: ["order-splits", orderId], queryFn: () => fetchOrderSplits(orderId), enabled: paid });
   const [failing, setFailing] = useState<string | null>(null);
   const [failure, setFailure] = useState<FailureReason | "">("");
@@ -76,7 +76,7 @@ export function SellerShipmentsPanel({ orderId, paid }: { orderId: string; paid:
   const withdraw = useMutation({ mutationFn: cancelSplit, onSettled: refresh });
 
   const rows = shipments.data ?? [];
-  if (!paid || rows.length === 0) return null;
+  if ((!paid && !deferred) || rows.length === 0) return null;
   const count = liveCount(rows);
   const items = rows[0].items;
   const open = (splits.data ?? []).find(
@@ -167,7 +167,7 @@ export function SellerShipmentsPanel({ orderId, paid }: { orderId: string; paid:
             </Button>
           )}
         </div>
-      ) : canRequestSplit(rows) && items.length > 1 ? (
+      ) : paid && canRequestSplit(rows) && items.length > 1 ? (
         asking ? (
           <div className="space-y-3">
             <select

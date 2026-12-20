@@ -41,7 +41,7 @@ vi.mock("@/services/users", () => ({
 vi.mock("@/services/orders", () => ({
   checkoutOrdersApi: mocks.placeOrders,
   cancelUnpaidOrders: mocks.cancel,
-  fetchDeliveryOffers: async () => ({}),
+  fetchDeliveryOffers: async () => ({ v1: { deliveryAvailable: true, pickupAvailable: true, deliveryFee: 500, prepTimeMinutes: 30 } }),
 }));
 
 import { useCheckout } from "../useCheckout";
@@ -67,7 +67,31 @@ describe("useCheckout", () => {
 
   beforeEach(() => {
     vi.resetAllMocks();
+    addresses.data = [address];
     vi.stubGlobal("location", { origin: "https://app.test", assign });
+  });
+
+  it("places a handover order without starting payment", async () => {
+    const result = await ready();
+    mocks.placeOrders.mockResolvedValue(placed);
+    act(() => result.current.setPaymentMethod("handover"));
+    await submit(result);
+    expect(mocks.placeOrders).toHaveBeenCalledWith(expect.objectContaining({ payOnDelivery: true }));
+    expect(mocks.post).not.toHaveBeenCalled();
+    expect(mocks.replace).toHaveBeenCalledWith("/orders/order-1");
+  });
+
+  it("requires a saved address only while door delivery is selected", async () => {
+    addresses.data = [];
+    const result = await ready();
+    act(() => result.current.selectDeliveryOption("v1", "campus_delivery"));
+    await submit(result);
+    expect(mocks.placeOrders).not.toHaveBeenCalled();
+    expect(result.current.error).toContain("delivery address");
+    act(() => result.current.selectDeliveryOption("v1", "campus_pickup"));
+    mocks.placeOrders.mockResolvedValue({ data: [], error: apiError(400, "Unavailable") });
+    await submit(result);
+    expect(mocks.placeOrders.mock.calls[0][0].address.address).toBe("Campus pickup");
   });
 
   it("warns to check orders after a server error, hides raw text, and allows an explicit retry", async () => {

@@ -50,6 +50,7 @@ export interface BackendOrderStatusHistoryResponse {
 }
 
 export interface BackendOrderListItem {
+  payOnDelivery?: boolean;
   id: string;
   orderNumber: string;
   vendorId: string;
@@ -106,6 +107,7 @@ export interface CheckoutAddressPayload {
 }
 
 export interface CheckoutPayload {
+  payOnDelivery?: boolean;
   vendorId?: string;
   address: CheckoutAddressPayload;
   notes?: string;
@@ -262,6 +264,7 @@ export function mapBackendOrderToFrontend(
   return {
     id: raw.orderNumber || raw.id,
     backendId: raw.id,
+    payOnDelivery: raw.payOnDelivery,
     purchaseId: raw.purchaseId ?? null,
     buyerId: "", // authorized user
     vendorId: raw.vendorId,

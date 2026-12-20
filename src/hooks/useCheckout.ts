@@ -59,7 +59,7 @@ export function useCheckout() {
   const isBusy = phase === "placing" || phase === "paying" || phase === "leaving";
 
   // ── Contact details and saved addresses ──
-  const [customer, setCustomer] = useState<CheckoutCustomer>({ fullName: "", email: "", phone: "" });
+  const [edits, setCustomer] = useState<Partial<CheckoutCustomer>>({});
   const [customerErrors, setCustomerErrors] = useState<CustomerErrors>({});
   const addressesQuery = useAddresses();
   const addresses = useMemo<SavedAddress[]>(() => addressesQuery.data ?? [], [addressesQuery.data]);
@@ -72,24 +72,6 @@ export function useCheckout() {
     addresses.find((a) => a.isDefault) ??
     addresses[0] ??
     null;
-
-  // Fill empty fields from the profile, then from the delivery address.
-  const fillCustomer = useCallback((found: Partial<CheckoutCustomer>) => {
-    setCustomer((prev) => ({
-      fullName: prev.fullName || found.fullName || "",
-      email: prev.email || found.email || "",
-      phone: prev.phone || found.phone || "",
-    }));
-  }, []);
-
-  useEffect(() => {
-    if (status === "authenticated" && user) fillCustomer(getCustomerInfo(user.id));
-  }, [status, user, fillCustomer]);
-
-  useEffect(() => {
-    if (!selectedAddress) return;
-    fillCustomer({ fullName: selectedAddress.contactName, phone: selectedAddress.contactPhone });
-  }, [selectedAddress, fillCustomer]);
 
   const setCustomerField = useCallback((field: keyof CheckoutCustomer, value: string) => {
     setCustomer((prev) => ({ ...prev, [field]: value }));
@@ -157,6 +139,22 @@ export function useCheckout() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [activeItems, offersQuery.data, deliveryChoices, discount, vendorsLoaded]
   );
+
+  const needsAddress = summary?.vendorGroups.some((g) => g.selectedDelivery?.method === "campus_delivery");
+  const destination = needsAddress ? selectedAddress : null;
+
+  const profile = status === "authenticated" && user ? getCustomerInfo(user.id) : null;
+  const customer: CheckoutCustomer = {
+    fullName: edits.fullName ?? (destination?.contactName || profile?.fullName || ""),
+    email: edits.email ?? profile?.email ?? "",
+    phone: edits.phone ?? (destination?.contactPhone || profile?.phone || ""),
+  };
+
+  function validateDelivery() {
+    const errors = customerProblems(customer);
+    setCustomerErrors(errors);
+    return Object.keys(errors).length === 0;
+  }
 
   const selectDeliveryOption = useCallback((vendorId: string, method: CheckoutDeliveryMethod) => {
     if (busyRef.current) return;
@@ -234,7 +232,7 @@ export function useCheckout() {
     const errors = customerProblems(customer);
     setCustomerErrors(errors);
     if (Object.keys(errors).length > 0) return "Please fill in your contact details.";
-    if (!selectedAddress) return "Please select or add a delivery address.";
+    if (needsAddress && !selectedAddress) return "Please select or add a delivery address.";
     const stuck = summary.vendorGroups.find((g) => !g.selectedDelivery);
     if (stuck) {
       return `${stuck.vendorName} isn't offering delivery or pickup right now. Remove their items to continue.`;
@@ -277,7 +275,7 @@ export function useCheckout() {
   async function placeOrder() {
     if (busyRef.current) return;
     const problem = blocker();
-    if (problem || !summary || !selectedAddress) {
+    if (problem || !summary) {
       setError(problem);
       return;
     }
@@ -288,22 +286,22 @@ export function useCheckout() {
     let orderIds: string[] = [];
     try {
       const placed = await checkoutOrdersApi({
+        payOnDelivery: paymentMethod === "handover" || undefined,
         address: {
           fullName: customer.fullName,
           phone: customer.phone,
-          address: selectedAddress.address || selectedAddress.label,
+          address: destination ? destination.address || destination.label : "Campus pickup",
           city: orderCity(selectedCampus.name),
-          campus: selectedCampus.name || selectedAddress.campusId,
-          locationNote: selectedAddress.notes,
-          ...(typeof selectedAddress.latitude === "number" && typeof selectedAddress.longitude === "number"
-            ? { latitude: selectedAddress.latitude, longitude: selectedAddress.longitude }
+          campus: selectedCampus.name || destination?.campusId,
+          locationNote: destination?.notes,
+          ...(typeof destination?.latitude === "number" && typeof destination.longitude === "number"
+            ? { latitude: destination.latitude, longitude: destination.longitude }
             : {}),
         },
         // The server prices delivery from each seller's settings.
         deliveries: summary.vendorGroups.flatMap((g) =>
           g.selectedDelivery ? [{ vendorId: g.vendorId, method: g.selectedDelivery.method }] : []
         ),
-        notes: `Deliver to ${selectedAddress.label}`,
         promotionCode: coupon.status === "valid" ? coupon.code : undefined,
         useCredit: creditUsed > 0 ? true : undefined,
       });
@@ -322,9 +320,9 @@ export function useCheckout() {
 
       // The server worked out the delivery fee from the distance. If that is not what the buyer was shown, the
       // orders stay unpaid and the buyer reviews the new price on the order page before anything is charged.
-      if (priceChanged(orderTotal, placed.data.map((o) => ({ totalAmount: o.total })))) {
+      if (paymentMethod === "handover" || priceChanged(orderTotal, placed.data.map((o) => ({ totalAmount: o.total })))) {
         setPhase("leaving");
-        clearCart();
+        clearCart(paymentMethod === "handover");
         router.replace(orderIds.length === 1 ? `/orders/${orderIds[0]}` : "/orders");
         return;
       }
@@ -372,6 +370,8 @@ export function useCheckout() {
     selectedCampus,
     changeCampus,
     selectDeliveryOption,
+    needsAddress,
+    validateDelivery,
 
     coupon,
     applyCouponCode,
