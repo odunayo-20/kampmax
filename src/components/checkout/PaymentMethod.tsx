@@ -12,6 +12,7 @@ interface PaymentMethodProps {
   /** Kampmax Pay wallet balance; undefined while loading or unavailable (e.g. guests). */
   walletBalance?: number;
   walletEnabled?: boolean;
+  handoverIssue?: string;
 }
 
 const optionClass = (selected: boolean, disabled = false) =>
@@ -26,6 +27,7 @@ export function PaymentMethod({
   finalTotal,
   onChange,
   walletBalance,
+  handoverIssue,
   walletEnabled = false,
 }: PaymentMethodProps) {
   const walletInsufficient =
@@ -97,12 +99,12 @@ export function PaymentMethod({
         </fieldset>
       )}
 
-      <label className={optionClass(paymentMethod === "handover")}>
-        <input type="radio" name="payment-method" value="handover" checked={paymentMethod === "handover"}
+      <label className={optionClass(paymentMethod === "handover", !!handoverIssue)}>
+        <input type="radio" name="payment-method" value="handover" disabled={!!handoverIssue} checked={paymentMethod === "handover"}
           onChange={() => onChange("handover")} className="h-4 w-4 accent-kampmax-blue" />
         <span>
           <span className="block text-sm font-semibold">Pay on Delivery</span>
-          <span className="text-xs text-kampmax-text-secondary">Pay through Kampmax at pickup or at your door.</span>
+          <span className="text-xs text-kampmax-text-secondary">{handoverIssue || "Pay through Kampmax at pickup or at your door."}</span>
         </span>
       </label>
 

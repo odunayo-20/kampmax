@@ -79,6 +79,7 @@ export const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
       items: [
         { key: "users", href: "/admin/users", label: "Users", icon: Users },
         { key: "vendors", href: "/admin/vendors", label: "Vendors", icon: Store },
+        { key: "pickupStations", href: "/admin/pickup-stations", label: "Pickup stations", icon: MapPin },
         { key: "freelancers", href: "/admin/freelancers", label: "Freelancers", icon: Briefcase },
         { key: "serviceProviders", href: "/admin/service-providers", label: "Service providers", icon: Wrench },
         { key: "employers", href: "/admin/employers", label: "Employers", icon: Handshake },

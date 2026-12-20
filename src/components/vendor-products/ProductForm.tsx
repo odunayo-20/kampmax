@@ -1,5 +1,8 @@
 "use client";
 
+import { canCollect, rules, toggleStation } from "@/lib/fulfillment";
+import { useQuery } from "@tanstack/react-query";
+import { fetchMyStoreApi } from "@/services/vendor-dashboard";
 import { useState, useEffect, useCallback, useRef } from "react";
 import { useRouter } from "next/navigation";
 import {
@@ -88,6 +91,8 @@ export interface ProductFormData {
   publishedStatus: "draft" | "pending_review" | "active" | "inactive" | "rejected" | "archived";
   allowDelivery: boolean;
   allowPickup: boolean;
+  stationIds: string[];
+  handover: string;
   deliveryFee?: number;
 }
 
@@ -140,6 +145,12 @@ export function ProductForm({ initialData, onSave, onCancel, isLoading }: Produc
   const router = useRouter();
   const isEditing = !!initialData;
 
+  const store = useQuery({ queryKey: ["vendor", "store"], queryFn: async () => {
+    const result = await fetchMyStoreApi();
+    if (!result.store) throw new Error("Could not load pickup stations");
+    return result.store;
+  } });
+  const stations = (store.data?.delivery.stations ?? []).filter(canCollect);
   const [formData, setFormData] = useState<ProductFormData>({
     title: initialData?.title ?? "",
     description: initialData?.description ?? "",
@@ -161,6 +172,8 @@ export function ProductForm({ initialData, onSave, onCancel, isLoading }: Produc
     publishedStatus: (initialData?.publishedStatus as ProductFormData["publishedStatus"]) ?? "draft",
     allowDelivery: initialData?.allowDelivery ?? true,
     allowPickup: initialData?.allowPickup ?? true,
+    stationIds: initialData?.stationIds ?? [],
+    handover: initialData?.handover ?? "inherit",
     deliveryFee: initialData?.deliveryFee,
   });
 
@@ -190,38 +203,11 @@ export function ProductForm({ initialData, onSave, onCancel, isLoading }: Produc
     };
   }, []);
 
-  const isDirty = useFormDirty(formData, initialData);
+  const [initialForm] = useState(formData);
+  const isDirty = formChanged(formData, initialForm);
   useUnsavedChangesWarning(isDirty);
 
-  function useFormDirty(current: ProductFormData, initial?: Product) {
-    const initialRef = useRef<ProductFormData | null>(null);
-    if (!initialRef.current && initial) {
-      initialRef.current = {
-        title: initial.title ?? "",
-        description: initial.description ?? "",
-        price: initial.price ?? 0,
-        originalPrice: initial.originalPrice,
-        categoryId: initial.categoryId ?? "",
-        campusId: initial.campusId ?? "rugipo",
-        condition: initial.condition ?? "New",
-        images: initialImages(initial),
-        location: initial.location ?? "",
-        tags: initial.tags ?? [],
-        stock: initial.stock ?? 1,
-        lowStockThreshold: initial.lowStockThreshold ?? 5,
-        costPrice: initial.costPrice,
-        sku: initial.sku?.toUpperCase() ?? "",
-        hasVariants: initial.hasVariants ?? false,
-        variants: initial.variants ? [...initial.variants] : [],
-        variantGroups: initial.variantGroups ? [...initial.variantGroups] : [],
-        publishedStatus: (initial.publishedStatus as ProductFormData["publishedStatus"]) ?? "draft",
-        allowDelivery: initial.allowDelivery ?? true,
-        allowPickup: initial.allowPickup ?? true,
-        deliveryFee: initial.deliveryFee,
-      };
-    }
-    if (!initialRef.current) return false;
-    const init = initialRef.current;
+  function formChanged(current: ProductFormData, init: ProductFormData) {
     return (
       current.title !== init.title ||
       current.description !== init.description ||
@@ -243,6 +229,7 @@ export function ProductForm({ initialData, onSave, onCancel, isLoading }: Produc
       current.publishedStatus !== init.publishedStatus ||
       current.allowDelivery !== init.allowDelivery ||
       current.allowPickup !== init.allowPickup ||
+      current.handover !== init.handover || current.stationIds.join() !== init.stationIds.join() ||
       current.deliveryFee !== init.deliveryFee
     );
   }
@@ -1002,6 +989,20 @@ export function ProductForm({ initialData, onSave, onCancel, isLoading }: Produc
           </Label>
         </div>
 
+        <label className="block text-sm font-medium">Pay on Delivery
+          <select className="mt-1 w-full rounded-lg border p-3" value={formData.handover} onChange={e => handleChange("handover", e.target.value)}>
+            {Object.entries(rules).map(([id,label]) => <option key={id} value={id}>{label}</option>)}
+          </select>
+        </label>
+        <p className="text-xs text-kampmax-text-secondary">{store.data?.handoverBlocked ? "Disabled by Kampmax." : "Enable Pay on Delivery in Store settings. Only enabled delivery methods apply."}</p>
+        {formData.allowPickup && (stations.length > 0 || formData.stationIds.length > 0) && (
+          <fieldset className="space-y-2 text-sm">
+            <legend>Pickup stations</legend>
+            <label className="flex gap-2"><input type="checkbox" checked={!formData.stationIds.length} onChange={() => handleChange("stationIds", [])} />All approved, active stations</label>
+            {stations.map(s => <label key={s.id} className="flex gap-2"><input type="checkbox" checked={formData.stationIds.includes(s.id)} onChange={() => handleChange("stationIds", toggleStation(formData.stationIds, s.id))} />{s.name} {!s.active && "(inactive)"}</label>)}
+            {formData.stationIds.some(id => !stations.some(s => s.id === id)) && <button type="button" onClick={() => handleChange("stationIds", formData.stationIds.filter(id => stations.some(s => s.id === id)))}>Clear removed stations</button>}
+          </fieldset>
+        )}
         {formData.allowDelivery && (
           <div>
             <Label htmlFor="deliveryFee">Delivery Fee (₦)</Label>
@@ -1018,16 +1019,7 @@ export function ProductForm({ initialData, onSave, onCancel, isLoading }: Produc
           </div>
         )}
 
-        <div>
-          <Label htmlFor="location">Pickup Location</Label>
-          <Input
-            id="location"
-            value={formData.location ?? ""}
-            onChange={(e) => handleChange("location", e.target.value)}
-            placeholder="e.g., Adebayo's Gadgets Shop, Engineering Block"
-            className="mt-1"
-          />
-        </div>
+        {formData.allowPickup && !stations.length && <p className="text-sm">No approved pickup stations yet. Submit one under Store settings.</p>}
 
         <div>
           <Label htmlFor="tags">Tags (comma-separated)</Label>

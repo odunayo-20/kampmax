@@ -2,6 +2,7 @@
 
 import { use, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
+import { fetchDeliveryOffers } from "@/services/orders";
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
@@ -59,7 +60,7 @@ export default function ProductDetailPage({ params }: { params: Promise<{ id: st
   const [quantity, setQuantity] = useState(1);
   const wishlist = useWishlist();
   const liked = wishlist.has(id);
-  const [selectedVariants, setSelectedVariants] = useState<Record<string, string>>({});
+  const [choices, setSelectedVariants] = useState<Record<string, string>>({});
   const [added, setAdded] = useState(false);
   const [buyLoading, setBuyLoading] = useState(false);
 
@@ -71,9 +72,9 @@ export default function ProductDetailPage({ params }: { params: Promise<{ id: st
 
   useEffect(() => {
     let mounted = true;
-    setLoadFailed(false);
     fetchProductById(id).then((res) => {
       if (!mounted) return;
+      setLoadFailed(false);
       if (res.data) {
         setProduct(res.data);
         addRecentlyViewed(res.data);
@@ -90,6 +91,11 @@ export default function ProductDetailPage({ params }: { params: Promise<{ id: st
   // Seller and related items come from the live API, not whatever happens to be cached.
   useEnsureVendors(product ? [product.vendorId] : []);
   const paused = usePausedStores(product ? [product.vendorId] : []).size > 0;
+  const offer = useQuery({
+    queryKey: ["delivery-offers", product?.vendorId, product?.id],
+    enabled: !!product?.vendorId,
+    queryFn: async () => (await fetchDeliveryOffers([product!.vendorId], [product!.id]))[product!.vendorId] ?? null,
+  }).data;
   const relatedQuery = useQuery({
     queryKey: ["marketplace", "related", product?.categoryId, product?.id],
     enabled: !!product?.categoryId,
@@ -137,15 +143,14 @@ export default function ProductDetailPage({ params }: { params: Promise<{ id: st
     if (image) setFocusImage(image);
   };
 
-  useEffect(() => {
-    if (!variantGroups.length) return;
+  const selectedVariants = useMemo(() => {
     const init: Record<string, string> = {};
     variantGroups.forEach((g) => {
-      const first = g.options.find((o) => o.available);
+      const first = g.options.find(o => o.available && o.id === choices[g.id]) ?? g.options.find(o => o.available);
       if (first) init[g.id] = first.id;
     });
-    setSelectedVariants(init);
-  }, [variantGroups]);
+    return init;
+  }, [variantGroups, choices]);
 
   const variantPriceModifier = useMemo(
     () => calculateVariantPriceModifier(variantGroups, selectedVariants),
@@ -324,6 +329,10 @@ export default function ProductDetailPage({ params }: { params: Promise<{ id: st
               onShare={() => navigator.share?.({ title: product.title, url: window.location.href }).catch(() => {})}
             />
 
+            {(offer?.handoverDoor || offer?.handoverPickup) && (
+              <p className="text-sm font-medium text-emerald-700">Pay on Delivery available {offer.handoverDoor && offer.handoverPickup ? "for pickup and delivery" : offer.handoverPickup ? "for pickup" : "at your door"}</p>
+            )}
+            {!!offer?.pickupAvailable && !!offer.stations?.length && <p className="text-sm">Pickup at {offer.stations.map(s => s.name).join(", ")}</p>}
             <ProductInfoHeader
               product={{ ...product, originalPrice: effectiveOriginalPrice }}
               effectivePrice={effectivePrice}
@@ -367,7 +376,7 @@ export default function ProductDetailPage({ params }: { params: Promise<{ id: st
             <VendorCard
               vendor={vendor}
               campusName={campus.name}
-              productLocation={product.location}
+              productLocation={offer?.stations?.[0]?.address}
               productId={product.id}
               productTitle={product.title}
               productPrice={effectivePrice}
@@ -377,9 +386,9 @@ export default function ProductDetailPage({ params }: { params: Promise<{ id: st
             <CampusDelivery
               campus={campus}
               productLocation={product.location}
-              allowPickup={product.allowPickup}
-              allowDelivery={product.allowDelivery}
-              deliveryFee={product.deliveryFee}
+              allowPickup={!!offer?.pickupAvailable}
+              allowDelivery={offer?.deliveryAvailable ?? product.allowDelivery}
+              deliveryFee={offer?.deliveryFee ?? product.deliveryFee}
             />
           </div>
         </div>

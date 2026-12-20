@@ -166,7 +166,7 @@ export default function StoreManagementPage() {
           </SectionCard>
 
           <SectionCard id="delivery" title="Delivery & pickup" icon={<Truck className="h-4 w-4" aria-hidden />}>
-            <DeliveryEditor store={store} campuses={campuses} onSave={save} />
+            <DeliveryEditor key={store.updatedAt} store={store} campuses={campuses} onSave={save} />
           </SectionCard>
 
           <SectionCard id="policies" title="Store policies" icon={<RotateCcw className="h-4 w-4" aria-hidden />}>
@@ -599,7 +599,6 @@ function LocationEditor({
 }) {
   const [primary, setPrimary] = useState(store.location.primaryCampusId);
   const [supported, setSupported] = useState<string[]>(store.location.supportedCampusIds);
-  const [pickup, setPickup] = useState(store.location.pickupLocation);
   const [area, setArea] = useState(store.location.deliveryArea);
 
   function toggleCampus(id: string) {
@@ -624,9 +623,6 @@ function LocationEditor({
         </div>
       </Field>
 
-      <Field label="Pickup location">
-        <input className={inputCls} value={pickup} onChange={(e) => setPickup(e.target.value)} />
-      </Field>
       <Field label="Delivery area">
         <input className={inputCls} value={area} onChange={(e) => setArea(e.target.value)} />
       </Field>
@@ -637,7 +633,6 @@ function LocationEditor({
             location: {
               primaryCampusId: primary,
               supportedCampusIds: supported,
-              pickupLocation: pickup.trim(),
               deliveryArea: area.trim(),
             },
           })
@@ -736,6 +731,8 @@ function HoursEditor({
 
 /* ── Delivery & pickup ───────────────────────────────────── */
 
+import { fields, modes, newStation, stationKeys, lockedStation, canCollect, stationPayload, stationStatus } from "@/lib/fulfillment";
+
 function DeliveryEditor({
   store,
   campuses,
@@ -746,6 +743,7 @@ function DeliveryEditor({
   onSave: SaveFn;
 }) {
   const [delivery, setDelivery] = useState(store.delivery);
+  const stations = delivery.stations ?? [];
   const [supported, setSupported] = useState<string[]>(store.delivery.supportedCampusIds);
   const [fee, setFee] = useState(store.delivery.deliveryFee?.toString() ?? "0");
 
@@ -771,6 +769,11 @@ function DeliveryEditor({
       </div>
 
       <div className="grid gap-3 sm:grid-cols-2">
+        <Field label="Pay on Delivery" hint={store.handoverBlocked ? "Disabled by Kampmax" : "Choose eligible items under Products. Customers pay digitally at handover."}>
+          <select className={inputCls} disabled={store.handoverBlocked} value={delivery.handoverMode ?? "off"} onChange={e => patch({ handoverMode: e.target.value })}>
+            {Object.entries(modes).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
+          </select>
+        </Field>
         <Field label="Prep time (minutes)">
           <input
             className={inputCls}
@@ -785,6 +788,32 @@ function DeliveryEditor({
         </Field>
       </div>
 
+      {delivery.pickupAvailable && (
+        <section className="space-y-3">
+          <h3 className="font-semibold">Pickup stations</h3>
+          <p className="text-xs text-kampmax-text-secondary">Save to submit new or edited stations for admin review. Buyers see only active, approved stations. The first one is the default.</p>
+          {stations.map((s, i) => {
+            const change = (values: Partial<typeof s>) => patch({ stations: stations.map(x => x.id === s.id ? { ...x, ...values } : x) });
+            const others = stations.filter(x => x.id !== s.id);
+            return <details key={s.id} open={!s.revision || undefined} className="rounded-xl border p-3">
+              <summary className="cursor-pointer font-medium">{s.name || "New pickup station"} - {stationStatus(s)} {!s.active ? "(Inactive)" : stations.find(canCollect)?.id === s.id ? "(Default)" : ""}</summary>
+              <p className="mt-2 text-sm font-medium">{stationStatus(s)}</p>
+              {s.reason && <p className="text-sm text-amber-800">{s.reason}</p>}
+              <div className="my-3 grid gap-3 sm:grid-cols-2">
+                {stationKeys.map(k => <Field key={k} label={fields[k]}>
+                  <input readOnly={lockedStation(s)} className={inputCls} value={s[k] ?? ""} onChange={e => change({ [k]: e.target.value })} />
+                </Field>)}
+              </div>
+              <div className="flex flex-wrap gap-4 text-sm">
+                <label><input type="checkbox" checked={s.active} onChange={e => change({ active: e.target.checked })} /> Active</label>
+                {s.review === "approved" && i > 0 && <button type="button" onClick={() => patch({ stations: [{ ...s, active: true }, ...others] })}>Make default</button>}
+                {!lockedStation(s) && <button type="button" className="text-red-600" onClick={() => patch({ stations: others })}>Remove</button>}
+              </div>
+            </details>;
+          })}
+          {stations.length < 12 && <button type="button" className="text-sm font-semibold text-kampmax-blue" onClick={() => patch({ stations: [...stations, newStation()] })}>+ Add pickup station</button>}
+        </section>
+      )}
       <Field label="Delivery coverage" hint="Campuses you can deliver to.">
         <div className="grid gap-1.5 sm:grid-cols-2">
           {campuses.map((c) => (
@@ -796,7 +825,7 @@ function DeliveryEditor({
       <SectionSave
         onSave={() =>
           onSave({
-            delivery: { ...delivery, supportedCampusIds: supported, deliveryFee: Math.max(0, Number(fee) || 0) },
+            delivery: { ...delivery, stations: stations.map(stationPayload), supportedCampusIds: supported, deliveryFee: Math.max(0, Number(fee) || 0) },
           })
         }
       />

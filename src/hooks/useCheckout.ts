@@ -1,5 +1,6 @@
 "use client";
 
+import { restriction } from "@/lib/fulfillment";
 import { useState, useMemo, useCallback, useEffect, useRef } from "react";
 import { fetchMyCreditOffer } from "@/services/wallet";
 import { creditToUse, orderCity } from "@/lib/referral-credit";
@@ -26,7 +27,6 @@ import { checkoutOrdersApi, cancelUnpaidOrders, fetchDeliveryOffers } from "@/se
 import type { AddressFormValues } from "@/components/checkout/AddressForm";
 import type {
   CheckoutCustomer,
-  CheckoutDeliveryMethod,
   CheckoutPaymentMethod,
   CheckoutPhase,
   CouponState,
@@ -113,15 +113,16 @@ export function useCheckout() {
   const vendorsLoaded = useEnsureVendors(activeItems.map((i) => i.vendorId));
 
   const vendorIds = [...new Set(activeItems.map((i) => i.vendorId))].sort();
+  const productIds = [...new Set(activeItems.map(i => i.product.id))].sort();
   const offersQuery = useQuery({
-    queryKey: ["delivery-offers", status, vendorIds],
-    queryFn: () => fetchDeliveryOffers(vendorIds),
+    queryKey: ["delivery-offers", status, vendorIds, productIds],
+    queryFn: () => fetchDeliveryOffers(vendorIds, productIds),
     enabled: vendorIds.length > 0 && status !== "loading",
     // Fees must be current each time checkout is opened.
     staleTime: 0,
   });
 
-  const [deliveryChoices, setDeliveryChoices] = useState<Record<string, CheckoutDeliveryMethod>>({});
+  const [deliveryChoices, setDeliveryChoices] = useState<Record<string, string>>({});
   const [coupon, setCoupon] = useState<CouponState>(NO_COUPON);
   const discount = coupon.status === "valid" ? (coupon.appliedDiscount ?? 0) : 0;
 
@@ -140,6 +141,8 @@ export function useCheckout() {
     [activeItems, offersQuery.data, deliveryChoices, discount, vendorsLoaded]
   );
 
+  const handoverIssue = summary?.vendorGroups.map(g => restriction(offersQuery.data?.[g.vendorId],
+    g.selectedDelivery?.method === "campus_delivery", g.vendorName)).filter(Boolean).join(" ");
   const needsAddress = summary?.vendorGroups.some((g) => g.selectedDelivery?.method === "campus_delivery");
   const destination = needsAddress ? selectedAddress : null;
 
@@ -156,7 +159,7 @@ export function useCheckout() {
     return Object.keys(errors).length === 0;
   }
 
-  const selectDeliveryOption = useCallback((vendorId: string, method: CheckoutDeliveryMethod) => {
+  const selectDeliveryOption = useCallback((vendorId: string, method: string) => {
     if (busyRef.current) return;
     setDeliveryChoices((prev) => ({ ...prev, [vendorId]: method }));
   }, []);
@@ -229,6 +232,7 @@ export function useCheckout() {
   /** What the customer still has to fix before an order can be placed. */
   function blocker(): string | null {
     if (!summary) return "Your cart is still loading.";
+    if (paymentMethod === "handover" && handoverIssue) return handoverIssue;
     const errors = customerProblems(customer);
     setCustomerErrors(errors);
     if (Object.keys(errors).length > 0) return "Please fill in your contact details.";
@@ -300,7 +304,7 @@ export function useCheckout() {
         },
         // The server prices delivery from each seller's settings.
         deliveries: summary.vendorGroups.flatMap((g) =>
-          g.selectedDelivery ? [{ vendorId: g.vendorId, method: g.selectedDelivery.method }] : []
+          g.selectedDelivery ? [{ vendorId: g.vendorId, method: g.selectedDelivery.method, stationId: g.selectedDelivery.stationId }] : []
         ),
         promotionCode: coupon.status === "valid" ? coupon.code : undefined,
         useCredit: creditUsed > 0 ? true : undefined,
@@ -371,6 +375,7 @@ export function useCheckout() {
     changeCampus,
     selectDeliveryOption,
     needsAddress,
+    handoverIssue,
     validateDelivery,
 
     coupon,

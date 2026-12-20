@@ -1,3 +1,4 @@
+import type { OfferRules } from "@/lib/fulfillment";
 import type { CartLineItem } from "./cart";
 
 // Every amount here is for display only: the backend re-prices the order and
@@ -16,6 +17,7 @@ export const CHECKOUT_DELIVERY_METHOD_LABELS: Record<CheckoutDeliveryMethod, str
 
 /** A single optional delivery method for one vendor group. */
 export interface VendorDeliveryOption {
+  stationId?: string;
   id: string; // e.g. "vendorId:campus_delivery"
   method: CheckoutDeliveryMethod;
   label: string;
@@ -28,6 +30,8 @@ export interface VendorDeliveryOption {
 
 /** Each vendor in a multi-vendor cart has its own delivery choice. */
 export interface VendorDeliverySelection {
+  stationId?: string;
+  stationName?: string;
   vendorId: string;
   method: CheckoutDeliveryMethod;
   optionId: string;
@@ -36,7 +40,7 @@ export interface VendorDeliverySelection {
 }
 
 /** What a vendor offers, as set in their "Delivery & pickup" store settings. */
-export interface VendorDeliveryOffer {
+export interface VendorDeliveryOffer extends OfferRules {
   vendorId: string;
   deliveryAvailable: boolean;
   pickupAvailable: boolean;

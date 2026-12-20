@@ -1,5 +1,6 @@
 "use client";
 
+import { apiClient } from "@/lib/api-client";
 import { useCallback, useRef, useState } from "react";
 import { Link } from "@/lib/admin/nav";
 import { useParams, useRouter } from "@/lib/admin/nav";
@@ -234,7 +235,20 @@ export default function AdminVendorDetailPage() {
         actions={
           <>
             <VerificationBadge status={vendor.verificationStatus} />
+            <Link href={"/admin/pickup-stations?vendorId=" + vendorId} className="rounded-lg border px-3 py-2 text-sm">Pickup stations</Link>
             <StoreStatusBadge status={vendor.storeStatus} />
+            <button disabled={confirmWorking} className="rounded-lg border px-3 py-2 text-sm" onClick={async () => {
+              setConfirmWorking(true);
+              try {
+                const { error } = await apiClient.patch("/admin/vendors/" + vendorId + "/handover", { blocked: !vendor.handoverBlocked });
+                if (error) throw error;
+                refresh("Pay on Delivery access updated.");
+              } catch {
+                pushToast("error", "Could not change Pay on Delivery access.");
+              } finally {
+                setConfirmWorking(false);
+              }
+            }}>{vendor.handoverBlocked ? "Allow Pay on Delivery" : "Block Pay on Delivery"}</button>
             {availability.canApprove && (
               <button
                 type="button"

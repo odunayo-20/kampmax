@@ -156,7 +156,7 @@ function toBackendCondition(c: Product["condition"]): BackendProductCondition {
 
 type VendorFieldsInput = Pick<
   UpdateProductInput,
-  | "lowStockThreshold" | "costPrice" | "tags" | "location" | "allowDelivery" | "allowPickup"
+  | "lowStockThreshold" | "costPrice" | "tags" | "location" | "allowDelivery" | "allowPickup" | "stationIds" | "handover"
   | "deliveryFee" | "hasVariants" | "variants" | "variantGroups"
 >;
 
@@ -175,6 +175,8 @@ function vendorFieldsPayload(input: VendorFieldsInput, basePrice: number | undef
     location: input.location?.trim() || undefined,
     allowDelivery: input.allowDelivery,
     allowPickup: input.allowPickup,
+    stationIds: input.stationIds,
+    handover: input.handover,
     deliveryFee: input.deliveryFee,
     hasVariants: input.hasVariants,
     variantConfig:
@@ -353,6 +355,8 @@ export interface CreateProductInput {
   publishedStatus?: ProductPublishStatus;
   allowDelivery?: boolean;
   allowPickup?: boolean;
+  stationIds?: string[];
+  handover?: string;
   deliveryFee?: number;
 }
 
@@ -376,6 +380,8 @@ export interface UpdateProductInput {
   variantGroups?: ProductVariantGroup[];
   allowDelivery?: boolean;
   allowPickup?: boolean;
+  stationIds?: string[];
+  handover?: string;
   deliveryFee?: number;
 }
 

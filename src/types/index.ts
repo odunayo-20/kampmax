@@ -269,6 +269,8 @@ export interface Product {
   variantGroups?: ProductVariantGroup[];
   allowDelivery?: boolean;
   allowPickup?: boolean;
+  stationIds?: string[];
+  handover?: string;
   deliveryFee?: number;
   /** Vendor-entered details (e.g. Brand, Size) shown as the product's specs. */
   attributes?: Record<string, string>;

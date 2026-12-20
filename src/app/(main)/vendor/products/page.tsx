@@ -1,5 +1,8 @@
 "use client";
 
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { vendorProductKeys } from "@/lib/query-keys";
+import { updateVendorProductApi } from "@/services/vendor-products";
 import { Suspense, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
@@ -92,7 +95,14 @@ function VendorProductsContent() {
   const totalPages = listQuery.data?.totalPages ?? 1;
   const categories = categoriesQuery.data ?? [];
   const statusCounts = countsQuery.data ?? EMPTY_COUNTS;
-  const bulkActionLoading =
+  const client = useQueryClient();
+  const handover = useMutation({
+    mutationFn: async (value: string) => {
+      for (const id of selectedIds) await updateVendorProductApi(id, { handover: value });
+    },
+    onSettled: () => client.invalidateQueries({ queryKey: vendorProductKeys.all }),
+  });
+  const bulkActionLoading = handover.isPending ||
     publish.isPending || archive.isPending || restore.isPending || remove.isPending;
   const loadError =
     actionError ?? (listQuery.isError ? "Couldn't load your products." : null);
@@ -174,6 +184,13 @@ function VendorProductsContent() {
         <p className="text-sm text-error-600" role="alert">{loadError}</p>
       )}
 
+      {!!selectedIds.length && (
+        <div className="flex flex-wrap items-center gap-3 rounded-xl border p-3 text-sm">
+          <strong>Pay on Delivery ({selectedIds.length})</strong>
+          {["both", "off"].map(value => <button key={value} className="rounded-lg border px-3 py-2" disabled={bulkActionLoading}
+            onClick={() => void runAction(() => handover.mutateAsync(value))}>{value === "both" ? "Enable" : "Disable"}</button>)}
+        </div>
+      )}
       <ProductToolbar
         searchValue={search}
         onSearchChange={setSearch}

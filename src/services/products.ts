@@ -43,6 +43,8 @@ export interface BackendProductListItem {
   location?: string | null;
   allowDelivery?: boolean;
   allowPickup?: boolean;
+  stationIds?: string[];
+  handover?: string;
   deliveryFee?: number | string;
   /** True when a buyer must choose options before it can be bought. */
   hasVariants?: boolean;
@@ -116,6 +118,8 @@ export interface CreateProductPayload {
   location?: string;
   allowDelivery?: boolean;
   allowPickup?: boolean;
+  stationIds?: string[];
+  handover?: string;
   deliveryFee?: number;
   hasVariants?: boolean;
   variantConfig?: Record<string, unknown>;
@@ -143,6 +147,8 @@ export interface UpdateProductPayload {
   location?: string;
   allowDelivery?: boolean;
   allowPickup?: boolean;
+  stationIds?: string[];
+  handover?: string;
   deliveryFee?: number;
   hasVariants?: boolean;
   variantConfig?: Record<string, unknown>;
@@ -252,6 +258,8 @@ export function mapBackendProductToFrontend(
     variants: "variantConfig" in raw ? raw.variantConfig?.variants : undefined,
     allowDelivery: raw.allowDelivery ?? true,
     allowPickup: raw.allowPickup ?? true,
+    stationIds: raw.stationIds ?? [],
+    handover: raw.handover ?? "inherit",
     deliveryFee: raw.deliveryFee != null ? Number(raw.deliveryFee) : 0,
   };
 }

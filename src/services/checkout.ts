@@ -1,3 +1,4 @@
+import { stationText } from "@/lib/fulfillment";
 import type { CartLineItem } from "@/types/cart";
 import { getVendorById, getCurrentUser } from "@/services/users";
 import { apiClient, ApiError } from "@/lib/api-client";
@@ -83,13 +84,11 @@ export function buildVendorDeliveryOptions(
   vendorId: string,
   offer?: VendorDeliveryOffer
 ): VendorDeliveryOption[] {
-  const pickupState = offer?.pickupAvailable === false ? "unavailable" : "available";
-  const pickupMessage = pickupState === "unavailable" ? "This seller doesn't offer pickup" : undefined;
   const deliveryState = offer?.deliveryAvailable ? "available" : "unavailable";
   const deliveryMessage = offer
     ? "This seller doesn't offer delivery"
     : "Delivery details couldn't be loaded";
-  return [
+  const options: VendorDeliveryOption[] = [
     {
       id: `${vendorId}:campus_delivery`,
       method: "campus_delivery",
@@ -99,27 +98,15 @@ export function buildVendorDeliveryOptions(
       state: deliveryState,
       message: deliveryState === "unavailable" ? deliveryMessage : undefined,
     },
-    {
-      id: `${vendorId}:campus_pickup`,
-      method: "campus_pickup",
-      label: "Campus Pickup",
-      fee: 0,
-      estimatedDelivery: "Collect on campus",
-      state: pickupState,
-      message: pickupMessage,
-    },
-    {
-      id: `${vendorId}:vendor_pickup`,
-      method: "vendor_pickup",
-      label: "Seller Pickup",
-      fee: 0,
-      estimatedDelivery: offer?.pickupLocation
-        ? `Collect at ${offer.pickupLocation}`
-        : "The seller will confirm the pickup spot",
-      state: pickupState,
-      message: pickupMessage,
-    },
   ];
+  if (!offer?.pickupAvailable || !offer.stations?.length) {
+    return [...options, { id: vendorId + ":vendor_pickup", method: "vendor_pickup", label: "Pickup station", fee: 0,
+      state: "unavailable", message: "No pickup station is available for these items." }];
+  }
+  return [...options, ...offer.stations.map(s => ({
+    method: "vendor_pickup" as const, state: "available" as const, fee: 0, id: vendorId + ":station:" + s.id, stationId: s.id,
+    label: s.name, estimatedDelivery: stationText(s),
+  }))];
 }
 
 /** Free pickup is preferred over delivery. */
@@ -129,13 +116,13 @@ const DEFAULT_ORDER: CheckoutDeliveryMethod[] = ["campus_pickup", "vendor_pickup
 export function pickDelivery(
   vendorId: string,
   options: VendorDeliveryOption[],
-  choice?: CheckoutDeliveryMethod
+  choice?: string
 ): VendorDeliverySelection | null {
   const opt = (choice ? [choice, ...DEFAULT_ORDER] : DEFAULT_ORDER)
-    .map((m) => options.find((o) => o.method === m && o.state === "available"))
+    .map((m) => options.find((o) => (o.method === m || o.id === m) && o.state === "available"))
     .find(Boolean);
   return opt
-    ? { vendorId, method: opt.method, optionId: opt.id, fee: opt.fee, estimatedDelivery: opt.estimatedDelivery }
+    ? { vendorId, method: opt.method, ...(opt.stationId && { stationId: opt.stationId, stationName: opt.label }), optionId: opt.id, fee: opt.fee, estimatedDelivery: opt.estimatedDelivery }
     : null;
 }
 
@@ -151,7 +138,7 @@ export function buildCheckoutSummary({
   items: CartLineItem[];
   /** Per-vendor offers; a vendor missing here only gets its pickup options. */
   deliveryOffers: Record<string, VendorDeliveryOffer>;
-  choices?: Record<string, CheckoutDeliveryMethod>;
+  choices?: Record<string, string>;
   discount?: number;
 }): CheckoutSummary {
   const byVendor = new Map<string, CartLineItem[]>();

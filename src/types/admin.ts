@@ -448,6 +448,7 @@ export interface ManagedVendorOwner {
 }
 
 export interface ManagedVendor {
+  handoverBlocked?: boolean;
   id: string;
   storeName: string;
   ownerId: string;

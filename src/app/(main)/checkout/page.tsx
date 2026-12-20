@@ -55,6 +55,7 @@ export default function CheckoutPage() {
     changeCampus,
     selectDeliveryOption,
     needsAddress,
+    handoverIssue,
     validateDelivery,
     coupon,
     applyCouponCode,
@@ -113,7 +114,7 @@ export default function CheckoutPage() {
   }
 
   const deliveryReady = (!needsAddress || !!selectedAddress) && summary.vendorGroups.every((g) => g.selectedDelivery);
-  const step = deliveryReady ? currentStep : 1;
+  const step = !deliveryReady ? 1 : currentStep === 3 && paymentMethod === "handover" && handoverIssue ? 2 : currentStep;
   function goTo(next: number) {
     setCurrentStep(next);
     setSummaryOpen(false);
@@ -124,7 +125,7 @@ export default function CheckoutPage() {
     step < 3 ? (
       <Button
         className="w-full"
-        disabled={!deliveryReady}
+        disabled={!deliveryReady || (step === 2 && paymentMethod === "handover" && !!handoverIssue)}
         onClick={() => {
           if (step === 1 && !validateDelivery()) return;
           goTo(step + 1);
@@ -227,6 +228,7 @@ export default function CheckoutPage() {
                 )}
 
                 <PaymentMethod
+                  handoverIssue={handoverIssue}
                   paymentMethod={paymentMethod}
                   finalTotal={amountDue}
                   onChange={setPaymentMethod}

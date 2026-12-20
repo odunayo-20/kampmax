@@ -1,3 +1,4 @@
+import type { Fulfillment } from "@/lib/fulfillment";
 import type { VendorOnboardingStatus } from "@/types/onboarding";
 import { VENDOR_ONBOARDING_STATUS } from "@/types/onboarding";
 
@@ -233,7 +234,7 @@ export interface StoreLocation {
   deliveryArea: string;
 }
 
-export interface StoreDelivery {
+export interface StoreDelivery extends Fulfillment {
   deliveryAvailable: boolean;
   pickupAvailable: boolean;
   /** Estimated preparation time in minutes. */
@@ -257,6 +258,7 @@ export interface StoreBranding {
 }
 
 export interface VendorStore {
+  handoverBlocked?: boolean;
   vendorId: string;
   /** Public storefront path segment (/store/<slug>). */
   slug: string;

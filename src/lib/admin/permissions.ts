@@ -24,6 +24,7 @@ export type AdminNavItemKey =
   | "accommodationRoommateReports"
   | "accommodationMarket"
   | "vendors"
+  | "pickupStations"
   | "products"
   | "marketplace"
   | "categories"

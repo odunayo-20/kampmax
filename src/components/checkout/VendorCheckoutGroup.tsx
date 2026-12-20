@@ -1,14 +1,14 @@
 "use client";
 
 import { Verified, Package, PackageOpen } from "lucide-react";
-import type { CheckoutDeliveryMethod, CheckoutVendorGroup } from "@/types/checkout";
+import type { CheckoutVendorGroup } from "@/types/checkout";
 import { lineTotal, variantLabelOf } from "@/services/checkout";
 import { formatNaira } from "@/lib/utils";
 import { DeliveryOptions } from "./DeliveryOptions";
 
 interface VendorCheckoutGroupProps {
   group: CheckoutVendorGroup;
-  onChangeDelivery: (vendorId: string, method: CheckoutDeliveryMethod) => void;
+  onChangeDelivery: (vendorId: string, method: string) => void;
   /** true while the order is being placed. */
   readonly?: boolean;
 }
@@ -93,7 +93,7 @@ export function VendorCheckoutGroup({
           options={group.deliveryOptions}
           selected={group.selectedDelivery}
           onSelect={(vendorId, option) => {
-            if (!readonly) onChangeDelivery(vendorId, option.method);
+            if (!readonly) onChangeDelivery(vendorId, option.stationId ? option.id : option.method);
           }}
         />
       </div>

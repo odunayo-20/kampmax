@@ -112,7 +112,7 @@ export interface CheckoutPayload {
   address: CheckoutAddressPayload;
   notes?: string;
   /** Chosen method per vendor; the server prices it from the vendor's settings. */
-  deliveries?: Array<{ vendorId: string; method: CheckoutDeliveryMethod }>;
+  deliveries?: Array<{ vendorId: string; method: CheckoutDeliveryMethod; stationId?: string }>;
   /** Promotion code to apply; the server re-validates and prices it. */
   promotionCode?: string;
   /** Pay part of the order with Kampmax credit; the server works out how much. */
@@ -121,12 +121,12 @@ export interface CheckoutPayload {
 
 /** Delivery/pickup settings of the given vendors (GET /orders/delivery-options). */
 export async function fetchDeliveryOffers(
-  vendorIds: string[]
+  vendorIds: string[], productIds: string[] = []
 ): Promise<Record<string, VendorDeliveryOffer>> {
   const ids = [...new Set(vendorIds)];
   if (ids.length === 0) return {};
   const { data } = await apiClient.get<VendorDeliveryOffer[]>(
-    `/orders/delivery-options?vendorIds=${ids.join(",")}`
+    `/orders/delivery-options?vendorIds=${ids.join(",")}&productIds=${productIds.join(",")}`
   );
   return Object.fromEntries((Array.isArray(data) ? data : []).map((o) => [o.vendorId, o]));
 }

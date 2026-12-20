@@ -89,7 +89,7 @@ export function OrderReview({
                     {d.vendorName}
                   </span>
                   <span className="text-kampmax-text font-medium shrink-0">
-                    {CHECKOUT_DELIVERY_METHOD_LABELS[d.method]}
+                    {d.stationName ?? CHECKOUT_DELIVERY_METHOD_LABELS[d.method]}
                     {d.fee > 0 ? ` · ${formatNaira(d.fee)}` : " · Free"}
                   </span>
                 </li>

@@ -40,10 +40,10 @@ export function DeliveryOptions({ vendorId, options, selected, onSelect }: Deliv
         ))}
       </div>
       {!selected ? (
-        <p role="alert">This seller has no delivery or pickup options.</p>
+        <p role="alert">These items have no shared pickup or delivery option. Try ordering them separately.</p>
       ) : !collecting && door ? (
         <p className="py-2 text-sm">
-          {door.estimatedDelivery} ? {door.fee ? formatNaira(door.fee) : "Free"}
+          {door.estimatedDelivery} - {door.fee ? formatNaira(door.fee) : "Free"}
         </p>
       ) : (
         pickups.map((opt) => {
