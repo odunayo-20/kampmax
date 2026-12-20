@@ -1,5 +1,6 @@
 "use client";
 
+import { DocumentPreview } from "./DocumentPreview";
 import { useRef, useState } from "react";
 import { useAuth } from "@/lib/auth-context";
 import Link from "next/link";
@@ -125,7 +126,7 @@ export default function VendorVerificationPage() {
                 type="button"
                 role="radio"
                 aria-checked={v.businessType === option.value}
-                disabled={actions.changeBusinessType.isPending}
+                disabled={actions.upload.isPending || actions.changeBusinessType.isPending}
                 onClick={() => {
                   if (v.businessType !== option.value) actions.changeBusinessType.mutate(option.value);
                 }}
@@ -163,6 +164,8 @@ export default function VendorVerificationPage() {
               key={doc.type}
               doc={doc}
               canUpload={editable && doc.latest?.status !== "approved"}
+              busy={actions.upload.isPending || actions.submit.isPending || actions.changeBusinessType.isPending}
+              progress={actions.progress}
               uploading={actions.upload.isPending && actions.upload.variables?.type === doc.type}
               onFile={(file) => actions.upload.mutate({ type: doc.type, file })}
             />
@@ -191,7 +194,7 @@ export default function VendorVerificationPage() {
           )}
           <Button
             variant="primary"
-            disabled={!contact.ready || !v.canSubmit || actions.submit.isPending || actions.changeBusinessType.isPending}
+            disabled={actions.upload.isPending || !contact.ready || !v.canSubmit || actions.submit.isPending || actions.changeBusinessType.isPending}
             onClick={() => actions.submit.mutate()}
           >
             {actions.submit.isPending ? "Submitting…" : v.status === "rejected" ? "Resubmit for review" : "Submit for review"}
@@ -269,11 +272,15 @@ function StatusCard({ status }: { status: VendorVerification["status"] }) {
 function DocumentRow({
   doc,
   canUpload,
+  busy,
+  progress,
   uploading,
   onFile,
 }: {
   doc: RequiredDocument;
   canUpload: boolean;
+  busy: boolean;
+  progress: number | null;
   uploading: boolean;
   onFile: (file: File) => void;
 }) {
@@ -284,24 +291,35 @@ function DocumentRow({
 
   return (
     <li className="flex flex-col gap-2 py-3 sm:flex-row sm:items-center sm:justify-between">
-      <div className="flex items-start gap-3">
+      <div className="flex min-w-0 flex-1 items-start gap-3">
         <FileText className="mt-0.5 h-4 w-4 text-neutral-400" aria-hidden />
-        <div>
+        <div className="min-w-0 flex-1">
           <p className="text-sm font-semibold text-kampmax-navy">{doc.label}</p>
-          {doc.latest && <p className="text-[11px] text-neutral-500">{doc.latest.filename}</p>}
+          {doc.latest && <p className="break-all text-[11px] text-neutral-500">{doc.latest.filename}</p>}
           {doc.latest?.status === "rejected" && doc.latest.rejectionReason && (
             <p className="text-[11px] text-red-600">Reason: {doc.latest.rejectionReason}</p>
+          )}
+          {uploading && (
+            <div className="mt-2 max-w-sm">
+              <progress aria-label={"Upload " + doc.label} max={100} value={progress ?? undefined}
+                className="block h-1.5 w-full overflow-hidden rounded-full accent-blue-600" />
+              <p role="status" className="mt-1 text-xs text-kampmax-blue">
+                {progress === 100 ? "Saving document..." : progress === null ? "Starting upload..." : "Uploading " + progress + "%"}
+              </p>
+            </div>
           )}
           {sizeError && <p className="text-[11px] text-red-600">{sizeError}</p>}
         </div>
       </div>
-      <div className="flex items-center gap-3">
+      <div className="flex flex-wrap items-center gap-2">
         <span className={cn("rounded-full px-2 py-0.5 text-[10px] font-bold uppercase", badge.className)}>
           {badge.label}
         </span>
+        {doc.latest?.mediaId && <DocumentPreview doc={doc.latest} />}
         {canUpload && (
           <>
             <input
+              disabled={busy}
               ref={inputRef}
               type="file"
               accept=".pdf,.jpg,.jpeg,.png"
@@ -322,7 +340,7 @@ function DocumentRow({
             <Button
               variant="outline"
               size="sm"
-              disabled={uploading}
+              disabled={busy}
               onClick={() => inputRef.current?.click()}
             >
               {uploading ? (
@@ -330,7 +348,7 @@ function DocumentRow({
               ) : (
                 <Upload className="mr-1.5 h-3.5 w-3.5" aria-hidden />
               )}
-              {uploading ? "Uploading…" : doc.latest ? "Replace" : "Upload"}
+              {uploading ? (progress === 100 ? "Saving..." : "Uploading...") : doc.latest ? "Replace" : "Upload"}
             </Button>
           </>
         )}
@@ -364,6 +382,7 @@ function DocumentHistory({ documents }: { documents: VendorVerification["documen
                 </p>
               </div>
             </div>
+            {doc.mediaId && <DocumentPreview doc={doc} />}
             <span className={cn("rounded-full px-2 py-0.5 text-[10px] font-bold uppercase", STATUS_BADGE[doc.status].className)}>
               {STATUS_BADGE[doc.status].label}
             </span>

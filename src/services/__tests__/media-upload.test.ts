@@ -50,3 +50,29 @@ describe("uploadFileDirect with a badly configured server", () => {
     expect(data?.url).toBe("https://cdn.kampmax.com/demo/a.webp");
   });
 });
+
+it("reports transfer progress before returning the uploaded media", async () => {
+  const progress = vi.fn();
+  const upload = { onprogress: vi.fn(), onload: vi.fn() };
+  class Request {
+    upload = upload;
+    open = vi.fn();
+    setRequestHeader = vi.fn();
+    status = 201;
+    responseText = JSON.stringify({ data: { id: "m1" } });
+    onload = vi.fn();
+    send() {
+      upload.onprogress({ loaded: 3, total: 4, lengthComputable: true });
+      upload.onload();
+      this.onload();
+    }
+  }
+  vi.stubGlobal("XMLHttpRequest", Request);
+  try {
+    const result = await uploadFileDirect(new File(["test"], "proof.pdf"), "kyc", progress);
+    expect(progress.mock.calls).toEqual([[75], [100]]);
+    expect(result.data?.id).toBe("m1");
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});

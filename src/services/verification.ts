@@ -17,6 +17,7 @@ export type VendorBusinessType = "INDIVIDUAL" | "BUSINESS";
 export type VerificationDocStatus = "submitted" | "approved" | "rejected";
 
 export interface VerificationDocument {
+  mediaId?: string;
   id: string;
   type: string;
   filename: string;
@@ -67,6 +68,7 @@ interface BackendStatus {
   requiredDocuments: string[];
 }
 interface BackendDocument {
+  mediaId?: string;
   id: string;
   type: string;
   filename: string | null;
@@ -104,6 +106,7 @@ export function vendorStatusFrom(raw: string): KycStatus {
 function toDocument(doc: BackendDocument): VerificationDocument {
   return {
     id: doc.id,
+    mediaId: doc.mediaId,
     type: doc.type,
     filename: doc.filename || documentLabel(doc.type),
     status: doc.status === "APPROVED" ? "approved" : doc.status === "REJECTED" ? "rejected" : "submitted",
@@ -148,9 +151,20 @@ export async function fetchVendorVerification(): Promise<VendorVerification> {
   };
 }
 
+export async function fetchDocumentPreview(mediaId: string) {
+  const { data, error } = await apiClient.get<{ url: string | null; mimeType: string }>(
+    "/media/" + encodeURIComponent(mediaId)
+  );
+  if (error || !data?.url || !/^https?:\/\//i.test(data.url)) throw new Error("Document unavailable.");
+  if (!["application/pdf", "image/png", "image/jpeg"].includes(data.mimeType)) {
+    throw new Error("Unsupported preview format.");
+  }
+  return { url: data.url, pdf: data.mimeType === "application/pdf" };
+}
+
 /** Uploads a file and attaches it as one of the required documents. */
-export async function uploadVendorDocument(type: string, file: File): Promise<void> {
-  const { data: media, error: uploadError } = await uploadFileDirect(file, "kyc");
+export async function uploadVendorDocument(type: string, file: File, onProgress?: (percent: number) => void): Promise<void> {
+  const { data: media, error: uploadError } = await uploadFileDirect(file, "kyc", onProgress);
   if (uploadError || !media) throw fail(uploadError, "The file could not be uploaded.");
   const { error } = await apiClient.post<{ type: string; mediaId: string }, unknown>(
     "/vendors/me/documents",

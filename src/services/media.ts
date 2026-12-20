@@ -71,7 +71,8 @@ export function mediaUrlProblem(url: string, pageHostname?: string): string | nu
  */
 export async function uploadFileDirect(
   file: File,
-  category: MediaUploadCategory
+  category: MediaUploadCategory,
+  onProgress?: (percent: number) => void,
 ): Promise<{ data: UploadedMedia | null; error: ApiError | null }> {
   try {
     const formData = new FormData();
@@ -79,11 +80,28 @@ export async function uploadFileDirect(
     formData.append("category", category);
 
     const token = getAccessToken();
-    const res = await fetch(new URL("/api/v1/media/upload", getApiBaseUrl()).toString(), {
-      method: "POST",
-      headers: token ? { Authorization: `Bearer ${token}` } : {},
-      body: formData,
-    });
+    const url = new URL("/api/v1/media/upload", getApiBaseUrl()).toString();
+    const res = onProgress
+      ? await new Promise<Response>((resolve, reject) => {
+          const xhr = new XMLHttpRequest();
+          xhr.upload.onprogress = ({ loaded, total, lengthComputable }) => {
+            if (lengthComputable && total) onProgress(Math.floor(100 * loaded / total));
+          };
+          xhr.upload.onload = () => onProgress(100);
+          xhr.onload = () => {
+            if (!xhr.status) return reject(new Error("Upload failed"));
+            resolve(new Response(xhr.responseText || null, { status: xhr.status }));
+          };
+          xhr.onerror = xhr.onabort = xhr.ontimeout = () => reject(new Error("Upload interrupted"));
+          xhr.open("POST", url);
+          if (token) xhr.setRequestHeader("Authorization", "Bearer " + token);
+          xhr.send(formData);
+        })
+      : await fetch(url, {
+          method: "POST",
+          headers: token ? { Authorization: "Bearer " + token } : {},
+          body: formData,
+        });
 
     const json = await res.json().catch(() => ({}));
     if (!res.ok) {
@@ -96,6 +114,7 @@ export async function uploadFileDirect(
     }
 
     const media = (json?.data ?? json) as BackendMedia;
+    if (!media.id) return { data: null, error: uploadError(502, "Missing uploaded file ID.") };
     if (media.url) {
       const problem = mediaUrlProblem(media.url, typeof window === "undefined" ? undefined : window.location.hostname);
       if (problem) {

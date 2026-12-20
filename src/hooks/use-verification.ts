@@ -63,10 +63,13 @@ export function useVerificationContact(profile: Contact | undefined, editable: b
 
 export function useVendorVerificationActions() {
   const queryClient = useQueryClient();
+  const [progress, setProgress] = useState<number | null>(null);
   const refresh = () => queryClient.invalidateQueries({ queryKey: VENDOR_KEY });
   return {
+    progress,
     upload: useMutation({
-      mutationFn: ({ type, file }: { type: string; file: File }) => uploadVendorDocument(type, file),
+      onMutate: () => { setProgress(null); },
+      mutationFn: ({ type, file }: { type: string; file: File }) => uploadVendorDocument(type, file, setProgress),
       onSuccess: refresh,
     }),
     changeBusinessType: useMutation({

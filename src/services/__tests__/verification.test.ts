@@ -17,6 +17,7 @@ vi.mock("@/services/media", () => ({
 
 import {
   fetchFreelancerVerification,
+  fetchDocumentPreview,
   fetchVendorVerification,
   requestFreelancerVerification,
   setVendorBusinessType,
@@ -117,9 +118,10 @@ describe("vendor verification", () => {
   it("uploads the file first, then attaches it by its media id", async () => {
     const file = new File(["x"], "id.pdf", { type: "application/pdf" });
 
-    await uploadVendorDocument("GOVERNMENT_ID", file);
+    const progress = vi.fn();
+    await uploadVendorDocument("GOVERNMENT_ID", file, progress);
 
-    expect(uploadFileDirect).toHaveBeenCalledWith(file, "kyc");
+    expect(uploadFileDirect).toHaveBeenCalledWith(file, "kyc", progress);
     expect(post).toHaveBeenCalledWith("/vendors/me/documents", {
       type: "GOVERNMENT_ID",
       mediaId: "media-1",
@@ -160,7 +162,7 @@ describe("freelancer verification", () => {
     ];
     for (const [raw, expected] of cases) {
       get.mockImplementation(() => ok({ verificationStatus: raw }));
-      await expect(fetchFreelancerVerification()).resolves.toEqual({ status: expected });
+      await expect(fetchFreelancerVerification()).resolves.toEqual({ status: expected, profileReady: false });
     }
   });
 
@@ -170,5 +172,19 @@ describe("freelancer verification", () => {
 
     post.mockImplementationOnce(() => failure("Freelancer profile not found"));
     await expect(requestFreelancerVerification()).rejects.toThrow("Freelancer profile not found");
+  });
+});
+
+describe("document previews", () => {
+  it.each(["application/pdf", "image/jpeg", "image/png"])("opens %s", async (mimeType) => {
+    const url = "https://cdn.example.org/document";
+    get.mockImplementationOnce(() => ok({ mimeType, url }));
+    expect(await fetchDocumentPreview("media-1")).toEqual({ url, pdf: mimeType === "application/pdf" });
+    expect(get).toHaveBeenCalledWith("/media/media-1");
+  });
+
+  it("rejects unsupported documents", async () => {
+    get.mockImplementationOnce(() => ok({ mimeType: "text/html", url: "https://cdn.example.org/doc" }));
+    await expect(fetchDocumentPreview("m")).rejects.toThrow();
   });
 });
